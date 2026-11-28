@@ -150,3 +150,6 @@
   .slides-app #right { display: none; }
   .tb span { display: none; }
 }
+.inp.hex { width: 84px; padding: 4px 6px; font-family: ui-monospace, monospace; font-size: 12px; }
+#inspector select optgroup { font-style: normal; color: #94a3b8; }
+#inspector select option { color: #fff; font-size: 14px; }

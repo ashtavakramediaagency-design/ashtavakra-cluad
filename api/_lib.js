@@ -40,7 +40,7 @@ function dbDiag() {
 }
 const redisUrlValid = () => {
   try {
-    return /^https:$/.test(new URL(redisUrl()).protocol);
+    return /^https?:$/.test(new URL(redisUrl()).protocol);
   } catch {
     return false;
   }

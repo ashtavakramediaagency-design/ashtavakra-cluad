@@ -18,7 +18,31 @@ const slug = (s) => (s || 'presentation').toLowerCase().replace(/[^a-z0-9]+/g, '
 
 /* ============================ constants ============================ */
 const SIZES = { '16:9': [1920, 1080, 'Widescreen 16:9'], '4:3': [1440, 1080, 'Standard 4:3'], '1:1': [1080, 1080, 'Square (Instagram)'], '4:5': [1080, 1350, 'Portrait (Instagram 4:5)'], '9:16': [1080, 1920, 'Story / Reel 9:16'], 'A4': [1754, 1240, 'A4 landscape'] };
-const FONTS = ['Inter', 'Sora', 'Poppins', 'Montserrat', 'Plus Jakarta Sans', 'Roboto', 'Lora', 'Playfair Display', 'Oswald', 'Bebas Neue', 'Anton', 'Arial', 'Georgia', 'Times New Roman', 'Courier New'];
+const FONT_GROUPS = {
+  'Sans serif': ['Inter', 'Sora', 'Poppins', 'Montserrat', 'Plus Jakarta Sans', 'Roboto', 'Open Sans', 'Lato', 'Nunito', 'Raleway', 'Rubik', 'Work Sans', 'DM Sans', 'Manrope', 'Outfit', 'Urbanist', 'Space Grotesk', 'Barlow', 'Kanit', 'Josefin Sans', 'Quicksand', 'Exo 2'],
+  'Serif': ['Lora', 'Playfair Display', 'Merriweather', 'Cormorant Garamond', 'DM Serif Display', 'Libre Baskerville', 'Crimson Pro', 'Cinzel', 'Prata'],
+  'Display & bold': ['Oswald', 'Bebas Neue', 'Anton', 'Archivo Black', 'Abril Fatface', 'Alfa Slab One', 'Righteous', 'Bungee', 'Russo One', 'Black Ops One', 'Teko', 'Orbitron', 'Monoton'],
+  'Handwriting & script': ['Pacifico', 'Dancing Script', 'Great Vibes', 'Lobster', 'Caveat', 'Satisfy', 'Kaushan Script', 'Sacramento', 'Permanent Marker', 'Shadows Into Light'],
+  'Hindi (Devanagari)': ['Noto Sans Devanagari', 'Hind', 'Mukta', 'Poppins', 'Baloo 2', 'Yatra One', 'Rozha One', 'Kalam', 'Teko', 'Martel', 'Tiro Devanagari Hindi', 'Amita'],
+  'Monospace': ['JetBrains Mono', 'Space Mono', 'Fira Code'],
+  'System': ['Arial', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana', 'Trebuchet MS', 'Impact'],
+};
+const FONTS = [...new Set(Object.values(FONT_GROUPS).flat())];
+const SYSTEM_FONTS = new Set(FONT_GROUPS.System);
+function loadFonts() {
+  if ($('#gfonts')) return;
+  const fam = FONTS.filter((f) => !SYSTEM_FONTS.has(f) && f !== 'Inter' && f !== 'Sora').map((f) => 'family=' + f.replace(/ /g, '+') + (/Script|Vibes|Lobster|Caveat|Satisfy|Sacramento|Marker|Shadows|Pacifico|Monoton|Bungee|Black Ops|Russo|Righteous|Alfa|Abril|Archivo Black|Anton|Bebas|Yatra|Rozha|Amita|Prata|DM Serif/.test(f) ? '' : ':wght@400;700'));
+  // split into a few requests so each URL stays short
+  for (let i = 0; i < fam.length; i += 18) { const l = document.createElement('link'); l.rel = 'stylesheet'; if (!i) l.id = 'gfonts'; l.href = 'https://fonts.googleapis.com/css2?' + fam.slice(i, i + 18).join('&') + '&display=swap'; document.head.appendChild(l); }
+}
+function fontSelect(sel, current) {
+  sel.textContent = '';
+  Object.entries(FONT_GROUPS).forEach(([g, list]) => { const og = document.createElement('optgroup'); og.label = g; list.forEach((f) => { const o = new Option(f, f, false, f === current); o.style.fontFamily = `'${f}'`; og.appendChild(o); }); sel.appendChild(og); });
+  if (current && !FONTS.includes(current)) sel.appendChild(new Option(current, current, false, true));
+  sel.value = current || 'Inter';
+}
+const WEIGHTS = [['300', 'Light'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semi-bold'], ['700', 'Bold'], ['800', 'Extra-bold'], ['900', 'Black']];
+const DASHES = [['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted'], ['dashdot', 'Dash-dot'], ['long', 'Long dash'], ['double', 'Double']];
 const PALETTE = ['#000000', '#ffffff', '#f97316', '#f5b829', '#ea580c', '#0f172a', '#1e293b', '#64748b', '#e2e8f0', '#7c3aed', '#06b6d4', '#16a34a', '#dc2626', '#2563eb', '#db2777', '#0d9488', '#fde68a', '#fef3c7', '#111827', '#9a3412'];
 const CHART_COLORS = ['#f97316', '#0ea5e9', '#22c55e', '#a855f7', '#f43f5e', '#eab308', '#14b8a6', '#64748b'];
 const TRANSITIONS = [['none', 'None'], ['fade', 'Fade'], ['slide', 'Slide'], ['push', 'Push up'], ['zoom', 'Zoom'], ['flip', 'Flip'], ['reveal', 'Reveal']];
@@ -173,9 +197,11 @@ function bgCss(bg) {
 }
 function shapeSvg(e) {
   const w = e.w, h = e.h, s = e.shape;
-  const fill = e.fill ? hexA(e.fill, e.fillA ?? 1) : 'none';
+  const gid = 'g' + e.id;
+  const useGrad = e.fill && e.fill2 && e.fillType === 'gradient';
+  const fill = !e.fill ? 'none' : useGrad ? `url(#${gid})` : hexA(e.fill, e.fillA ?? 1);
   const sw = e.strokeW || 0;
-  const dash = e.dash === 'dash' ? `stroke-dasharray="${sw * 3} ${sw * 2}"` : e.dash === 'dot' ? `stroke-dasharray="${sw} ${sw * 1.6}" stroke-linecap="round"` : '';
+  const dash = { dash: `stroke-dasharray="${sw * 3} ${sw * 2}"`, dot: `stroke-dasharray="0.1 ${sw * 2}" stroke-linecap="round"`, dashdot: `stroke-dasharray="${sw * 4} ${sw * 1.6} 0.1 ${sw * 1.6}" stroke-linecap="round"`, long: `stroke-dasharray="${sw * 8} ${sw * 3}"` }[e.dash] || '';
   const st = e.stroke && sw ? `stroke="${e.stroke}" stroke-width="${sw}" ${dash}` : '';
   const P = (d) => `<path d="${d}" fill="${fill}" ${st} stroke-linejoin="round"/>`;
   const poly = (pts) => P('M' + pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' L') + ' Z');
@@ -201,7 +227,11 @@ function shapeSvg(e) {
     case 'line': inner = `<line x1="0" y1="${h / 2}" x2="${w}" y2="${h / 2}" stroke="${e.stroke || '#000'}" stroke-width="${sw || 4}" ${dash} stroke-linecap="round"/>`; break;
     case 'arrowline': { const lw = sw || 4, hl = Math.min(w * 0.3, lw * 5); inner = `<line x1="0" y1="${h / 2}" x2="${w - hl * 0.8}" y2="${h / 2}" stroke="${e.stroke || '#000'}" stroke-width="${lw}" ${dash} stroke-linecap="round"/><path d="M${w - hl},${h / 2 - hl * 0.6} L${w},${h / 2} L${w - hl},${h / 2 + hl * 0.6} Z" fill="${e.stroke || '#000'}"/>`; break; }
   }
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="position:absolute;inset:0">${inner}</svg>`;
+  let defs = '';
+  if (useGrad) { const a = (((e.fillAng ?? 90) - 90) * Math.PI) / 180; const x = Math.cos(a) / 2, y = Math.sin(a) / 2; defs = `<defs><linearGradient id="${gid}" x1="${0.5 - x}" y1="${0.5 - y}" x2="${0.5 + x}" y2="${0.5 + y}"><stop offset="0" stop-color="${hexA(e.fill, e.fillA ?? 1)}"/><stop offset="1" stop-color="${hexA(e.fill2, e.fillA ?? 1)}"/></linearGradient></defs>`; }
+  // double outline: draw the same outline again, thinner, in the fill colour
+  if (e.dash === 'double' && sw >= 3 && e.stroke) inner += inner.replace(/fill="[^"]*"/g, 'fill="none"').replace(/stroke-width="[\d.]+"/g, `stroke-width="${sw / 3}"`).replace(/stroke="[^"]*"/g, `stroke="${e.fill ? hexA(e.fill, 1) : '#ffffff'}"`);
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="position:absolute;inset:0;overflow:visible">${defs}${inner}</svg>`;
 }
 function chartSvg(e) {
   const w = e.w, h = e.h, fs = e.size || 22, tc = e.textColor || '#333333', font = e.font || 'Inter';
@@ -254,17 +284,33 @@ function chartSvg(e) {
   e.labels.forEach((l, i) => { out += horiz ? T(left - 10, top + i * (ph / n) + ph / n / 2 + fs * 0.35, l, 'end') : T(left + (pw * (i + 0.5)) / n, h - fs * 0.5, l); });
   return `<svg viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0">${out}</svg>`;
 }
+/* effects shared by every element: custom shadow + glow */
+function fxFilter(e) {
+  const f = [];
+  if (e.shadow) { const sh = e.sh || {}; f.push(`drop-shadow(${sh.x ?? 0}px ${sh.y ?? 14}px ${sh.b ?? 24}px ${hexA(sh.c || '#000000', sh.a ?? 0.35)})`); }
+  if (e.glow && e.glow.on) f.push(`drop-shadow(0 0 ${e.glow.s ?? 18}px ${hexA(e.glow.c || '#f97316', e.glow.a ?? 0.9)})`);
+  return f.length ? `filter:${f.join(' ')};` : '';
+}
+function borderCss(c, w, st) { if (!c || !w) return ''; const css = { dash: 'dashed', dot: 'dotted', dashdot: 'dashed', long: 'dashed', double: 'double' }[st] || 'solid'; return `${w}px ${st === 'double' ? 'double' : css} ${c}`; }
+function textFx(e) {
+  let css = '';
+  if (e.tStroke && e.tStrokeW) css += `-webkit-text-stroke:${e.tStrokeW}px ${e.tStroke};paint-order:stroke fill;`;
+  if (e.tShadow && e.tShadow.on) { const t = e.tShadow; css += `text-shadow:${t.x ?? 4}px ${t.y ?? 4}px ${t.b ?? 0}px ${hexA(t.c || '#000000', t.a ?? 0.6)};`; }
+  if (e.grad && e.grad.on) css += `background:linear-gradient(${e.grad.ang ?? 90}deg, ${e.color}, ${e.grad.c2 || '#f5b829'});-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;`;
+  if (e.hl) css += `--hl:${e.hl};`;
+  return css;
+}
 function textCss(e) {
-  return `font-family:'${e.font}',sans-serif;font-size:${e.size}px;color:${e.color};font-weight:${e.bold ? 700 : 400};font-style:${e.italic ? 'italic' : 'normal'};text-decoration:${e.underline ? 'underline' : 'none'};text-align:${e.align};line-height:${e.lh};letter-spacing:${e.ls || 0}px;justify-content:${{ top: 'flex-start', middle: 'center', bottom: 'flex-end' }[e.valign] || 'flex-start'};padding:${e.pad ?? 8}px;${e.upper ? 'text-transform:uppercase;' : ''}`;
+  return `font-family:'${e.font}',sans-serif;font-size:${e.size}px;color:${e.color};font-weight:${e.weight || (e.bold ? 700 : 400)};${textFx(e)}font-style:${e.italic ? 'italic' : 'normal'};text-decoration:${e.underline ? 'underline' : 'none'};text-align:${e.align};line-height:${e.lh};letter-spacing:${e.ls || 0}px;justify-content:${{ top: 'flex-start', middle: 'center', bottom: 'flex-end' }[e.valign] || 'flex-start'};padding:${e.pad ?? 8}px;${e.upper ? 'text-transform:uppercase;' : ''}`;
 }
 function elNode(e) {
   const d = mk('div', `el t-${e.type}${e.locked ? ' locked' : ''}`);
   d.dataset.id = e.id;
-  d.style.cssText = `left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;transform:rotate(${e.rot || 0}deg);opacity:${e.opacity ?? 1};${e.shadow ? 'filter:drop-shadow(0 14px 24px rgba(0,0,0,.35));' : ''}`;
+  d.style.cssText = `left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;transform:rotate(${e.rot || 0}deg);opacity:${e.opacity ?? 1};${fxFilter(e)}${e.blend && e.blend !== 'normal' ? `mix-blend-mode:${e.blend};` : ''}`;
   if (e.type === 'text') {
     if (e.bg) d.style.background = hexA(e.bg, e.bgA ?? 1);
     d.style.borderRadius = (e.radius || 0) + 'px';
-    if (e.border && e.borderW) d.style.border = `${e.borderW}px solid ${e.border}`;
+    if (e.border && e.borderW) d.style.border = borderCss(e.border, e.borderW, e.borderS);
     d.innerHTML = `<div class="tx" style="${textCss(e)}">${e.html}</div>`;
   } else if (e.type === 'shape') {
     d.innerHTML = shapeSvg(e) + (e.html ? `<div class="tx" style="position:absolute;inset:0;${textCss(e)}">${e.html}</div>` : '');
@@ -272,15 +318,22 @@ function elNode(e) {
     const f = e.f || {};
     const src = deck.assets[e.asset] || '';
     d.style.borderRadius = (e.radius || 0) + 'px'; d.style.overflow = 'hidden';
-    if (e.border && e.borderW) d.style.border = `${e.borderW}px solid ${e.border}`;
+    if (e.border && e.borderW) d.style.border = borderCss(e.border, e.borderW, e.borderS);
     d.innerHTML = `<img alt="" src="${src}" style="object-fit:${e.fit};object-position:${e.posX}% ${e.posY}%;filter:brightness(${f.brightness}%) contrast(${f.contrast}%) saturate(${f.saturate}%) grayscale(${f.grayscale}%) blur(${f.blur}px);transform:scale(${e.flipH ? -1 : 1},${e.flipV ? -1 : 1})">`;
   } else if (e.type === 'table') {
-    const rows = e.rows.map((r, ri) => `<tr>${r.map((c, ci) => { const head = e.header && ri === 0; const bg = head ? e.headBg : e.stripe && ri % 2 === 0 ? e.stripe : e.bodyBg; return `<td data-r="${ri}" data-c="${ci}" style="padding:${e.pad}px;border:1px solid ${e.borderC};background:${bg || 'transparent'};color:${head ? e.headColor : e.color};font-weight:${head ? 700 : 400};text-align:${e.align}">${c}</td>`; }).join('')}</tr>`).join('');
-    d.innerHTML = `<table style="font-family:'${e.font}',sans-serif;font-size:${e.size}px">${rows}</table>`;
+    const rows = e.rows.map((r, ri) => `<tr>${r.map((c, ci) => { const head = e.header && ri === 0; const bg = head ? e.headBg : e.stripe && ri % 2 === 0 ? e.stripe : e.bodyBg; return `<td data-r="${ri}" data-c="${ci}" style="padding:${e.pad}px;border:${e.borderW ?? 1}px ${e.borderS === 'dash' ? 'dashed' : e.borderS === 'dot' ? 'dotted' : 'solid'} ${e.borderC};background:${bg || 'transparent'};color:${head ? e.headColor : e.color};font-weight:${head ? 700 : 400};text-align:${e.align}">${c}</td>`; }).join('')}</tr>`).join('');
+    d.innerHTML = `<table style="font-family:'${e.font}',sans-serif;font-size:${e.size}px;border-radius:${e.radius || 0}px;overflow:hidden">${rows}</table>`;
   } else if (e.type === 'chart') {
+    if (e.bg) d.style.background = hexA(e.bg, e.bgA ?? 1);
+    d.style.borderRadius = (e.radius || 0) + 'px';
+    if (e.border && e.borderW) d.style.border = borderCss(e.border, e.borderW, e.borderS);
     d.innerHTML = chartSvg(e);
   } else if (e.type === 'icon') {
-    d.innerHTML = `<div style="width:100%;height:100%;display:grid;place-items:center;color:${e.color};font-size:${Math.min(e.w, e.h) * 0.86}px;line-height:1"><i class="${esc(e.icon)}"></i></div>`;
+    if (e.bg) { d.style.background = hexA(e.bg, e.bgA ?? 1); d.style.borderRadius = (e.radius ?? 999) + 'px'; }
+    if (e.border && e.borderW) d.style.border = borderCss(e.border, e.borderW, e.borderS);
+    const ist = e.iStroke && e.iStrokeW ? `-webkit-text-stroke:${e.iStrokeW}px ${e.iStroke};` : '';
+    const ifill = e.grad && e.grad.on ? `background:linear-gradient(${e.grad.ang ?? 90}deg, ${e.color}, ${e.grad.c2 || '#f5b829'});-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;` : '';
+    d.innerHTML = `<div style="width:100%;height:100%;display:grid;place-items:center;color:${e.color};font-size:${Math.min(e.w, e.h) * (e.bg ? 0.56 : 0.86)}px;line-height:1"><i class="${esc(e.icon)}" style="${ist}${ifill}"></i></div>`;
   }
   return d;
 }
@@ -614,7 +667,7 @@ function bindToolbar() {
   $$('[data-chart]').forEach((b) => (b.onclick = () => { closeDD(); addChart(b.dataset.chart); }));
   $$('[data-add]').forEach((b) => (b.onclick = () => ({ text: addText, table: addTable })[b.dataset.add]()));
   $('#img-in').onchange = (e) => { addImages(e.target.files); e.target.value = ''; };
-  const fsel = $('#tb-font'); FONTS.forEach((f) => fsel.appendChild(new Option(f, f)));
+  loadFonts(); const fsel = $('#tb-font'); fontSelect(fsel, 'Inter');
   const textTargets = () => (editing ? [editing] : selected().filter((e) => ['text', 'shape', 'table'].includes(e.type)));
   const reEdit = (fn) => { const ed = editing; if (ed) { stopEdit(); } fn(); if (ed && getEl(ed.id)) startEdit(getEl(ed.id)); };
   fsel.onchange = () => { const t = textTargets(); if (t.length) reEdit(() => commit(() => t.forEach((e) => (e.font = fsel.value)), { thumbs: false })); renderThumb(cur); };
@@ -644,7 +697,7 @@ function syncToolbar() {
   const t = editing || selected().find((e) => ['text', 'shape', 'table'].includes(e.type));
   $('#toolbar').classList.toggle('no-text', !t);
   if (!t) return;
-  $('#tb-font').value = t.font; $('#tb-size').value = t.size; $('#tb-color').value = /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#000000';
+  if (![...$('#tb-font').options].some((o) => o.value === t.font)) fontSelect($('#tb-font'), t.font); $('#tb-font').value = t.font; $('#tb-size').value = t.size; $('#tb-color').value = /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#000000';
   ['bold', 'italic', 'underline'].forEach((k) => $$(`[data-cmd=${k}]`).forEach((b) => b.classList.toggle('on', !!t[k])));
   $$('[data-align]').forEach((b) => b.classList.toggle('on', t.align === b.dataset.align));
 }
@@ -664,17 +717,69 @@ function iRange(label, get, set, min, max, step = 1, unit = '') {
 }
 function iNum(label, get, set) { const n = document.createElement('input'); n.type = 'number'; n.className = 'inp'; n.value = Math.round(get()); n.onchange = () => { beginI(); set(+n.value || 0); live(); endI(); }; return row(label, n); }
 function iSel(label, opts, get, set) { const s = document.createElement('select'); s.className = 'inp'; opts.forEach(([v, l]) => s.append(new Option(l, v, false, String(v) === String(get())))); s.onchange = () => { beginI(); set(s.value); live(); endI(); renderInspector(); }; return row(label, s); }
+let RECENT = []; try { RECENT = JSON.parse(localStorage.getItem('am-slides-recent') || '[]').slice(0, 10); } catch {}
+function rememberColor(c) { if (!/^#[0-9a-f]{6}$/i.test(c)) return; RECENT = [c, ...RECENT.filter((x) => x.toLowerCase() !== c.toLowerCase())].slice(0, 10); try { localStorage.setItem('am-slides-recent', JSON.stringify(RECENT)); } catch {} }
 function iColor(label, get, set, allowNone) {
-  const top = mk('div'); top.style.cssText = 'display:flex;gap:6px;align-items:center';
+  const top = mk('div'); top.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
   const c = document.createElement('input'); c.type = 'color'; c.value = /^#[0-9a-f]{6}$/i.test(get() || '') ? get() : '#000000';
-  c.oninput = () => { beginI(); set(c.value); live(); }; c.onchange = () => endI(); top.append(c);
-  if (allowNone) { const b = mk('button', 'btn', get() ? 'None' : 'Off'); b.style.padding = '4px 8px'; b.onclick = () => { beginI(); set(''); live(); endI(); renderInspector(); }; top.append(b); }
-  const sw = mk('div', 'swatches'); PALETTE.forEach((p) => { const b = mk('button'); b.style.background = p; b.title = p; b.onclick = () => { beginI(); set(p); c.value = p; live(); endI(); }; sw.append(b); });
+  const hex = document.createElement('input'); hex.className = 'inp hex'; hex.value = get() || ''; hex.placeholder = 'none'; hex.maxLength = 7; hex.title = 'Hex colour, e.g. #f97316';
+  const apply = (v, fin) => { beginI(); set(v); if (/^#[0-9a-f]{6}$/i.test(v)) { c.value = v; } hex.value = v; live(); if (fin) { rememberColor(v); endI(); } };
+  c.oninput = () => apply(c.value); c.onchange = () => { rememberColor(c.value); endI(); };
+  hex.onchange = () => { let v = hex.value.trim(); if (v && v[0] !== '#') v = '#' + v; if (/^#[0-9a-f]{3}$/i.test(v)) v = '#' + v.slice(1).split('').map((x) => x + x).join(''); if (/^#[0-9a-f]{6}$/i.test(v)) apply(v.toLowerCase(), true); else hex.value = get() || ''; };
+  top.append(c, hex);
+  if (window.EyeDropper) { const ed = mk('button', 'btn', '<i class="fa-solid fa-eye-dropper"></i>'); ed.title = 'Pick a colour from the screen'; ed.style.padding = '4px 8px'; ed.onclick = async () => { try { const r = await new window.EyeDropper().open(); apply(r.sRGBHex, true); } catch {} }; top.append(ed); }
+  if (allowNone) { const b = mk('button', 'btn', 'None'); b.style.padding = '4px 8px'; b.onclick = () => { beginI(); set(''); live(); endI(); renderInspector(); }; top.append(b); }
+  const sw = mk('div', 'swatches');
+  const th = theme(); const brand = [th.accent, th.accent2, th.title.color, th.body.color, th.card];
+  [...new Set([...RECENT, ...brand, ...PALETTE])].slice(0, 30).forEach((p) => { const b = mk('button'); b.style.background = p; b.title = p; b.onclick = () => apply(p, true); sw.append(b); });
   const wrap = mk('div'); wrap.append(top, sw); return row(label, wrap);
+}
+function iFont(label, get, set) { const s = document.createElement('select'); s.className = 'inp'; fontSelect(s, get()); s.style.fontFamily = `'${get()}'`; s.onchange = () => { beginI(); set(s.value); live(); endI(); renderInspector(); syncToolbar(); }; return row(label, s); }
+/* ---------- reusable effect panels (used by every element type) ---------- */
+function strokePanel(box, title, e, keys, open = false) {
+  const [ck, wk, sk] = keys; const s = section(box, title, open);
+  s.append(iColor('Colour', () => e[ck], (v) => { e[ck] = v; if (v && !e[wk]) e[wk] = 3; }, true));
+  s.append(iRange('Width', () => e[wk] || 0, (v) => (e[wk] = v), 0, 40, 0.5, 'px'));
+  if (sk) s.append(iSel('Style', DASHES, () => e[sk] || 'solid', (v) => (e[sk] = v)));
+  return s;
+}
+function effectsPanel(box, e) {
+  const s = section(box, 'Shadow & glow', false);
+  e.sh = Object.assign({ c: '#000000', a: 0.35, b: 24, x: 0, y: 14 }, e.sh || {});
+  e.glow = Object.assign({ on: false, c: theme().accent, s: 18, a: 0.9 }, e.glow || {});
+  s.append(iCheck('Drop shadow', () => e.shadow, (v) => (e.shadow = v)));
+  if (e.shadow) { s.append(iColor('Shadow colour', () => e.sh.c, (v) => (e.sh.c = v))); s.append(iRange('Blur', () => e.sh.b, (v) => (e.sh.b = v), 0, 120, 1, 'px')); s.append(iRange('Offset X', () => e.sh.x, (v) => (e.sh.x = v), -80, 80, 1, 'px')); s.append(iRange('Offset Y', () => e.sh.y, (v) => (e.sh.y = v), -80, 80, 1, 'px')); s.append(iRange('Strength', () => Math.round(e.sh.a * 100), (v) => (e.sh.a = v / 100), 0, 100, 1, '%')); }
+  s.append(iCheck('Glow', () => e.glow.on, (v) => (e.glow.on = v)));
+  if (e.glow.on) { s.append(iColor('Glow colour', () => e.glow.c, (v) => (e.glow.c = v))); s.append(iRange('Glow size', () => e.glow.s, (v) => (e.glow.s = v), 1, 120, 1, 'px')); s.append(iRange('Glow strength', () => Math.round(e.glow.a * 100), (v) => (e.glow.a = v / 100), 0, 100, 1, '%')); }
+  s.append(iRange('Opacity', () => Math.round((e.opacity ?? 1) * 100), (v) => (e.opacity = v / 100), 0, 100, 1, '%'));
+  s.append(iSel('Blend mode', [['normal', 'Normal'], ['multiply', 'Multiply'], ['screen', 'Screen'], ['overlay', 'Overlay'], ['soft-light', 'Soft light'], ['difference', 'Difference'], ['luminosity', 'Luminosity']], () => e.blend || 'normal', (v) => (e.blend = v)));
+}
+function textEffectsPanel(box, e) {
+  const s = section(box, 'Text effects', false);
+  s.append(iSel('Weight', WEIGHTS, () => String(e.weight || (e.bold ? 700 : 400)), (v) => { e.weight = +v; e.bold = +v >= 600; }));
+  s.append(iColor('Letter outline', () => e.tStroke, (v) => { e.tStroke = v; if (v && !e.tStrokeW) e.tStrokeW = 2; }, true));
+  s.append(iRange('Outline width', () => e.tStrokeW || 0, (v) => (e.tStrokeW = v), 0, 20, 0.5, 'px'));
+  e.tShadow = Object.assign({ on: false, c: '#000000', a: 0.6, b: 0, x: 4, y: 4 }, e.tShadow || {});
+  s.append(iCheck('Text shadow', () => e.tShadow.on, (v) => (e.tShadow.on = v)));
+  if (e.tShadow.on) { s.append(iColor('Shadow colour', () => e.tShadow.c, (v) => (e.tShadow.c = v))); s.append(iRange('Blur', () => e.tShadow.b, (v) => (e.tShadow.b = v), 0, 60, 1, 'px')); s.append(iRange('Offset X', () => e.tShadow.x, (v) => (e.tShadow.x = v), -40, 40, 1, 'px')); s.append(iRange('Offset Y', () => e.tShadow.y, (v) => (e.tShadow.y = v), -40, 40, 1, 'px')); }
+  e.grad = Object.assign({ on: false, c2: theme().accent2, ang: 90 }, e.grad || {});
+  s.append(iCheck('Gradient text', () => e.grad.on, (v) => (e.grad.on = v)));
+  if (e.grad.on) { s.append(iColor('Second colour', () => e.grad.c2, (v) => (e.grad.c2 = v))); s.append(iRange('Angle', () => e.grad.ang, (v) => (e.grad.ang = v), 0, 360, 1, '°')); }
+  const pre = mk('div', 'chips'); pre.style.marginTop = '8px';
+  [['Neon', { tStroke: '', tStrokeW: 0, tShadow: { on: true, c: e.color, a: 1, b: 18, x: 0, y: 0 }, grad: { ...e.grad, on: false } }],
+   ['Outline', { tStroke: e.color, tStrokeW: 3, color: '#ffffff00' }],
+   ['Pop shadow', { tShadow: { on: true, c: theme().accent, a: 1, b: 0, x: 6, y: 6 } }],
+   ['Gold', { color: '#f5b829', grad: { on: true, c2: '#f97316', ang: 90 } }],
+   ['Clear', { tStroke: '', tStrokeW: 0, tShadow: { ...e.tShadow, on: false }, grad: { ...e.grad, on: false } }]]
+    .forEach(([l, o]) => { const b = mk('button', '', l); b.onclick = () => commit(() => { Object.assign(e, clone(o)); if (e.color === '#ffffff00') e.color = 'transparent'; }); pre.append(b); });
+  s.append(mk('p', 'muted small', 'Quick styles')); s.append(pre);
 }
 function iCheck(label, get, set) { const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!get(); c.onchange = () => { beginI(); set(c.checked); live(); endI(); }; const l = mk('label', 'check'); l.append(c, document.createTextNode(' ' + label)); return l; }
 function section(box, title, open = true) { const d = mk('details'); d.open = open; d.append(mk('summary', '', esc(title))); box.append(d); return d; }
-let iTab = 'design';
+let iTab = 'design', styleClip = null;
+const STYLE_KEYS = ['font', 'size', 'color', 'bold', 'weight', 'italic', 'underline', 'align', 'valign', 'lh', 'ls', 'upper', 'pad', 'bg', 'bgA', 'radius', 'border', 'borderW', 'borderS', 'fill', 'fill2', 'fillType', 'fillAng', 'fillA', 'stroke', 'strokeW', 'dash', 'shadow', 'sh', 'glow', 'opacity', 'blend', 'tStroke', 'tStrokeW', 'tShadow', 'grad', 'iStroke', 'iStrokeW', 'f'];
+function copyStyle(e) { styleClip = { type: e.type, s: clone(Object.fromEntries(STYLE_KEYS.filter((k) => e[k] !== undefined).map((k) => [k, e[k]]))) }; toast('Style copied — select other objects and click “Paste style”'); }
+function pasteStyle(els) { if (!styleClip) return toast('Copy a style first'); commit(() => els.forEach((x) => Object.entries(clone(styleClip.s)).forEach(([k, v]) => { if (k === 'f' && x.type !== 'image') return; if (['fill', 'fill2', 'fillType', 'stroke', 'strokeW', 'dash'].includes(k) && x.type !== 'shape') return; x[k] = v; }))); }
 function renderInspector() {
   const box = $('#inspector'); if (!box || !deck) return; box.textContent = '';
   const els = selected();
@@ -683,7 +788,7 @@ function renderInspector() {
   const head = mk('div', 'i-head'); head.append(mk('span', 'chip', els.length > 1 ? `${els.length} objects` : e.type), mk('h3', '', els.length > 1 ? 'Multiple selection' : { text: 'Text box', shape: 'Shape', image: 'Image', table: 'Table', chart: 'Chart', icon: 'Icon' }[e.type]));
   box.append(head);
   const acts = mk('div', 'i-actions');
-  [['fa-clone', 'Duplicate', dupSel], ['fa-trash', 'Delete', delSel], [e.locked ? 'fa-lock-open' : 'fa-lock', e.locked ? 'Unlock' : 'Lock', () => commit(() => els.forEach((x) => (x.locked = !e.locked)))]]
+  [['fa-clone', 'Duplicate', dupSel], ['fa-paintbrush', 'Copy style', () => copyStyle(e)], ['fa-fill-drip', 'Paste style', () => pasteStyle(els)], ['fa-trash', 'Delete', delSel], [e.locked ? 'fa-lock-open' : 'fa-lock', e.locked ? 'Unlock' : 'Lock', () => commit(() => els.forEach((x) => (x.locked = !e.locked)))]]
     .forEach(([ic, l, fn]) => { const b = mk('button', 'btn', `<i class="fa-solid ${ic}"></i>${l}`); b.onclick = fn; acts.append(b); });
   box.append(acts);
   const tabs = mk('div', 'i-tabs'); [['design', 'Design'], ['arrange', 'Arrange'], ['animate', 'Animate']].forEach(([k, l]) => { const b = mk('button', iTab === k ? 'on' : '', l); b.onclick = () => { iTab = k; renderInspector(); }; tabs.append(b); }); box.append(tabs);
@@ -721,15 +826,20 @@ function renderInspector() {
   if (e.type === 'text' || e.type === 'shape') {
     if (e.type === 'shape') {
       const s = section(box, 'Fill & outline');
-      if (!['line', 'arrowline'].includes(e.shape)) { s.append(iColor('Fill', () => e.fill, (v) => (e.fill = v), true)); s.append(iRange('Fill opacity', () => Math.round((e.fillA ?? 1) * 100), (v) => (e.fillA = v / 100), 0, 100, 1, '%')); }
-      s.append(iColor('Line', () => e.stroke, (v) => (e.stroke = v), true)); s.append(iRange('Line width', () => e.strokeW, (v) => (e.strokeW = v), 0, 40, 1, 'px'));
-      s.append(iSel('Line style', [['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted']], () => e.dash, (v) => (e.dash = v)));
+      if (!['line', 'arrowline'].includes(e.shape)) {
+        s.append(iSel('Fill type', [['solid', 'Solid colour'], ['gradient', 'Gradient']], () => e.fillType || 'solid', (v) => { e.fillType = v; if (v === 'gradient' && !e.fill2) e.fill2 = theme().accent2; if (!e.fill) e.fill = theme().accent; }));
+        s.append(iColor(e.fillType === 'gradient' ? 'From' : 'Fill', () => e.fill, (v) => (e.fill = v), true));
+        if (e.fillType === 'gradient') { s.append(iColor('To', () => e.fill2, (v) => (e.fill2 = v))); s.append(iRange('Angle', () => e.fillAng ?? 90, (v) => (e.fillAng = v), 0, 360, 1, '°')); }
+        s.append(iRange('Fill opacity', () => Math.round((e.fillA ?? 1) * 100), (v) => (e.fillA = v / 100), 0, 100, 1, '%'));
+      }
+      s.append(iColor('Outline (stroke)', () => e.stroke, (v) => { e.stroke = v; if (v && !e.strokeW) e.strokeW = 4; }, true)); s.append(iRange('Stroke width', () => e.strokeW, (v) => (e.strokeW = v), 0, 60, 0.5, 'px'));
+      s.append(iSel('Stroke style', DASHES, () => e.dash, (v) => (e.dash = v)));
       if (e.shape === 'round') s.append(iRange('Corner radius', () => e.radius, (v) => (e.radius = v), 0, 400, 1, 'px'));
       const sw = section(box, 'Change shape', false); const g = mk('div', 'chips'); SHAPES.forEach(([k, ic]) => { const b = mk('button', e.shape === k ? 'on' : '', `<i class="fa-solid ${ic}"></i>`); b.title = k; b.onclick = () => commit(() => (e.shape = k)); g.append(b); }); sw.append(g);
     }
     const t = section(box, e.type === 'shape' ? 'Text inside shape' : 'Text');
     if (e.type === 'shape') { const b = mk('button', 'btn block', '<i class="fa-solid fa-i-cursor"></i> Edit text (double-click)'); b.onclick = () => startEdit(e); t.append(b); }
-    t.append(iSel('Font', FONTS.map((f) => [f, f]), () => e.font, (v) => (e.font = v)));
+    t.append(iFont('Font', () => e.font, (v) => (e.font = v)));
     t.append(iRange('Size', () => e.size, (v) => (e.size = v), 8, 400, 1, 'px'));
     t.append(iColor('Colour', () => e.color, (v) => (e.color = v)));
     t.append(iSel('Vertical', [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']], () => e.valign, (v) => (e.valign = v)));
@@ -741,7 +851,7 @@ function renderInspector() {
       const b = section(box, 'Box', false);
       b.append(iColor('Background', () => e.bg, (v) => (e.bg = v), true)); b.append(iRange('Bg opacity', () => Math.round((e.bgA ?? 1) * 100), (v) => (e.bgA = v / 100), 0, 100, 1, '%'));
       b.append(iRange('Corner radius', () => e.radius || 0, (v) => (e.radius = v), 0, 200, 1, 'px'));
-      b.append(iColor('Border', () => e.border, (v) => (e.border = v), true)); b.append(iRange('Border width', () => e.borderW || 0, (v) => (e.borderW = v), 0, 30, 1, 'px'));
+      b.append(iColor('Border (stroke)', () => e.border, (v) => { e.border = v; if (v && !e.borderW) e.borderW = 3; }, true)); b.append(iRange('Border width', () => e.borderW || 0, (v) => (e.borderW = v), 0, 40, 0.5, 'px')); b.append(iSel('Border style', DASHES, () => e.borderS || 'solid', (v) => (e.borderS = v)));
       const fitB = mk('button', 'btn block', '<i class="fa-solid fa-arrows-up-down"></i> Fit box to text'); fitB.onclick = () => fitText(e); b.append(fitB);
     }
   }
@@ -751,29 +861,47 @@ function renderInspector() {
     s.append(iSel('Fit', [['cover', 'Fill (crop)'], ['contain', 'Fit (show all)'], ['fill', 'Stretch']], () => e.fit, (v) => (e.fit = v)));
     s.append(iRange('Crop X', () => e.posX, (v) => (e.posX = v), 0, 100, 1, '%')); s.append(iRange('Crop Y', () => e.posY, (v) => (e.posY = v), 0, 100, 1, '%'));
     s.append(iRange('Corner radius', () => e.radius, (v) => (e.radius = v), 0, 1000, 1, 'px'));
-    s.append(iColor('Border', () => e.border, (v) => (e.border = v), true)); s.append(iRange('Border width', () => e.borderW || 0, (v) => (e.borderW = v), 0, 40, 1, 'px'));
+    s.append(iColor('Border (stroke)', () => e.border, (v) => { e.border = v; if (v && !e.borderW) e.borderW = 4; }, true)); s.append(iRange('Border width', () => e.borderW || 0, (v) => (e.borderW = v), 0, 60, 0.5, 'px')); s.append(iSel('Border style', DASHES, () => e.borderS || 'solid', (v) => (e.borderS = v)));
     s.append(iCheck('Flip horizontally', () => e.flipH, (v) => (e.flipH = v))); s.append(iCheck('Flip vertically', () => e.flipV, (v) => (e.flipV = v)));
     const f = section(box, 'Adjust', false);
     f.append(iRange('Brightness', () => e.f.brightness, (v) => (e.f.brightness = v), 0, 200, 1, '%')); f.append(iRange('Contrast', () => e.f.contrast, (v) => (e.f.contrast = v), 0, 200, 1, '%'));
     f.append(iRange('Saturation', () => e.f.saturate, (v) => (e.f.saturate = v), 0, 300, 1, '%')); f.append(iRange('Grayscale', () => e.f.grayscale, (v) => (e.f.grayscale = v), 0, 100, 1, '%')); f.append(iRange('Blur', () => e.f.blur, (v) => (e.f.blur = v), 0, 30, 0.5, 'px'));
     const sb = mk('button', 'btn block', '<i class="fa-solid fa-image"></i> Use as slide background'); sb.onclick = () => commit(() => { slide().bg = { type: 'image', asset: e.asset, color: '#000000', dim: 0.25 }; slide().els = slide().els.filter((x) => x.id !== e.id); sel.clear(); }); f.append(sb);
   }
-  if (e.type === 'icon') { const s = section(box, 'Icon'); s.append(iColor('Colour', () => e.color, (v) => (e.color = v))); s.append(mk('p', 'muted small', 'Pick another icon from the Icon menu while this one is selected.')); }
+  if (e.type === 'icon') {
+    const s = section(box, 'Icon'); s.append(iColor('Colour', () => e.color, (v) => (e.color = v)));
+    e.grad = Object.assign({ on: false, c2: theme().accent2, ang: 90 }, e.grad || {});
+    s.append(iCheck('Gradient colour', () => e.grad.on, (v) => (e.grad.on = v))); if (e.grad.on) s.append(iColor('Second colour', () => e.grad.c2, (v) => (e.grad.c2 = v)));
+    s.append(iColor('Icon outline', () => e.iStroke, (v) => { e.iStroke = v; if (v && !e.iStrokeW) e.iStrokeW = 2; }, true)); s.append(iRange('Outline width', () => e.iStrokeW || 0, (v) => (e.iStrokeW = v), 0, 12, 0.5, 'px'));
+    const b = section(box, 'Background badge', false);
+    b.append(iColor('Badge colour', () => e.bg, (v) => (e.bg = v), true)); b.append(iRange('Badge opacity', () => Math.round((e.bgA ?? 1) * 100), (v) => (e.bgA = v / 100), 0, 100, 1, '%')); b.append(iRange('Corner radius', () => e.radius ?? 999, (v) => (e.radius = v), 0, 999, 1, 'px'));
+    strokePanel(box, 'Badge border (stroke)', e, ['border', 'borderW', 'borderS']);
+    s.append(mk('p', 'muted small', 'Pick another icon from the Icon menu while this one is selected.'));
+  }
   if (e.type === 'table') {
     const s = section(box, 'Table'); s.append(mk('p', 'muted small', 'Double-click a cell to type. Tab moves to the next cell.'));
     const c = mk('div', 'chips');
     [['+ Row', () => e.rows.push(e.rows[0].map(() => ''))], ['− Row', () => e.rows.length > 1 && e.rows.pop()], ['+ Column', () => e.rows.forEach((r) => r.push(''))], ['− Column', () => e.rows[0].length > 1 && e.rows.forEach((r) => r.pop())]]
       .forEach(([l, fn]) => { const b = mk('button', '', l); b.onclick = () => commit(fn); c.append(b); }); s.append(c);
     s.append(iCheck('Header row', () => e.header, (v) => (e.header = v)));
-    s.append(iSel('Font', FONTS.map((f) => [f, f]), () => e.font, (v) => (e.font = v))); s.append(iRange('Text size', () => e.size, (v) => (e.size = v), 8, 120, 1, 'px'));
+    s.append(iFont('Font', () => e.font, (v) => (e.font = v))); s.append(iRange('Text size', () => e.size, (v) => (e.size = v), 8, 120, 1, 'px'));
     s.append(iSel('Align', [['left', 'Left'], ['center', 'Center'], ['right', 'Right']], () => e.align, (v) => (e.align = v)));
     s.append(iRange('Cell padding', () => e.pad, (v) => (e.pad = v), 0, 60, 1, 'px'));
     const col = section(box, 'Colours', false);
     col.append(iColor('Header bg', () => e.headBg, (v) => (e.headBg = v))); col.append(iColor('Header text', () => e.headColor, (v) => (e.headColor = v)));
     col.append(iColor('Body bg', () => e.bodyBg, (v) => (e.bodyBg = v), true)); col.append(iColor('Stripes', () => e.stripe, (v) => (e.stripe = v), true));
     col.append(iColor('Text', () => e.color, (v) => (e.color = v))); col.append(iColor('Borders', () => e.borderC, (v) => (e.borderC = v)));
+    col.append(iRange('Border width', () => e.borderW ?? 1, (v) => (e.borderW = v), 0, 12, 0.5, 'px')); col.append(iSel('Border style', [['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted']], () => e.borderS || 'solid', (v) => (e.borderS = v)));
+    col.append(iRange('Corner radius', () => e.radius || 0, (v) => (e.radius = v), 0, 60, 1, 'px'));
   }
-  if (e.type === 'chart') chartPanel(box, e);
+  if (e.type === 'chart') {
+    chartPanel(box, e);
+    const b = section(box, 'Chart box', false);
+    b.append(iColor('Background', () => e.bg, (v) => (e.bg = v), true)); b.append(iRange('Corner radius', () => e.radius || 0, (v) => (e.radius = v), 0, 120, 1, 'px'));
+    strokePanel(box, 'Chart border (stroke)', e, ['border', 'borderW', 'borderS']);
+  }
+  if (e.type === 'text' || e.type === 'shape') textEffectsPanel(box, e);
+  effectsPanel(box, e);
 }
 function chartPanel(box, e) {
   const s = section(box, 'Chart');
@@ -1087,19 +1215,24 @@ async function exportPptx() {
       if (s.notes) ps.addNotes(s.notes);
       for (const e of s.els) {
         const pos = { x: e.x / IN, y: e.y / IN, w: Math.max(0.01, e.w / IN), h: Math.max(0.01, e.h / IN), rotate: e.rot || 0 };
-        const txt = (x) => ({ fontFace: x.font, fontSize: Math.max(1, x.size * 0.5), color: hx(x.color), bold: !!x.bold, italic: !!x.italic, underline: x.underline ? { style: 'sng' } : undefined, align: x.align, valign: x.valign || 'top', lineSpacingMultiple: x.lh, charSpacing: (x.ls || 0) * 0.5, margin: (x.pad ?? 8) * 0.5 });
+        const txt = (x) => ({ fontFace: x.font, fontSize: Math.max(1, x.size * 0.5), color: hx(/^#|rgb/.test(x.color || '') ? x.color : '#000000'), bold: (x.weight || (x.bold ? 700 : 400)) >= 600,
+          outline: x.tStroke && x.tStrokeW ? { color: hx(x.tStroke), size: x.tStrokeW * 0.5 } : undefined,
+          glow: x.tShadow && x.tShadow.on && !x.tShadow.x && !x.tShadow.y ? { size: Math.max(1, (x.tShadow.b || 8) * 0.5), opacity: x.tShadow.a ?? 0.6, color: hx(x.tShadow.c) } : undefined, italic: !!x.italic, underline: x.underline ? { style: 'sng' } : undefined, align: x.align, valign: x.valign || 'top', lineSpacingMultiple: x.lh, charSpacing: (x.ls || 0) * 0.5, margin: (x.pad ?? 8) * 0.5 });
         const transp = Math.round((1 - (e.opacity ?? 1)) * 100);
-        const shadow = e.shadow ? { type: 'outer', blur: 8, offset: 4, angle: 90, color: '000000', opacity: 0.35 } : undefined;
+        const sh = e.sh || {};
+        const shadow = e.shadow ? { type: 'outer', blur: Math.max(0, (sh.b ?? 24) * 0.33), offset: Math.max(0, Math.hypot(sh.x ?? 0, sh.y ?? 14) * 0.33), angle: Math.round(((Math.atan2(sh.y ?? 14, sh.x ?? 0) * 180) / Math.PI + 360) % 360), color: hx(sh.c || '#000000'), opacity: sh.a ?? 0.35 }
+          : e.glow && e.glow.on ? { type: 'outer', blur: (e.glow.s ?? 18) * 0.5, offset: 0, angle: 0, color: hx(e.glow.c), opacity: e.glow.a ?? 0.9 } : undefined;
+        const dashOf = (d) => ({ dash: 'dash', dot: 'sysDot', dashdot: 'dashDot', long: 'lgDash' }[d] || 'solid');
         if (e.type === 'text') {
           const o = { ...pos, ...txt(e), shadow };
           if (e.bg) o.fill = { color: hx(e.bg), transparency: Math.round((1 - (e.bgA ?? 1)) * 100) };
-          if (e.border && e.borderW) o.line = { color: hx(e.border), width: e.borderW * 0.5 };
+          if (e.border && e.borderW) o.line = { color: hx(e.border), width: e.borderW * 0.5, dashType: dashOf(e.borderS) };
           if (e.radius) { o.shape = P.ShapeType.roundRect; o.rectRadius = Math.min(0.5, e.radius / Math.min(e.w, e.h)); }
           ps.addText(htmlRuns(e.html, {}).map((r) => (e.upper ? { ...r, text: r.text.toUpperCase() } : r)), o);
         } else if (e.type === 'shape') {
           const o = { ...pos, shadow };
           const isLine = e.shape === 'line' || e.shape === 'arrowline';
-          const dash = e.dash === 'dash' ? 'dash' : e.dash === 'dot' ? 'sysDot' : 'solid';
+          const dash = dashOf(e.dash);
           if (isLine) { o.y = (e.y + e.h / 2) / IN; o.h = 0; o.line = { color: hx(e.stroke || '#000000'), width: (e.strokeW || 4) * 0.5, dashType: dash, endArrowType: e.shape === 'arrowline' ? 'triangle' : undefined }; }
           else {
             o.fill = e.fill ? { color: hx(e.fill), transparency: Math.max(transp, Math.round((1 - (e.fillA ?? 1)) * 100)) } : { type: 'none' };
@@ -1115,15 +1248,18 @@ async function exportPptx() {
           if (e.radius >= Math.min(e.w, e.h) / 2) o.rounding = true;
           if (e.flipH) o.flipH = true; if (e.flipV) o.flipV = true;
           ps.addImage(o);
+          if (e.border && e.borderW) ps.addShape(e.radius >= Math.min(e.w, e.h) / 2 ? P.ShapeType.ellipse : e.radius ? P.ShapeType.roundRect : P.ShapeType.rect, { ...pos, fill: { type: 'none' }, line: { color: hx(e.border), width: e.borderW * 0.5, dashType: dashOf(e.borderS) }, rectRadius: Math.min(0.5, (e.radius || 0) / Math.min(e.w, e.h)) });
         } else if (e.type === 'icon') {
+          if (e.bg || (e.border && e.borderW)) ps.addShape(P.ShapeType.roundRect, { ...pos, fill: e.bg ? { color: hx(e.bg), transparency: Math.round((1 - (e.bgA ?? 1)) * 100) } : { type: 'none' }, line: e.border && e.borderW ? { color: hx(e.border), width: e.borderW * 0.5, dashType: dashOf(e.borderS) } : { type: 'none' }, rectRadius: Math.min(0.5, (e.radius ?? 999) / Math.min(e.w, e.h)) });
           ps.addImage({ ...pos, data: await iconPng(e) });
         } else if (e.type === 'table') {
           const rows = e.rows.map((r, ri) => r.map((c) => { const head = e.header && ri === 0; const bg = head ? e.headBg : e.stripe && ri % 2 === 0 ? e.stripe : e.bodyBg; return { text: plain(c), options: { bold: head, color: hx(head ? e.headColor : e.color), fill: bg ? { color: hx(bg) } : undefined } }; }));
-          ps.addTable(rows, { x: pos.x, y: pos.y, w: pos.w, fontFace: e.font, fontSize: e.size * 0.5, align: e.align, valign: 'middle', margin: (e.pad * 0.5) / 72, border: { type: 'solid', color: hx(e.borderC) || 'CCCCCC', pt: 1 }, colW: Array(e.rows[0].length).fill(pos.w / e.rows[0].length), rowH: pos.h / e.rows.length, autoPage: false });
+          ps.addTable(rows, { x: pos.x, y: pos.y, w: pos.w, fontFace: e.font, fontSize: e.size * 0.5, align: e.align, valign: 'middle', margin: (e.pad * 0.5) / 72, border: { type: e.borderW === 0 ? 'none' : e.borderS === 'dash' ? 'dash' : 'solid', color: hx(e.borderC) || 'CCCCCC', pt: (e.borderW ?? 1) * 0.5 }, colW: Array(e.rows[0].length).fill(pos.w / e.rows[0].length), rowH: pos.h / e.rows.length, autoPage: false });
         } else if (e.type === 'chart') {
           const pie = e.kind === 'pie' || e.kind === 'doughnut';
           const type = { bar: P.ChartType.bar, hbar: P.ChartType.bar, line: P.ChartType.line, pie: P.ChartType.pie, doughnut: P.ChartType.doughnut }[e.kind];
           const data = (pie ? e.series.slice(0, 1) : e.series).map((s2) => ({ name: s2.name, labels: e.labels.map(String), values: s2.values.map((v) => +v || 0) }));
+          if (e.bg || (e.border && e.borderW)) ps.addShape(e.radius ? P.ShapeType.roundRect : P.ShapeType.rect, { ...pos, fill: e.bg ? { color: hx(e.bg) } : { type: 'none' }, line: e.border && e.borderW ? { color: hx(e.border), width: e.borderW * 0.5, dashType: dashOf(e.borderS) } : { type: 'none' }, rectRadius: Math.min(0.5, (e.radius || 0) / Math.min(e.w, e.h)) });
           ps.addChart(type, data, { ...pos, barDir: e.kind === 'hbar' ? 'bar' : 'col', chartColors: pie ? CHART_COLORS.map(hx) : e.series.map((s2, i) => hx(s2.color || CHART_COLORS[i])), showLegend: !!e.legend, legendPos: pie ? 'r' : 't', legendColor: hx(e.textColor), legendFontSize: e.size * 0.5, showValue: !!e.values && !pie, showPercent: !!e.values && pie, dataLabelColor: pie ? 'FFFFFF' : hx(e.textColor), dataLabelFontSize: e.size * 0.45, catAxisLabelColor: hx(e.textColor), valAxisLabelColor: hx(e.textColor), catAxisLabelFontSize: e.size * 0.5, valAxisLabelFontSize: e.size * 0.45, valGridLine: e.grid ? { color: 'CCCCCC', size: 0.5 } : { style: 'none' }, catGridLine: { style: 'none' }, lineSize: 3, lineDataSymbolSize: 8, holeSize: 55 });
         }
       }
