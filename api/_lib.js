@@ -30,6 +30,14 @@ function redisPair() {
 }
 const redisUrl = () => redisPair().url;
 const redisToken = () => redisPair().token;
+// Safe hint for the admin when Upstash rejects the token (never prints the secret itself).
+function dbDiag() {
+  const { url, token } = redisPair();
+  const names = Object.keys(env()).filter((k) => /REST_API|REDIS|^KV_/.test(k)).join(', ') || 'none';
+  let host = '';
+  try { host = new URL(url).host; } catch { host = '(invalid)'; }
+  return `Check: URL host = ${host}; token = ${token.length} characters, starts "${token.slice(0, 4)}…" ends "…${token.slice(-3)}"; variables found: ${names}. The token in Upstash (REST API → UPSTASH_REDIS_REST_TOKEN, not READ_ONLY) must start and end the same and be about 60–100 characters.`;
+}
 const redisUrlValid = () => {
   try {
     return /^https:$/.test(new URL(redisUrl()).protocol);
@@ -320,7 +328,7 @@ function send(res, status, data) {
 }
 
 module.exports = {
-  redis, dbConfigured, getRec, putRec, delRec, listRec,
+  redis, dbConfigured, dbDiag, getRec, putRec, delRec, listRec,
   DEFAULT_CONTENT, DEFAULT_SETTINGS, deepMerge, mergeContent, getContent, getSettings,
   createToken, checkPassword, isAdmin,
   hashPassword, verifyPassword, createSession, destroySession, currentUser, publicUser,

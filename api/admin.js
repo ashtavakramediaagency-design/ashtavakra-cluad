@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const {
   redis, dbConfigured, getRec, putRec, delRec, listRec, getContent, mergeContent, getSettings, deepMerge,
-  DEFAULT_SETTINGS, createToken, checkPassword, isAdmin, hashPassword, publicUser,
+  DEFAULT_SETTINGS, dbDiag, createToken, checkPassword, isAdmin, hashPassword, publicUser,
   readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
 } = require('./_lib');
 
@@ -374,6 +374,7 @@ module.exports = async (req, res) => {
         return send(res, 400, { error: 'Unknown action' });
     }
   } catch (e) {
-    return send(res, 500, { error: 'Server error: ' + e.message });
+    const hint = /WRONGPASS|NOAUTH|unauthorized/i.test(e.message) && isAdmin(req) ? ' — ' + dbDiag() : '';
+    return send(res, 500, { error: 'Server error: ' + e.message + hint });
   }
 };
