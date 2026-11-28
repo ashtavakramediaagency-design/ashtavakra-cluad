@@ -63,6 +63,7 @@
       ['requests', 'Requests', 'list', 'requests'], ['billing', 'Billing', 'file', 'invoices'], ['projects', 'Projects & ads', 'briefcase'],
       ['support', 'Live support', 'headset', 'chats'], ['accounts', 'Hisab book', 'rupee'], ['reviews', 'Reviews', 'star', 'reviews'],
       ['content', 'Site content', 'edit'], ['clock', 'World clock', 'globe'], ['settings', 'Settings', 'settings'],
+      ['slides', 'Presentations', 'layers', null, '/admin/slides'],
       ['studio', 'Video studio', 'film', null, '/admin/editor'],
     ];
     function nav() {

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Slides | Ashtavakra Admin</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;600;800&family=Lora:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,400;0,700;0,900;1,700&family=Oswald:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Poppins:ital,wght@0,400;0,600;0,800;1,400&family=Roboto:wght@400;700&family=Sora:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/admin/editor.css" />
+  <link rel="stylesheet" href="/admin/slides.css" />
+</head>
+<body>
+  <div id="gate">Checking login…</div>
+
+  <!-- ================= DECK MANAGER ================= -->
+  <div id="home" hidden>
+    <header id="top">
+      <a href="/admin" class="btn ghost"><i class="fa-solid fa-arrow-left"></i><span class="hide-sm">Admin</span></a>
+      <div class="brand"><span class="logo"><img src="/assets/img/icon-96.webp" alt="" /></span><b>Slides</b></div>
+      <div class="spacer"></div>
+      <label class="btn ghost" title="Import a .amdeck backup"><i class="fa-solid fa-file-import"></i><span class="hide-sm">Import</span><input type="file" id="import-deck" accept=".amdeck,.json,application/json" hidden /></label>
+    </header>
+    <main class="home-main">
+      <h1>Start a new presentation</h1>
+      <div id="templates" class="tpl-grid"></div>
+      <div class="home-head"><h2>Your presentations</h2><input id="deck-search" class="inp" placeholder="Search…" /></div>
+      <div id="decks" class="deck-grid"></div>
+      <p class="muted small">Presentations are saved in this browser on this computer. Use <b>Export → Backup (.amdeck)</b> to move them to another computer.</p>
+    </main>
+  </div>
+
+  <!-- ================= EDITOR ================= -->
+  <div id="app" class="slides-app" hidden>
+    <header id="top">
+      <button class="btn ghost" id="back-home" title="All presentations"><i class="fa-solid fa-grip"></i><span class="hide-sm">Decks</span></button>
+      <div class="brand"><span class="logo"><img src="/assets/img/icon-96.webp" alt="" /></span></div>
+      <input id="deck-name" class="name-input" maxlength="100" aria-label="Presentation name" />
+      <span id="save-status" class="muted small hide-sm"></span>
+      <div class="spacer"></div>
+      <button class="btn ghost icon" id="undo" title="Undo (Ctrl+Z)"><i class="fa-solid fa-rotate-left"></i></button>
+      <button class="btn ghost icon" id="redo" title="Redo (Ctrl+Shift+Z)"><i class="fa-solid fa-rotate-right"></i></button>
+      <div class="dd">
+        <button class="btn ghost" data-dd="export"><i class="fa-solid fa-file-export"></i><span class="hide-sm">Export</span><i class="fa-solid fa-chevron-down small"></i></button>
+        <div class="dd-menu" id="dd-export" hidden>
+          <button data-export="pptx"><i class="fa-solid fa-file-powerpoint"></i> PowerPoint (.pptx)</button>
+          <button data-export="pdf"><i class="fa-solid fa-file-pdf"></i> PDF (print / save)</button>
+          <button data-export="png"><i class="fa-solid fa-image"></i> Current slide as PNG</button>
+          <button data-export="pngall"><i class="fa-solid fa-images"></i> All slides as PNG</button>
+          <button data-export="backup"><i class="fa-solid fa-box-archive"></i> Backup (.amdeck)</button>
+        </div>
+      </div>
+      <button class="btn ghost" id="presenter" title="Presenter view (notes + timer)"><i class="fa-solid fa-person-chalkboard"></i><span class="hide-sm">Presenter</span></button>
+      <button class="btn primary" id="present" title="Present from current slide (F5)"><i class="fa-solid fa-play"></i>Present</button>
+    </header>
+
+    <!-- toolbar -->
+    <div id="toolbar">
+      <div class="tb-group">
+        <button class="tb" data-add="text" title="Text box (T)"><i class="fa-solid fa-font"></i><span>Text</span></button>
+        <div class="dd"><button class="tb" data-dd="shapes" title="Shapes"><i class="fa-solid fa-shapes"></i><span>Shape</span></button>
+          <div class="dd-menu grid4" id="dd-shapes" hidden></div></div>
+        <label class="tb" title="Image (or paste / drop)"><i class="fa-regular fa-image"></i><span>Image</span><input type="file" id="img-in" accept="image/*" multiple hidden /></label>
+        <button class="tb" data-add="table" title="Table"><i class="fa-solid fa-table"></i><span>Table</span></button>
+        <div class="dd"><button class="tb" data-dd="charts" title="Chart"><i class="fa-solid fa-chart-column"></i><span>Chart</span></button>
+          <div class="dd-menu" id="dd-charts" hidden>
+            <button data-chart="bar"><i class="fa-solid fa-chart-column"></i> Column</button><button data-chart="hbar"><i class="fa-solid fa-chart-bar"></i> Bar</button>
+            <button data-chart="line"><i class="fa-solid fa-chart-line"></i> Line</button><button data-chart="pie"><i class="fa-solid fa-chart-pie"></i> Pie</button><button data-chart="doughnut"><i class="fa-regular fa-circle"></i> Doughnut</button></div></div>
+        <div class="dd"><button class="tb" data-dd="icons" title="Icons"><i class="fa-regular fa-face-smile"></i><span>Icon</span></button>
+          <div class="dd-menu grid6" id="dd-icons" hidden></div></div>
+      </div>
+      <div class="tb-sep"></div>
+      <div class="tb-group" id="tb-text">
+        <select id="tb-font" class="inp" title="Font"></select>
+        <input id="tb-size" class="inp num" type="number" min="8" max="400" title="Font size" />
+        <button class="tb sq" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+        <button class="tb sq" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+        <button class="tb sq" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+        <label class="tb sq colorbtn" title="Text colour"><i class="fa-solid fa-font"></i><input type="color" id="tb-color" /></label>
+        <button class="tb sq" data-align="left" title="Align left"><i class="fa-solid fa-align-left"></i></button>
+        <button class="tb sq" data-align="center" title="Align center"><i class="fa-solid fa-align-center"></i></button>
+        <button class="tb sq" data-align="right" title="Align right"><i class="fa-solid fa-align-right"></i></button>
+        <button class="tb sq" data-cmd="insertUnorderedList" title="Bullets"><i class="fa-solid fa-list-ul"></i></button>
+        <button class="tb sq" data-cmd="insertOrderedList" title="Numbering"><i class="fa-solid fa-list-ol"></i></button>
+      </div>
+      <div class="spacer"></div>
+      <div class="tb-group">
+        <button class="tb sq" id="z-out" title="Zoom out"><i class="fa-solid fa-minus"></i></button>
+        <button class="tb" id="z-fit" title="Fit"><span id="z-val">100%</span></button>
+        <button class="tb sq" id="z-in" title="Zoom in"><i class="fa-solid fa-plus"></i></button>
+        <button class="tb sq" id="grid-toggle" title="Grid & snapping"><i class="fa-solid fa-border-all"></i></button>
+      </div>
+    </div>
+
+    <!-- slide list -->
+    <aside id="left" class="panel">
+      <div id="slide-list"></div>
+      <div class="add-slide">
+        <button class="btn block" id="add-slide"><i class="fa-solid fa-plus"></i>New slide</button>
+        <div class="dd up"><button class="btn icon" data-dd="layouts" title="New slide with layout"><i class="fa-solid fa-table-cells-large"></i></button><div class="dd-menu layouts" id="dd-layouts" hidden></div></div>
+      </div>
+    </aside>
+
+    <!-- canvas -->
+    <main id="center">
+      <div id="workspace">
+        <div id="stage-holder"><div id="stage" class="slide-root"></div><div id="overlay"></div></div>
+      </div>
+      <div id="notes-bar"><label for="notes"><i class="fa-regular fa-note-sticky"></i> Speaker notes</label><textarea id="notes" placeholder="Click to add speaker notes (only you see these in Presenter view)"></textarea></div>
+    </main>
+
+    <!-- inspector -->
+    <aside id="right" class="panel"><div id="inspector"></div></aside>
+  </div>
+
+  <!-- ================= PRESENT ================= -->
+  <div id="show" hidden>
+    <div id="show-stage" class="slide-root"></div>
+    <div id="show-hud"><button data-s="prev" title="Previous (←)"><i class="fa-solid fa-chevron-left"></i></button><span id="show-count"></span><button data-s="next" title="Next (→ / Space / click)"><i class="fa-solid fa-chevron-right"></i></button><button data-s="exit" title="Exit (Esc)"><i class="fa-solid fa-xmark"></i></button></div>
+  </div>
+
+  <div id="print-root" aria-hidden="true"></div>
+  <div id="toast" hidden></div>
+  <script src="/admin/slides.js"></script>
+</body>
+</html>
