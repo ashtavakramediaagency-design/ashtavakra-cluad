@@ -1,0 +1,280 @@
+/* Ashtavakra Media — shared site runtime.
+   - AM.bend(): the signature "eight bends → one straight line" animation (Ashtavakra = eight bends;
+     "the road may be crooked, the result is straight"). Every page uses it in its own way.
+   - Shared header / footer, scroll reveals, toasts, API helper, cookie consent + deferred analytics. */
+(function () {
+  'use strict';
+  const AM = (window.AM = window.AM || {});
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  AM.$ = $; AM.$$ = $$; AM.reduced = reduced;
+
+  /* ---------------- small helpers ---------------- */
+  AM.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  AM.icon = (name, cls = 'ic') => `<svg class="${cls}" aria-hidden="true"><use href="/assets/icons.svg#i-${name}"/></svg>`;
+  AM.el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  AM.inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  AM.num = (n) => Number(n || 0).toLocaleString('en-IN');
+  AM.date = (v) => {
+    if (!v) return '—';
+    const d = typeof v === 'number' ? new Date(v) : new Date(String(v).length === 10 ? v + 'T00:00:00' : v);
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  AM.time12 = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+  AM.CONTACT = { phone: '+91 84629 42003', whatsapp: '918462942003', email: 'ashtavakramedia.agency@gmail.com', instagram: 'ashtavakramedia' };
+  AM.wa = (text) => `https://wa.me/${AM.CONTACT.whatsapp}${text ? '?text=' + encodeURIComponent(text) : ''}`;
+
+  AM.api = async (path, body) => {
+    const opt = body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+    let res, data = {};
+    try { res = await fetch(path, opt); } catch { throw Object.assign(new Error('Network error — check your internet connection'), { status: 0 }); }
+    try { data = await res.json(); } catch {}
+    if (!res.ok) throw Object.assign(new Error(data.error || `Something went wrong (${res.status})`), { status: res.status });
+    return data;
+  };
+
+  let toastTimer;
+  AM.toast = (msg, kind = 'ok') => {
+    let t = $('#am-toast');
+    if (!t) { t = AM.el('div'); t.id = 'am-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.className = `fixed bottom-5 left-1/2 z-[200] -translate-x-1/2 max-w-[92vw] rounded-2xl px-5 py-3 text-sm font-medium shadow-2xl ${kind === 'err' ? 'bg-rose-500 text-white' : 'bg-stone-100 text-ink-950'}`;
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3200);
+  };
+
+  /* ---------------- the eight-bends line ---------------- */
+  let bendSeq = 0;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const easeIO = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  function smoothPath(pts) {
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    return d;
+  }
+  /**
+   * AM.bend(container, options)
+   *  mode: 'auto' (loops crooked→straight), 'scroll' (straightens as you scroll), 'manual' (call .set(p)), 'hover'
+   *  amp: bend size (0..1 of height), rise: final line goes up-right like growth, vertical: run top→bottom,
+   *  nodes: show the eight bend markers, width: stroke width, labels: array of 8 strings shown on bends
+   */
+  AM.bend = (box, o = {}) => {
+    const opt = Object.assign({ mode: 'auto', amp: 0.32, rise: true, vertical: false, nodes: true, width: 4, pad: 0.04, period: 8, start: 0 }, o);
+    const ns = 'http://www.w3.org/2000/svg';
+    const id = 'bg' + ++bendSeq;
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'bend-svg absolute inset-0 h-full w-full');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ea580c"/><stop offset=".55" stop-color="#f5b829"/><stop offset="1" stop-color="#fde68a"/></linearGradient></defs>
+      <path class="bend-glow" fill="none" stroke="url(#${id})" stroke-linecap="round"/>
+      <path class="bend-main" fill="none" stroke="url(#${id})" stroke-linecap="round" pathLength="1"/>
+      <path class="bend-pulse" fill="none" stroke="#fff7ed" stroke-linecap="round" pathLength="1" stroke-dasharray="0.05 0.95"/>
+      <g class="bend-nodes"></g><circle class="bend-end" fill="#fde68a"/>`;
+    if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+    box.appendChild(svg);
+    const [glow, main, pulse] = svg.querySelectorAll('path');
+    const grad = svg.querySelector('linearGradient');
+    const nodesG = svg.querySelector('.bend-nodes'); const endDot = svg.querySelector('.bend-end');
+    const N = 8;
+    const nodes = [];
+    if (opt.nodes) for (let i = 0; i < N; i++) {
+      const g = document.createElementNS(ns, 'g');
+      g.innerHTML = `<circle r="7" fill="#0c0c13" stroke="#f5b829" stroke-width="2"/>` + (opt.labels ? `<text text-anchor="middle" dy="4" font-size="9" font-weight="700" fill="#fde68a" font-family="Sora, sans-serif">${i + 1}</text>` : '');
+      nodesG.appendChild(g); nodes.push(g);
+    }
+    let W = 0, H = 0, p = opt.start, target = opt.start, visible = true, t0 = performance.now(), drawn = reduced ? 1 : 0;
+    const jitter = Array.from({ length: N + 2 }, (_, i) => 0.75 + ((i * 37) % 10) / 40);
+    function size() {
+      const r = box.getBoundingClientRect(); W = Math.max(10, r.width); H = Math.max(10, r.height);
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const sw = opt.width * (W < 500 ? 0.8 : 1);
+      main.setAttribute('stroke-width', sw); glow.setAttribute('stroke-width', sw * 3.2); pulse.setAttribute('stroke-width', sw * 0.7);
+      endDot.setAttribute('r', sw * 1.6);
+      if (opt.vertical) { grad.setAttribute('x1', 0); grad.setAttribute('y1', 0); grad.setAttribute('x2', 0); grad.setAttribute('y2', H); }
+      else { grad.setAttribute('x1', 0); grad.setAttribute('y1', 0); grad.setAttribute('x2', W); grad.setAttribute('y2', 0); }
+    }
+    function points(time) {
+      const pts = []; const L = opt.vertical ? H : W, S = opt.vertical ? W : H;
+      const pad = L * opt.pad, amp = S * opt.amp * (1 - p);
+      for (let i = 0; i <= N + 1; i++) {
+        const along = pad + (i * (L - 2 * pad)) / (N + 1);
+        const f = i / (N + 1);
+        const base = opt.rise ? S * (0.72 - 0.44 * f) : S / 2;
+        const wob = reduced ? 1 : 0.9 + 0.1 * Math.sin(time * 1.4 + i * 1.7);
+        const side = i === 0 || i === N + 1 ? 0 : (i % 2 ? 1 : -1) * amp * jitter[i] * wob;
+        const across = base + side;
+        pts.push(opt.vertical ? [across, along] : [along, across]);
+      }
+      return pts;
+    }
+    function render(now) {
+      const time = (now - t0) / 1000;
+      if (opt.mode === 'auto') {
+        const c = (time % opt.period) / opt.period;
+        target = c < 0.3 ? 0 : c < 0.55 ? easeIO((c - 0.3) / 0.25) : c < 0.85 ? 1 : 1 - easeIO((c - 0.85) / 0.15);
+        p = target;
+      } else p += (target - p) * 0.08;
+      if (drawn < 1) drawn = Math.min(1, drawn + 0.012);
+      const pts = points(time);
+      const d = smoothPath(pts);
+      main.setAttribute('d', d); glow.setAttribute('d', d); pulse.setAttribute('d', d);
+      main.setAttribute('stroke-dasharray', `${drawn} 1`);
+      pulse.setAttribute('stroke-dashoffset', String(-((time * 0.22) % 1)));
+      pulse.style.opacity = drawn < 1 ? 0 : 1;
+      nodes.forEach((g, i) => {
+        const [x, y] = pts[i + 1];
+        g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${(1 - p * 0.6).toFixed(3)})`);
+        g.style.opacity = String(Math.max(0, Math.min(drawn * 1.4 - i * 0.08, 1 - p * 0.85)));
+      });
+      const e = pts[pts.length - 1];
+      endDot.setAttribute('cx', e[0]); endDot.setAttribute('cy', e[1]);
+      endDot.style.opacity = String(drawn >= 1 ? 0.35 + p * 0.65 : 0);
+      box.style.setProperty('--straight', p.toFixed(3));
+    }
+    function scrollTarget() {
+      const r = box.getBoundingClientRect(); const vh = innerHeight;
+      target = clamp((vh - r.top) / (vh * 0.9 + r.height * 0.4) - 0.35, 0, 1) * 1.25;
+      target = clamp(target, 0, 1);
+    }
+    function loop(now) {
+      if (visible && !document.hidden) { if (opt.mode === 'scroll') scrollTarget(); render(now); }
+      raf = requestAnimationFrame(loop);
+    }
+    let raf;
+    size();
+    new ResizeObserver(size).observe(box);
+    new IntersectionObserver((en) => { visible = en[0].isIntersecting; }, { rootMargin: '80px' }).observe(box);
+    if (opt.mode === 'hover') { const host = opt.hoverHost || box; host.addEventListener('pointerenter', () => (target = 1)); host.addEventListener('pointerleave', () => (target = 0)); }
+    if (reduced) { p = target = opt.mode === 'manual' ? opt.start : 1; render(performance.now()); }
+    else raf = requestAnimationFrame(loop);
+    return {
+      set(v) { target = clamp(v, 0, 1); if (reduced) { p = target; render(performance.now()); } },
+      get value() { return p; },
+      destroy() { cancelAnimationFrame(raf); svg.remove(); },
+    };
+  };
+
+  /* ---------------- header & footer ---------------- */
+  function user() { try { return JSON.parse(localStorage.getItem('am_user') || 'null'); } catch { return null; } }
+  AM.setUser = (u) => { try { u ? localStorage.setItem('am_user', JSON.stringify({ name: u.name })) : localStorage.removeItem('am_user'); } catch {} };
+
+  function header() {
+    const slot = $('#am-header'); if (!slot) return;
+    const u = user();
+    const page = location.pathname.replace(/\/$/, '') || '/';
+    const link = (href, label) => `<a href="${href}" class="nav-link${page === href ? ' !text-white' : ''}">${label}</a>`;
+    slot.outerHTML = `
+<header id="site-header" class="sticky top-0 z-50 border-b border-white/[0.06] bg-ink-950/75 backdrop-blur-md no-print">
+  <div class="wrap flex h-16 items-center justify-between gap-4">
+    <a href="/" class="flex items-center gap-2.5" aria-label="Ashtavakra Media home">
+      <span class="grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-white shadow-[0_0_18px_rgba(249,115,22,.35)]"><img src="/assets/img/icon-96.webp" width="36" height="36" alt="" class="h-full w-full object-cover"></span>
+      <span class="font-display text-[15px] font-bold leading-none tracking-wide text-white">ASHTAVAKRA<span class="block text-[10px] font-semibold tracking-[0.32em] text-saffron-400">MEDIA</span></span>
+    </a>
+    <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
+      ${link('/#services', 'Services')}${link('/#work', 'Work')}${link('/#process', 'Process')}${link('/book', 'Book a call')}
+    </nav>
+    <div class="hidden items-center gap-2 lg:flex">
+      ${u ? `<a href="/dashboard" class="btn-ghost btn-sm">${AM.icon('user')} ${AM.esc((u.name || 'My').split(' ')[0])}'s dashboard</a>` : `<a href="/login" class="btn-ghost btn-sm">${AM.icon('lock')} Client login</a>`}
+      <a href="/#contact" class="btn-primary btn-sm">Start a project ${AM.icon('arrow')}</a>
+    </div>
+    <button id="am-menu-btn" class="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-stone-200 lg:hidden" aria-label="Open menu" aria-expanded="false">${AM.icon('menu', 'ic h-5 w-5')}</button>
+  </div>
+  <div id="am-menu" class="hidden border-t border-white/5 bg-ink-950 lg:hidden">
+    <nav class="wrap flex flex-col gap-1 py-4">
+      ${link('/#services', 'Services')}${link('/#work', 'Work')}${link('/#process', 'Process')}${link('/book', 'Book a call')}
+      ${u ? link('/dashboard', 'My dashboard') : link('/login', 'Client login')}${u ? '' : link('/signup', 'Create client account')}
+      <a href="/#contact" class="btn-primary mt-2">Start a project ${AM.icon('arrow')}</a>
+    </nav>
+  </div>
+</header>`;
+    const btn = $('#am-menu-btn'), menu = $('#am-menu');
+    btn.addEventListener('click', () => { const open = menu.classList.toggle('hidden') === false; btn.setAttribute('aria-expanded', String(open)); });
+    $$('a', menu).forEach((a) => a.addEventListener('click', () => menu.classList.add('hidden')));
+  }
+
+  function footer() {
+    const slot = $('#am-footer'); if (!slot) return;
+    const y = new Date().getFullYear();
+    slot.outerHTML = `
+<footer class="relative mt-10 border-t border-white/[0.06] bg-ink-950 no-print">
+  <div class="wrap grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-5">
+    <div class="lg:col-span-2">
+      <a href="/" class="flex items-center gap-2.5"><span class="grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-white"><img src="/assets/img/icon-96.webp" width="36" height="36" alt="" loading="lazy" class="h-full w-full object-cover"></span><span class="font-display font-bold text-white">Ashtavakra Media</span></a>
+      <p class="mt-4 max-w-sm text-sm leading-relaxed text-stone-400">Named after the sage with eight bends whose wisdom ran perfectly straight. The road may be crooked — your results won't be.</p>
+      <div class="mt-5 flex gap-2">
+        <a href="https://instagram.com/${AM.CONTACT.instagram}" target="_blank" rel="noopener" aria-label="Instagram" class="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-stone-300 hover:border-saffron-400 hover:text-white">${AM.icon('instagram')}</a>
+        <a href="${AM.wa('Hi Ashtavakra Media!')}" target="_blank" rel="noopener" aria-label="WhatsApp" class="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-stone-300 hover:border-emerald-400 hover:text-white">${AM.icon('whatsapp')}</a>
+        <a href="mailto:${AM.CONTACT.email}" aria-label="Email" class="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-stone-300 hover:border-saffron-400 hover:text-white">${AM.icon('mail')}</a>
+      </div>
+    </div>
+    <div><h4 class="text-sm font-semibold text-white">Agency</h4><ul class="mt-3 space-y-2 text-sm text-stone-400">
+      <li><a class="hover:text-white" href="/#services">Services</a></li><li><a class="hover:text-white" href="/#work">Our work</a></li>
+      <li><a class="hover:text-white" href="/#process">How we work</a></li><li><a class="hover:text-white" href="/#contact">Contact</a></li></ul></div>
+    <div><h4 class="text-sm font-semibold text-white">Clients</h4><ul class="mt-3 space-y-2 text-sm text-stone-400">
+      <li><a class="hover:text-white" href="/book">Book a meeting</a></li><li><a class="hover:text-white" href="/login">Client login</a></li>
+      <li><a class="hover:text-white" href="/signup">Create account</a></li><li><a class="hover:text-white" href="/dashboard">Dashboard</a></li></ul></div>
+    <div><h4 class="text-sm font-semibold text-white">Legal</h4><ul class="mt-3 space-y-2 text-sm text-stone-400">
+      <li><a class="hover:text-white" href="/privacy">Privacy policy</a></li><li><a class="hover:text-white" href="/terms">Terms of service</a></li>
+      <li><a class="hover:text-white" href="/refund">Refund &amp; cancellation</a></li><li><button type="button" class="hover:text-white" id="am-cookie-open">Cookie settings</button></li></ul></div>
+  </div>
+  <div class="border-t border-white/[0.06]"><div class="wrap flex flex-col items-center justify-between gap-2 py-5 text-xs text-stone-500 sm:flex-row">
+    <span>© ${y} Ashtavakra Media. All rights reserved.</span>
+    <span class="flex items-center gap-3"><a href="tel:+918462942003" class="hover:text-stone-300">${AM.CONTACT.phone}</a><span>·</span><span>Made in India</span></span>
+  </div></div>
+</footer>`;
+    const c = $('#am-cookie-open'); if (c) c.addEventListener('click', () => consentBanner(true));
+  }
+
+  /* ---------------- reveal on scroll ---------------- */
+  AM.reveal = (root = document) => {
+    const els = $$('.reveal:not(.in)', root);
+    if (reduced || !('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return; }
+    const io = new IntersectionObserver((en) => en.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    els.forEach((e) => io.observe(e));
+  };
+
+  /* ---------------- consent + analytics (loaded only after consent, off the critical path) ---------------- */
+  const GA_ID = 'G-7PQVD168G4';
+  function loadGA() {
+    if (window.__gaLoaded) return; window.__gaLoaded = true;
+    const s = document.createElement('script'); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`; document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date()); window.gtag('config', GA_ID, { anonymize_ip: true });
+  }
+  AM.track = (ev, params) => { try { window.gtag && window.gtag('event', ev, params || {}); } catch {} };
+  function getConsent() { try { return localStorage.getItem('am_consent'); } catch { return null; } }
+  function setConsent(v) { try { localStorage.setItem('am_consent', v); } catch {} }
+  function consentBanner(force) {
+    if (!force && getConsent()) return;
+    let b = $('#am-consent'); if (b) b.remove();
+    b = AM.el('div'); b.id = 'am-consent';
+    b.className = 'fixed inset-x-3 bottom-3 z-[105] mx-auto max-w-xl rounded-2xl border border-white/10 bg-ink-800/95 p-3 text-xs sm:p-4 sm:text-sm text-stone-300 shadow-2xl backdrop-blur sm:bottom-5 no-print';
+    b.innerHTML = `<p>We use essential cookies to keep you logged in, and — only if you allow — Google Analytics to understand how the site is used. See our <a class="text-saffron-300 underline" href="/privacy">Privacy policy</a>.</p>
+      <div class="mt-3 flex flex-wrap justify-end gap-2"><button class="btn-ghost btn-sm" data-c="essential">Essential only</button><button class="btn-primary btn-sm" data-c="all">Allow analytics</button></div>`;
+    document.body.appendChild(b);
+    $$('button', b).forEach((x) => x.addEventListener('click', () => { setConsent(x.dataset.c); b.remove(); if (x.dataset.c === 'all') loadGA(); }));
+  }
+  function startAnalytics() {
+    if (/^\/(admin|invoice)/.test(location.pathname)) return; // no analytics on private pages
+    if (getConsent() === 'all') {
+      const go = () => ('requestIdleCallback' in window ? requestIdleCallback(loadGA, { timeout: 4000 }) : setTimeout(loadGA, 2500));
+      document.readyState === 'complete' ? go() : addEventListener('load', go);
+    } else if (!getConsent()) setTimeout(() => consentBanner(false), 2500);
+  }
+
+  /* ---------------- whatsapp links ---------------- */
+  AM.refreshWa = () => $$('[data-wa]').forEach((a) => { a.href = AM.wa(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener'; });
+
+  /* ---------------- boot ---------------- */
+  function boot() {
+    header(); footer(); AM.refreshWa(); AM.reveal(); startAnalytics();
+    $$('[data-bend]').forEach((el) => { try { el._bend = AM.bend(el, JSON.parse(el.dataset.bend || '{}')); } catch { el._bend = AM.bend(el); } });
+    $$('[data-year]').forEach((e) => (e.textContent = new Date().getFullYear()));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

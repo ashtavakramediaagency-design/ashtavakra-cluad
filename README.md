@@ -1,93 +1,65 @@
-# Ashtavakra Media — Website + Admin Dashboard
+# Ashtavakra Media — website, client portal & admin
 
-Live site: https://ashtavakramedia.agency  ·  Admin: https://ashtavakramedia.agency/admin
+Live: https://ashtavakramedia.agency · Client portal: `/dashboard` · Admin: `/admin`
 
-- **Website** (`index.html`): English, 3D Three.js hero, glow/tilt animations, services, Google Ads, WhatsApp API, reviews, contact form, Razorpay payment button, Google Analytics.
-- **Admin dashboard** (`admin/index.html`): password login, see/search/export leads, update lead status + private notes, approve reviews, edit site text (offer bar, hero, numbers, contact details) without touching code.
-- **Backend** (`api/`): Vercel serverless functions. Data is stored in a free Upstash Redis database.
+A fast static site + Vercel serverless API + free Upstash Redis database. No build step on Vercel.
 
-No build step: Vercel serves the files as they are.
+## What's inside
 
-## Folder structure
+| Area | Pages / files | What it does |
+| --- | --- | --- |
+| Website | `index.html`, `assets/home.js` | Brand story, services, work, process, Google Ads, WhatsApp API, reviews, contact form, Razorpay |
+| Brand system | `assets/brand.js`, `assets/icons.svg`, `assets/tailwind.src.css` | The signature **eight bends → one straight line** animation (Ashtavakra = eight bends), shared header/footer, icons, cookie consent, deferred analytics |
+| Booking | `book.html`, `assets/book.js` | Clients pick a date & slot (IST, with their local time) → admin confirms with a Google Meet link |
+| Accounts | `signup.html`, `login.html`, `assets/auth.js` | Sign-up with name, email, phone, age (18+), gender, city, country, occupation, business, industry, turnover |
+| Client dashboard | `dashboard.html`, `assets/dashboard.js` | Overview, projects & live ad results, request work, billing (UPI QR / bank / “I have paid”), meetings, live support chat, profile, password, data download, account deletion |
+| Invoices | `invoice.html`, `assets/invoice.js` | Printable invoice / receipt → “Download PDF” |
+| Admin | `admin/index.html`, `admin/admin.js` | Overview, leads, clients, meetings, requests, billing, projects & ads, live support, **Hisab book** (accounts), reviews, site content, world clock, settings |
+| Video studio | `admin/editor.*` | Browser video editor (see below) |
+| Legal | `privacy.html`, `terms.html`, `refund.html`, `404.html` | DPDP-Act-aware privacy policy, terms, refund policy |
+| API | `api/public.js`, `api/auth.js`, `api/client.js`, `api/admin.js`, `api/_lib.js` | 4 serverless functions (Vercel Hobby allows 12) |
 
-```
-index.html            Main website
-admin/index.html      Admin dashboard (/admin)
-api/_lib.js           Shared helpers (database, auth, default content)
-api/content.js        GET  /api/content  – public site text + approved reviews
-api/lead.js           POST /api/lead     – saves contact/project form
-api/feedback.js       POST /api/feedback – saves star rating (needs approval)
-api/admin.js          POST /api/admin    – all admin actions (password protected)
-assets/site.css       Compiled Tailwind CSS (regenerate with `npm run css`)
-vercel.json           Clean URLs + security headers
-```
+## One-time setup on Vercel
 
-## Deploy on Vercel (free) — one-time setup
+1. Import this repo at vercel.com/new (Framework: **Other**, no build command).
+2. **Storage → Upstash for Redis (free) → Connect** to the project (use prefix `KV`, or any — the code finds it).
+3. **Settings → Environment Variables:** add `ADMIN_PASSWORD` (12+ characters). Optional: `ADMIN_SECRET` (long random text).
+4. **Deployments → Redeploy.**
+5. **Settings → Domains:** add `ashtavakramedia.agency` and `www.ashtavakramedia.agency`, set the DNS records Vercel shows, and **turn off GitHub Pages** (repo Settings → Pages) so the domain points only to Vercel.
+6. Log in at `/admin` → **Settings**: fill business details, UPI ID, bank details, GST, invoice prefix and meeting availability.
 
-1. **Import the repo** — go to https://vercel.com/new, sign in with GitHub, pick
-   `ashtavakra-cluad`, Framework Preset **Other**, leave build settings empty, click **Deploy**.
-2. **Add the free database** — in the Vercel project open **Storage → Create Database →
-   Upstash for Redis** (Free plan) → **Connect** it to this project. This sets
-   `KV_REST_API_URL` and `KV_REST_API_TOKEN` automatically.
-3. **Set the admin password** — **Settings → Environment Variables**, add:
-   - `ADMIN_PASSWORD` = a strong password (12+ characters)
-   - `ADMIN_SECRET` = any long random text (keeps logins valid even if you change the password; optional)
-4. **Redeploy** — **Deployments → ⋯ → Redeploy** so the new variables are picked up.
-5. **Connect your domain** — **Settings → Domains → Add** `ashtavakramedia.agency` (and
-   `www.ashtavakramedia.agency`). Vercel shows the DNS records to add at your domain registrar
-   (usually an `A` record `76.76.21.21` for the root and a `CNAME` `cname.vercel-dns.com` for `www`).
-   Remove the old GitHub Pages DNS records, and turn off GitHub Pages in the repo settings.
+## Daily workflow
 
-After that, every push to the `main` branch redeploys the site automatically.
+- **Meeting booked** → Admin › Meetings → “Create Meet” (opens meet.google.com/new) → paste link → “Save & confirm” → “Send link on WhatsApp / email”. The client also sees a **Join** button in their dashboard.
+- **Bill a client** → Admin › Billing › New invoice → status “Due”. The client sees “Pay now” with UPI QR + bank details. When they click “I have paid”, it appears as *Verifying* → “Mark paid” → the payment is added to the Hisab book automatically and the client can download the receipt.
+- **Ads data** → Admin › Projects & ads → add campaigns (spend, impressions, clicks, leads…) → tick “Approve & show ad data to client”. (Numbers are entered from Meta Ads Manager / Google Ads; automatic API sync can be added later once those APIs are approved.)
+- **Support** → Admin › Live support. Replies appear in the client's dashboard within seconds.
+- **Forgotten client password** → Admin › Clients › open client › Reset password → send on WhatsApp.
 
-## Using the admin dashboard
+## Security
 
-Open `/admin`, log in with `ADMIN_PASSWORD`.
+- Passwords hashed with scrypt; sessions are random tokens stored hashed in Redis, sent as `HttpOnly; Secure; SameSite=Lax` cookies.
+- Same-origin check on every POST (CSRF), rate limits on login, sign-up, forms, chat and booking; honeypots against bots.
+- Strict Content-Security-Policy, HSTS, `X-Frame-Options: DENY`, Permissions-Policy (see `vercel.json`).
+- All user content rendered with `textContent` / escaping (no HTML injection). Admin pages, dashboard and invoices are `noindex`.
 
-| Tab | What you can do |
-| --- | --- |
-| Leads | Every form submission. Search, filter by status, WhatsApp/call in one tap, add private notes, export CSV. |
-| Reviews | Star ratings from the site. Nothing is public until you click **Approve & show**. |
-| Site Content | Offer bar on/off + text, hero headline, the 4 animated numbers, phone/WhatsApp/email/Instagram/LinkedIn. Changes go live within ~30 seconds. |
+## Performance
 
-| World Clock | Analog + digital clocks for any city, working-hours indicator, and a meeting planner that converts an IST time for every city. Your city list is remembered in this browser. |
-| Video Studio | Opens `/admin/editor` — a full video editor (see below). |
+No 3D library, no icon font, no Tailwind runtime: compiled CSS (~10 KB gzipped), one SVG sprite, deferred scripts, WebP images, Google Analytics only after consent, Razorpay loaded only on click. Static files are served from Vercel's global CDN.
 
-Forms still open WhatsApp with the visitor's details, so you never miss a lead even if the database is down.
-
-## Video Studio (`/admin/editor`)
-
-A browser-based video editor. Files are **never uploaded** — editing, saving and exporting all happen on your
-computer, so it costs nothing on free hosting. Use **Chrome or Edge on a laptop/desktop** for the best results.
-
-- **Timeline:** unlimited video/overlay and audio tracks, drag to move (also between tracks), drag edges to trim,
-  snapping, markers, zoom, track hide/mute/lock, undo/redo (150 steps), copy/paste, duplicate.
-- **Editing:** split, delete, ripple delete, freeze frame, detach audio, speed 0.25×–4×, volume up to 200%, audio fade in/out.
-- **Visuals:** position, scale, rotation, opacity, flip, crop, fit/fill/stretch, blend modes, drag-to-move in the preview.
-- **Colour & effects:** 10 one-click looks (Vivid, Cinematic, B&W, Vintage…), brightness, contrast, saturation, hue,
-  blur, grayscale, sepia, invert, vignette.
-- **Animation:** in/out transitions (fade, slide, zoom, wipe, blur, spin, typewriter) and Ken Burns zoom/pan motion.
-- **Text:** 10 presets (title, lower third, caption, call-to-action…), 12 fonts, colour, outline, background box, shadow, spacing.
-- **Formats:** 16:9, 9:16 (Reels/Shorts), 1:1, 4:5, 4:3, 21:9 at 24/25/30/60 fps.
-- **Record:** voice-over from the microphone straight onto the timeline, and screen recording.
-- **Export:** MP4 (H.264) in Chrome/Edge, 720p or full resolution, three quality levels; save any frame as PNG.
-- **Auto-save:** the project and media are kept in this browser (IndexedDB) and restored when you come back.
-
-Limits: export runs in real time (keep the tab visible), and very large projects depend on your computer's memory.
-Pro-only features such as green-screen keying, motion tracking and multi-cam are not included.
-
-## Editing the design
-
-Edit the HTML directly. If you add or change Tailwind classes, rebuild the CSS:
+## Editing styles
 
 ```bash
 npm install
 npm run css
 ```
 
+## Video Studio (`/admin/editor`)
+
+Multi-track browser editor: trim/split/ripple/snap/markers, transforms, crop, filters & looks, transitions, Ken Burns motion, text presets, voice-over & screen recording, undo/redo, auto-save in the browser, MP4 (H.264) export. Files never leave your computer. Use Chrome or Edge on a laptop.
+
 ## Free-tier notes
 
-- Vercel **Hobby** plan is free but its terms say it is for personal, non-commercial use.
-  For a business site the compliant options are Vercel **Pro**, or moving to **Cloudflare Pages**
-  (free plan allows commercial use).
-- Upstash Redis free tier: 256 MB storage and 500,000 commands per month — far more than this site needs.
+- Vercel **Hobby** is free but its terms are for personal, non-commercial use; a business site should use Vercel **Pro** or move to **Cloudflare Pages** (free, commercial use allowed).
+- Upstash free tier: 256 MB, 500k commands / month — enough for a growing agency.
+- The legal pages are good-faith templates; have them reviewed by a lawyer and add your registered address.

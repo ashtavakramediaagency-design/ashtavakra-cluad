@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book a Free Strategy Call | Ashtavakra Media</title>
+  <meta name="description" content="Pick a time for a free Google Meet strategy call with Ashtavakra Media. Talk about branding, ads, SEO, websites or WhatsApp automation." />
+  <meta name="theme-color" content="#07070b" />
+  <link rel="canonical" href="https://ashtavakramedia.agency/book" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <script src="/assets/brand.js" defer></script>
+  <script src="/assets/book.js" defer></script>
+</head>
+<body class="site">
+  <div id="am-header" class="h-16"></div>
+  <main class="page-glow min-h-screen pb-20">
+    <div class="wrap pt-12 sm:pt-16">
+      <div class="mx-auto max-w-3xl text-center">
+        <span class="eyebrow justify-center">Free · 30 minutes · Google Meet</span>
+        <h1 class="mt-4 font-display text-4xl font-extrabold text-white sm:text-5xl">Book your <span class="grad-text">strategy call</span></h1>
+        <p class="lead mt-4">Pick a time that suits you. We'll confirm and send your Google Meet link on WhatsApp and email.</p>
+      </div>
+
+      <!-- connection animation: you ↔ us, straightens as you complete each step -->
+      <div class="mx-auto mt-10 flex max-w-3xl items-center gap-3">
+        <div class="flex flex-col items-center gap-1"><span class="grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-ink-800 text-stone-200"><svg class="ic h-5 w-5"><use href="/assets/icons.svg#i-user"/></svg></span><span class="text-xs text-stone-400">You</span></div>
+        <div id="link-line" class="relative h-20 flex-1"></div>
+        <div class="flex flex-col items-center gap-1"><span class="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-white"><img src="/assets/img/icon-96.webp" alt="" width="48" height="48" class="h-full w-full object-cover"></span><span class="text-xs text-stone-400">Ashtavakra</span></div>
+      </div>
+      <ol class="mx-auto mt-2 flex max-w-3xl justify-between text-xs font-semibold text-stone-500" id="steps">
+        <li data-s="1" class="text-saffron-300">1 · Date</li><li data-s="2">2 · Time</li><li data-s="3">3 · Details</li><li data-s="4">4 · Done</li>
+      </ol>
+
+      <div class="card mx-auto mt-8 max-w-3xl p-5 sm:p-8">
+        <div id="b-closed" class="py-10 text-center" hidden>
+          <p class="font-display text-xl font-bold text-white">Online booking is closed right now</p>
+          <p class="mt-2 text-stone-400">Message us on WhatsApp and we'll find a time together.</p>
+          <a data-wa="Hi, I'd like to book a call with Ashtavakra Media." href="https://wa.me/918462942003" class="btn-wa mt-6"><svg class="ic"><use href="/assets/icons.svg#i-whatsapp"/></svg>Book on WhatsApp</a>
+        </div>
+
+        <section id="b-date">
+          <div class="flex items-end justify-between gap-3"><h2 class="font-display text-lg font-bold text-white">Choose a date</h2><span class="text-xs text-stone-500" id="tz-note"></span></div>
+          <div id="days" class="mt-4 flex gap-2 overflow-x-auto pb-2"></div>
+          <div id="days-skel" class="mt-4 flex gap-2"><div class="skeleton h-20 w-20"></div><div class="skeleton h-20 w-20"></div><div class="skeleton h-20 w-20"></div><div class="skeleton h-20 w-20"></div></div>
+        </section>
+
+        <section id="b-time" class="mt-8" hidden>
+          <h2 class="font-display text-lg font-bold text-white">Choose a time <span class="text-sm font-normal text-stone-400" id="time-date"></span></h2>
+          <div id="slots" class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5"></div>
+          <p id="no-slots" class="mt-4 text-sm text-stone-400" hidden>No free slots on this day — please pick another date.</p>
+        </section>
+
+        <form id="b-form" class="mt-8 space-y-4" hidden novalidate>
+          <h2 class="font-display text-lg font-bold text-white">Your details</h2>
+          <div class="rounded-2xl border border-saffron-400/30 bg-saffron-500/10 p-4 text-sm text-stone-200" id="summary"></div>
+          <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div><label class="label" for="b-name">Full name *</label><input id="b-name" name="name" class="field" maxlength="120" autocomplete="name" required></div>
+            <div><label class="label" for="b-email">Email * <span class="text-stone-500">(for the Meet invite)</span></label><input id="b-email" name="email" type="email" class="field" maxlength="160" autocomplete="email" required></div>
+            <div><label class="label" for="b-phone">WhatsApp / phone *</label><input id="b-phone" name="phone" type="tel" class="field" maxlength="40" autocomplete="tel" required></div>
+            <div><label class="label" for="b-business">Business name</label><input id="b-business" name="business" class="field" maxlength="160"></div>
+          </div>
+          <div><label class="label" for="b-topic">What do you want to discuss?</label>
+            <select id="b-topic" name="topic" class="field"><option>Growing my business online (general)</option><option>Brand identity</option><option>Social media &amp; reels</option><option>Meta / Google ads</option><option>Website or app</option><option>SEO &amp; Google Maps</option><option>WhatsApp Business API</option><option>Existing project / support</option></select></div>
+          <div><label class="label" for="b-notes">Anything we should know? (optional)</label><textarea id="b-notes" name="notes" rows="3" class="field" maxlength="1500" placeholder="Your goals, website link, current challenges…"></textarea></div>
+          <p id="b-err" class="err" hidden></p>
+          <div class="flex flex-col gap-3 sm:flex-row"><button type="button" id="b-back" class="btn-ghost">Back</button><button class="btn-primary flex-1" id="b-submit"><svg class="ic"><use href="/assets/icons.svg#i-calendar"/></svg>Confirm booking</button></div>
+          <p class="text-xs text-stone-500">By booking you agree to our <a class="underline" href="/terms">Terms</a> and <a class="underline" href="/privacy">Privacy policy</a>.</p>
+        </form>
+
+        <section id="b-done" class="py-6 text-center" hidden>
+          <div class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-emerald-400"><svg class="ic h-8 w-8"><use href="/assets/icons.svg#i-check"/></svg></div>
+          <h2 class="mt-4 font-display text-2xl font-bold text-white">You're booked!</h2>
+          <p class="mt-2 text-stone-300" id="done-when"></p>
+          <p class="mx-auto mt-2 max-w-md text-sm text-stone-400">We'll confirm shortly and send your <b class="text-white">Google Meet link</b> on WhatsApp and email. You can also see it in your client dashboard.</p>
+          <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <a id="gcal" class="btn-ghost" target="_blank" rel="noopener"><svg class="ic"><use href="/assets/icons.svg#i-google"/></svg>Add to Google Calendar</a>
+            <a href="/signup" id="done-account" class="btn-primary">Create client account</a>
+          </div>
+        </section>
+      </div>
+      <p class="mt-6 text-center text-sm text-stone-500">Times shown in India Standard Time (IST). Need another time? <a data-wa="Hi, none of the booking slots work for me. Can we find another time?" href="https://wa.me/918462942003" class="text-saffron-300 underline">Message us</a>.</p>
+    </div>
+  </main>
+  <div id="am-footer"></div>
+</body>
+</html>

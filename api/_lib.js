@@ -2,28 +2,21 @@
 // Files starting with "_" inside /api are not exposed as routes by Vercel.
 //
 // Storage: Upstash Redis over its REST API (free tier, no npm packages needed).
-// Vercel's Upstash integration sets KV_REST_API_URL / KV_REST_API_TOKEN;
-// a manual Upstash setup uses UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN.
+// Vercel's Upstash integration sets KV_REST_API_URL / KV_REST_API_TOKEN (or a custom prefix).
 
 const crypto = require('crypto');
 
-// Vercel lets you pick a custom prefix when connecting the database (e.g. STORAGE_REST_API_URL),
-// so fall back to any *_REST_API_URL / *_REST_API_TOKEN pair if the default names are missing.
 function findPrefixed(suffix) {
   const key = Object.keys(process.env).find((k) => k.endsWith(suffix) && !k.includes('READ_ONLY'));
   return key ? process.env[key] : undefined;
 }
-
-const REDIS_URL =
-  process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || findPrefixed('_REST_API_URL');
-const REDIS_TOKEN =
-  process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || findPrefixed('_REST_API_TOKEN');
+const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || findPrefixed('_REST_API_URL');
+const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || findPrefixed('_REST_API_TOKEN');
 
 function dbConfigured() {
   return Boolean(REDIS_URL && REDIS_TOKEN);
 }
 
-// Run a single Redis command, e.g. redis(['GET', 'key']).
 async function redis(command) {
   if (!dbConfigured()) throw new Error('Database is not configured');
   const res = await fetch(REDIS_URL, {
@@ -36,25 +29,40 @@ async function redis(command) {
   return data.result;
 }
 
-// Default editable site content. The admin dashboard overrides these.
+// ---------- JSON records stored in Redis hashes ----------
+async function getRec(hash, id) {
+  if (!id) return null;
+  const raw = await redis(['HGET', hash, String(id)]);
+  return raw ? JSON.parse(raw) : null;
+}
+async function putRec(hash, rec) {
+  await redis(['HSET', hash, rec.id, JSON.stringify(rec)]);
+  return rec;
+}
+async function delRec(hash, id) {
+  await redis(['HDEL', hash, String(id)]);
+}
+async function listRec(hash, filter) {
+  const vals = (await redis(['HVALS', hash])) || [];
+  const all = vals.map((v) => JSON.parse(v));
+  return (filter ? all.filter(filter) : all).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+// ---------- defaults ----------
 const DEFAULT_CONTENT = {
-  offer: {
-    enabled: true,
-    text: 'New clients get 20% OFF their first project.',
-    cta: 'Claim offer',
-  },
+  offer: { enabled: true, text: 'New clients get 20% OFF their first project.', cta: 'Claim offer' },
   hero: {
-    eyebrow: 'Digital-first marketing agency from India',
-    title: 'The road may be crooked.',
-    highlight: 'The results are always straight.',
+    eyebrow: 'Digital growth agency · India to the world',
+    title: 'Crooked roads.',
+    highlight: 'Straight results.',
     subtitle:
-      'Ashtavakra Media is a full-service marketing agency. From branding and websites to Google Ads, SEO and WhatsApp automation, we grow your business online the right way.',
+      'Branding, performance ads, websites, apps and WhatsApp automation — planned, built and run by one focused team, with every rupee and every result visible in your own client dashboard.',
   },
   stats: [
     { value: '30', suffix: '+', label: 'Services under one roof' },
     { value: '20', suffix: '%', label: 'Off your first project' },
     { value: '2', suffix: ' hrs', label: 'Typical reply time' },
-    { value: '1', suffix: ':1', label: 'Direct founder access' },
+    { value: '24', suffix: '/7', label: 'Client dashboard access' },
   ],
   contact: {
     phone: '+91 84629 42003',
@@ -64,6 +72,51 @@ const DEFAULT_CONTENT = {
     linkedin: '',
   },
 };
+
+const DEFAULT_SETTINGS = {
+  business: {
+    name: 'Ashtavakra Media',
+    email: 'ashtavakramedia.agency@gmail.com',
+    phone: '+91 84629 42003',
+    address: 'India',
+    gstin: '',
+    website: 'https://ashtavakramedia.agency',
+  },
+  payment: {
+    upi: '',
+    payee: 'Ashtavakra Media',
+    bankName: '',
+    accountName: '',
+    accountNo: '',
+    ifsc: '',
+    note: 'After paying, click “I have paid” and enter the UPI reference / UTR number.',
+  },
+  invoice: {
+    prefix: 'AM',
+    taxLabel: 'GST',
+    taxRate: 18,
+    terms: 'Payment due within 7 days. Work starts / continues after payment is confirmed.',
+  },
+  booking: {
+    enabled: true,
+    days: [1, 2, 3, 4, 5, 6], // 0 = Sunday
+    start: '10:00',
+    end: '19:00',
+    slot: 30,
+    leadHours: 3,
+    maxDays: 30,
+    blocked: [],
+  },
+};
+
+function deepMerge(base, over) {
+  if (!over || typeof over !== 'object' || Array.isArray(over)) return over === undefined ? base : over;
+  const out = { ...base };
+  for (const k of Object.keys(over)) {
+    out[k] = base && typeof base[k] === 'object' && !Array.isArray(base[k]) ? deepMerge(base[k], over[k]) : over[k];
+  }
+  return out;
+}
 
 function mergeContent(saved) {
   const s = saved && typeof saved === 'object' ? saved : {};
@@ -85,28 +138,33 @@ async function getContent() {
   }
 }
 
-// ---- Admin auth: password from env, stateless HMAC-signed token ----
-const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+async function getSettings() {
+  if (!dbConfigured()) return DEFAULT_SETTINGS;
+  try {
+    const raw = await redis(['GET', 'site:settings']);
+    return deepMerge(DEFAULT_SETTINGS, raw ? JSON.parse(raw) : {});
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
 
+// ---------- admin auth: password from env, stateless HMAC token ----------
+const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 function secret() {
   return process.env.ADMIN_SECRET || process.env.ADMIN_PASSWORD || '';
 }
-
 function sign(payload) {
   return crypto.createHmac('sha256', secret()).update(payload).digest('base64url');
 }
-
 function createToken() {
   const payload = Buffer.from(JSON.stringify({ exp: Date.now() + TOKEN_TTL_MS })).toString('base64url');
   return `${payload}.${sign(payload)}`;
 }
-
 function safeEqual(a, b) {
   const ab = Buffer.from(String(a));
   const bb = Buffer.from(String(b));
   return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
 }
-
 function verifyToken(token) {
   if (!secret() || !token || typeof token !== 'string') return false;
   const [payload, sig] = token.split('.');
@@ -118,18 +176,73 @@ function verifyToken(token) {
     return false;
   }
 }
-
 function checkPassword(pw) {
   const real = process.env.ADMIN_PASSWORD;
   return Boolean(real) && typeof pw === 'string' && safeEqual(pw, real);
 }
-
 function isAdmin(req) {
   const h = req.headers.authorization || '';
   return verifyToken(h.startsWith('Bearer ') ? h.slice(7) : '');
 }
 
-// ---- Request helpers ----
+// ---------- client accounts ----------
+const SESSION_TTL = 30 * 24 * 60 * 60; // 30 days
+const COOKIE = 'am_sess';
+
+function hashPassword(pw) {
+  const salt = crypto.randomBytes(16).toString('base64url');
+  const hash = crypto.scryptSync(pw, salt, 64, { N: 16384, r: 8, p: 1 }).toString('base64url');
+  return `scrypt$${salt}$${hash}`;
+}
+function verifyPassword(pw, stored) {
+  if (typeof pw !== 'string' || typeof stored !== 'string') return false;
+  const [algo, salt, hash] = stored.split('$');
+  if (algo !== 'scrypt' || !salt || !hash) return false;
+  const test = crypto.scryptSync(pw, salt, 64, { N: 16384, r: 8, p: 1 }).toString('base64url');
+  return safeEqual(test, hash);
+}
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+
+function parseCookies(req) {
+  const out = {};
+  String(req.headers.cookie || '').split(';').forEach((p) => {
+    const i = p.indexOf('=');
+    if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+  });
+  return out;
+}
+function isLocal(req) {
+  return /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(String(req.headers.host || ''));
+}
+function sessionCookie(req, token, maxAge) {
+  return `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isLocal(req) ? '' : '; Secure'}`;
+}
+async function createSession(req, res, userId) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  await redis(['SET', `sess:${sha(token)}`, userId, 'EX', String(SESSION_TTL)]);
+  res.setHeader('Set-Cookie', sessionCookie(req, token, SESSION_TTL));
+}
+async function destroySession(req, res) {
+  const token = parseCookies(req)[COOKIE];
+  if (token) await redis(['DEL', `sess:${sha(token)}`]).catch(() => {});
+  res.setHeader('Set-Cookie', sessionCookie(req, '', 0));
+}
+async function currentUser(req) {
+  const token = parseCookies(req)[COOKIE];
+  if (!token || token.length > 100 || !dbConfigured()) return null;
+  const uid = await redis(['GET', `sess:${sha(token)}`]);
+  if (!uid) return null;
+  const user = await getRec('users', uid);
+  if (!user || user.status === 'suspended') return null;
+  return user;
+}
+function publicUser(u) {
+  if (!u) return null;
+  const { passHash, ...rest } = u;
+  return rest;
+}
+
+// ---------- request helpers ----------
 function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   try {
@@ -138,46 +251,49 @@ function readBody(req) {
     return {};
   }
 }
-
 function clean(v, max = 500) {
   return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 }
-
 function cleanMultiline(v, max = 2000) {
   return String(v == null ? '' : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max);
 }
-
-function id() {
-  return `${Date.now().toString(36)}${crypto.randomBytes(4).toString('hex')}`;
+function num(v, min = 0, max = 1e12) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
 }
-
-// Basic per-IP rate limit for public forms: `limit` submissions per `windowSec`.
-async function rateLimited(req, bucket, limit = 5, windowSec = 600) {
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  const key = `rl:${bucket}:${ip}`;
-  const count = await redis(['INCR', key]);
-  if (count === 1) await redis(['EXPIRE', key, String(windowSec)]);
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
+function id() {
+  return `${Date.now().toString(36)}${crypto.randomBytes(5).toString('hex')}`;
+}
+function clientIp(req) {
+  return String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+}
+async function rateLimited(req, bucket, limit = 5, windowSec = 600, key) {
+  const k = `rl:${bucket}:${key || clientIp(req)}`;
+  const count = await redis(['INCR', k]);
+  if (count === 1) await redis(['EXPIRE', k, String(windowSec)]);
   return count > limit;
 }
-
+// Blocks cross-site form posts (CSRF): POSTs must come from our own origin.
+function sameOrigin(req) {
+  if (req.method === 'GET') return true;
+  const origin = req.headers.origin;
+  if (!origin) return true; // non-browser clients; cookies are SameSite=Lax anyway
+  try {
+    return new URL(origin).host === req.headers.host;
+  } catch {
+    return false;
+  }
+}
 function send(res, status, data) {
   res.setHeader('Cache-Control', 'no-store');
   res.status(status).json(data);
 }
 
 module.exports = {
-  redis,
-  dbConfigured,
-  DEFAULT_CONTENT,
-  mergeContent,
-  getContent,
-  createToken,
-  checkPassword,
-  isAdmin,
-  readBody,
-  clean,
-  cleanMultiline,
-  id,
-  rateLimited,
-  send,
+  redis, dbConfigured, getRec, putRec, delRec, listRec,
+  DEFAULT_CONTENT, DEFAULT_SETTINGS, deepMerge, mergeContent, getContent, getSettings,
+  createToken, checkPassword, isAdmin,
+  hashPassword, verifyPassword, createSession, destroySession, currentUser, publicUser,
+  readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
 };

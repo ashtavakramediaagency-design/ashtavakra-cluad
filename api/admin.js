@@ -1,62 +1,132 @@
 // POST /api/admin — every admin dashboard action goes through here.
-// Body: { action: string, ...params }. All actions except "login" need a Bearer token.
+// Body: { action, ...params }. All actions except "login" need the admin Bearer token.
+const crypto = require('crypto');
 const {
-  redis, dbConfigured, getContent, mergeContent, createToken, checkPassword, isAdmin,
-  readBody, clean, cleanMultiline, send,
+  redis, dbConfigured, getRec, putRec, delRec, listRec, getContent, mergeContent, getSettings, deepMerge,
+  DEFAULT_SETTINGS, createToken, checkPassword, isAdmin, hashPassword, publicUser,
+  readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
 } = require('./_lib');
 
 const LEAD_STATUSES = ['new', 'contacted', 'in-progress', 'won', 'lost'];
+const MEETING_STATUSES = ['pending', 'confirmed', 'done', 'cancelled', 'no-show'];
+const REQUEST_STATUSES = ['new', 'reviewing', 'quoted', 'accepted', 'in-progress', 'completed', 'declined'];
+const INVOICE_STATUSES = ['draft', 'due', 'verifying', 'paid', 'cancelled'];
+const PROJECT_STATUSES = ['planning', 'in-progress', 'live', 'paused', 'completed'];
+const PAY_MODES = ['UPI', 'Bank transfer', 'Cash', 'Card', 'Razorpay', 'Cheque', 'Other'];
 
-async function list(hash) {
-  const vals = (await redis(['HVALS', hash])) || [];
-  return vals.map((v) => JSON.parse(v)).sort((a, b) => b.createdAt - a.createdAt);
-}
-
-async function update(hash, id, patch) {
-  const raw = await redis(['HGET', hash, id]);
-  if (!raw) return null;
-  const item = { ...JSON.parse(raw), ...patch, updatedAt: Date.now() };
-  await redis(['HSET', hash, id, JSON.stringify(item)]);
-  return item;
+async function updateRec(hash, rid, patch) {
+  const rec = await getRec(hash, rid);
+  if (!rec) return null;
+  return putRec(hash, { ...rec, ...patch, updatedAt: Date.now() });
 }
 
 function cleanContent(c) {
   const src = c && typeof c === 'object' ? c : {};
-  const o = src.offer || {};
-  const h = src.hero || {};
-  const ct = src.contact || {};
+  const o = src.offer || {}, h = src.hero || {}, ct = src.contact || {};
   return mergeContent({
     offer: { enabled: Boolean(o.enabled), text: clean(o.text, 160), cta: clean(o.cta, 40) },
-    hero: {
-      eyebrow: clean(h.eyebrow, 100),
-      title: clean(h.title, 120),
-      highlight: clean(h.highlight, 120),
-      subtitle: cleanMultiline(h.subtitle, 400),
-    },
+    hero: { eyebrow: clean(h.eyebrow, 100), title: clean(h.title, 120), highlight: clean(h.highlight, 120), subtitle: cleanMultiline(h.subtitle, 400) },
     stats: (Array.isArray(src.stats) ? src.stats : []).slice(0, 4).map((s) => ({
-      value: clean(s && s.value, 10).replace(/[^0-9.]/g, '') || '0',
-      suffix: clean(s && s.suffix, 10),
-      label: clean(s && s.label, 60),
+      value: clean(s && s.value, 10).replace(/[^0-9.]/g, '') || '0', suffix: clean(s && s.suffix, 10), label: clean(s && s.label, 60),
     })),
     contact: {
-      phone: clean(ct.phone, 40),
-      whatsapp: clean(ct.whatsapp, 20).replace(/\D/g, ''),
-      email: clean(ct.email, 160),
-      instagram: clean(ct.instagram, 60).replace(/^@/, ''),
-      linkedin: clean(ct.linkedin, 200),
+      phone: clean(ct.phone, 40), whatsapp: clean(ct.whatsapp, 20).replace(/\D/g, ''), email: clean(ct.email, 160),
+      instagram: clean(ct.instagram, 60).replace(/^@/, ''), linkedin: clean(ct.linkedin, 200),
     },
+  });
+}
+
+function cleanSettings(s) {
+  const src = s && typeof s === 'object' ? s : {};
+  const bz = src.business || {}, p = src.payment || {}, iv = src.invoice || {}, bk = src.booking || {};
+  const time = (v, d) => (/^\d{2}:\d{2}$/.test(v) ? v : d);
+  return deepMerge(DEFAULT_SETTINGS, {
+    business: { name: clean(bz.name, 120) || DEFAULT_SETTINGS.business.name, email: clean(bz.email, 160), phone: clean(bz.phone, 40), address: cleanMultiline(bz.address, 400), gstin: clean(bz.gstin, 20).toUpperCase(), website: clean(bz.website, 200) },
+    payment: {
+      upi: clean(p.upi, 80).replace(/\s/g, ''), payee: clean(p.payee, 120), bankName: clean(p.bankName, 120), accountName: clean(p.accountName, 120),
+      accountNo: clean(p.accountNo, 34).replace(/\s/g, ''), ifsc: clean(p.ifsc, 15).toUpperCase(), note: cleanMultiline(p.note, 300),
+    },
+    invoice: { prefix: clean(iv.prefix, 8).replace(/[^A-Za-z0-9]/g, '') || 'AM', taxLabel: clean(iv.taxLabel, 20) || 'GST', taxRate: iv.taxRate == null || iv.taxRate === '' ? 18 : num(iv.taxRate, 0, 50), terms: iv.terms == null ? DEFAULT_SETTINGS.invoice.terms : cleanMultiline(iv.terms, 600) },
+    booking: {
+      enabled: Boolean(bk.enabled),
+      days: (Array.isArray(bk.days) ? bk.days : []).map(Number).filter((d) => d >= 0 && d <= 6),
+      start: time(bk.start, '10:00'), end: time(bk.end, '19:00'),
+      slot: [15, 20, 30, 45, 60].includes(Number(bk.slot)) ? Number(bk.slot) : 30,
+      leadHours: bk.leadHours == null || bk.leadHours === '' ? 3 : Math.round(num(bk.leadHours, 0, 168)),
+      maxDays: bk.maxDays == null || bk.maxDays === '' ? 30 : Math.round(num(bk.maxDays, 1, 90)),
+      blocked: (Array.isArray(bk.blocked) ? bk.blocked : []).map((d) => clean(d, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 200),
+    },
+  });
+}
+
+function calcInvoice(inv) {
+  const items = (Array.isArray(inv.items) ? inv.items : []).slice(0, 50).map((it) => ({
+    desc: cleanMultiline(it && it.desc, 300), qty: num(it && it.qty, 0, 1e6), rate: Math.round(num(it && it.rate, 0, 1e10) * 100) / 100,
+  })).filter((it) => it.desc);
+  const subtotal = items.reduce((s, it) => s + it.qty * it.rate, 0);
+  const discount = Math.min(subtotal, num(inv.discount, 0, 1e10));
+  const taxRate = num(inv.taxRate, 0, 50);
+  const tax = Math.round((subtotal - discount) * taxRate) / 100;
+  const total = Math.round((subtotal - discount + tax) * 100) / 100;
+  return { items, subtotal: Math.round(subtotal * 100) / 100, discount, taxRate, tax, total };
+}
+
+function cleanProject(p, old) {
+  const src = p && typeof p === 'object' ? p : {};
+  return {
+    ...(old || {}),
+    title: clean(src.title, 140), service: clean(src.service, 100),
+    status: PROJECT_STATUSES.includes(src.status) ? src.status : 'planning',
+    progress: Math.round(num(src.progress, 0, 100)),
+    startDate: clean(src.startDate, 10), endDate: clean(src.endDate, 10),
+    description: cleanMultiline(src.description, 3000),
+    liveUrl: /^https?:\/\//.test(src.liveUrl || '') ? clean(src.liveUrl, 300) : '',
+    deliverables: (Array.isArray(src.deliverables) ? src.deliverables : []).slice(0, 50).map((d) => ({ text: clean(d && d.text, 200), done: Boolean(d && d.done) })).filter((d) => d.text),
+    updates: (Array.isArray(src.updates) ? src.updates : []).slice(0, 100).map((u) => ({ text: cleanMultiline(u && u.text, 1000), at: num(u && u.at, 0, 1e14) || Date.now() })).filter((u) => u.text),
+    campaigns: (Array.isArray(src.campaigns) ? src.campaigns : []).slice(0, 50).map((c) => ({
+      id: clean(c && c.id, 30) || id(), name: clean(c && c.name, 120), platform: clean(c && c.platform, 40),
+      status: ['active', 'paused', 'ended', 'learning'].includes(c && c.status) ? c.status : 'active',
+      budget: num(c && c.budget), spend: num(c && c.spend), impressions: Math.round(num(c && c.impressions)), clicks: Math.round(num(c && c.clicks)),
+      leads: Math.round(num(c && c.leads)), conversions: Math.round(num(c && c.conversions)), revenue: num(c && c.revenue),
+      updatedAt: num(c && c.updatedAt, 0, 1e14) || Date.now(),
+    })).filter((c) => c.name),
+    showAds: Boolean(src.showAds), visible: src.visible !== false,
+    adminNotes: cleanMultiline(src.adminNotes, 2000),
+  };
+}
+
+function cleanLedger(e) {
+  const src = e && typeof e === 'object' ? e : {};
+  return {
+    date: /^\d{4}-\d{2}-\d{2}$/.test(src.date) ? src.date : new Date().toISOString().slice(0, 10),
+    type: src.type === 'expense' ? 'expense' : 'income',
+    category: clean(src.category, 60) || 'General', amount: Math.round(num(src.amount, 0, 1e11) * 100) / 100,
+    mode: PAY_MODES.includes(src.mode) ? src.mode : 'UPI', party: clean(src.party, 120), note: cleanMultiline(src.note, 500),
+    ref: clean(src.ref, 80), gst: Math.round(num(src.gst, 0, 1e10) * 100) / 100,
+  };
+}
+
+async function ledgerFromInvoice(inv) {
+  const exists = await listRec('ledger', (e) => e.invoiceId === inv.id);
+  if (exists.length) return;
+  await putRec('ledger', {
+    id: id(), date: new Date(inv.paidAt || Date.now()).toISOString().slice(0, 10), type: 'income', category: 'Client payment',
+    amount: inv.total, mode: PAY_MODES.includes(inv.paidVia) ? inv.paidVia : 'UPI', party: inv.clientName, note: `Invoice ${inv.number}`,
+    ref: inv.paidRef || '', gst: inv.tax || 0, invoiceId: inv.id, createdAt: Date.now(),
   });
 }
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
+  if (!sameOrigin(req)) return send(res, 403, { error: 'Forbidden' });
   const b = readBody(req);
   const action = String(b.action || '');
 
   if (action === 'login') {
     if (!process.env.ADMIN_PASSWORD) return send(res, 503, { error: 'ADMIN_PASSWORD is not set in Vercel' });
+    if (dbConfigured() && (await rateLimited(req, 'admin-login', 10, 900).catch(() => false))) return send(res, 429, { error: 'Too many attempts. Wait 15 minutes.' });
     if (!checkPassword(b.password)) {
-      await new Promise((r) => setTimeout(r, 800)); // slow down guessing
+      await new Promise((r) => setTimeout(r, 800));
       return send(res, 401, { error: 'Wrong password' });
     }
     return send(res, 200, { token: createToken(), dbConfigured: dbConfigured() });
@@ -67,40 +137,239 @@ module.exports = async (req, res) => {
   if (!dbConfigured()) return send(res, 503, { error: 'Database not connected. Add Upstash Redis in Vercel → Storage.' });
 
   try {
+    const rid = clean(b.id, 40);
     switch (action) {
-      case 'leads.list':
-        return send(res, 200, { leads: await list('leads') });
+      // ---------- badges ----------
+      case 'badges': {
+        const [leads, meetings, requests, invoices, reviews, chats] = await Promise.all([
+          listRec('leads', (l) => l.status === 'new'), listRec('meetings', (m) => m.status === 'pending'),
+          listRec('requests', (r) => r.status === 'new'), listRec('invoices', (i) => i.status === 'verifying'),
+          listRec('reviews', (r) => !r.approved), redis(['HVALS', 'chatmeta']),
+        ]);
+        const unread = (chats || []).map((c) => JSON.parse(c)).reduce((s, c) => s + (c.unreadAdmin || 0), 0);
+        return send(res, 200, { leads: leads.length, meetings: meetings.length, requests: requests.length, invoices: invoices.length, reviews: reviews.length, chats: unread });
+      }
+
+      // ---------- leads ----------
+      case 'leads.list': return send(res, 200, { leads: await listRec('leads') });
       case 'lead.update': {
         const patch = {};
-        if (b.status !== undefined) {
-          if (!LEAD_STATUSES.includes(b.status)) return send(res, 400, { error: 'Bad status' });
-          patch.status = b.status;
-        }
+        if (b.status !== undefined) { if (!LEAD_STATUSES.includes(b.status)) return send(res, 400, { error: 'Bad status' }); patch.status = b.status; }
         if (b.notes !== undefined) patch.notes = cleanMultiline(b.notes, 2000);
-        const lead = await update('leads', clean(b.id, 40), patch);
+        const lead = await updateRec('leads', rid, patch);
         return lead ? send(res, 200, { lead }) : send(res, 404, { error: 'Lead not found' });
       }
-      case 'lead.delete':
-        await redis(['HDEL', 'leads', clean(b.id, 40)]);
-        return send(res, 200, { ok: true });
+      case 'lead.delete': await delRec('leads', rid); return send(res, 200, { ok: true });
 
-      case 'reviews.list':
-        return send(res, 200, { reviews: await list('reviews') });
+      // ---------- reviews ----------
+      case 'reviews.list': return send(res, 200, { reviews: await listRec('reviews') });
       case 'review.update': {
-        const r = await update('reviews', clean(b.id, 40), { approved: Boolean(b.approved) });
+        const r = await updateRec('reviews', rid, { approved: Boolean(b.approved) });
         return r ? send(res, 200, { review: r }) : send(res, 404, { error: 'Review not found' });
       }
-      case 'review.delete':
-        await redis(['HDEL', 'reviews', clean(b.id, 40)]);
-        return send(res, 200, { ok: true });
+      case 'review.delete': await delRec('reviews', rid); return send(res, 200, { ok: true });
 
-      case 'content.get':
-        return send(res, 200, { content: await getContent() });
+      // ---------- site content & settings ----------
+      case 'content.get': return send(res, 200, { content: await getContent() });
       case 'content.save': {
         const content = cleanContent(b.content);
         await redis(['SET', 'site:content', JSON.stringify(content)]);
         return send(res, 200, { content });
       }
+      case 'settings.get': return send(res, 200, { settings: await getSettings() });
+      case 'settings.save': {
+        const settings = cleanSettings(b.settings);
+        await redis(['SET', 'site:settings', JSON.stringify(settings)]);
+        return send(res, 200, { settings });
+      }
+
+      // ---------- clients ----------
+      case 'clients.list': {
+        const [users, projects, invoices] = await Promise.all([listRec('users'), listRec('projects'), listRec('invoices')]);
+        return send(res, 200, {
+          clients: users.map((u) => ({
+            ...publicUser(u),
+            projects: projects.filter((p) => p.userId === u.id).length,
+            due: invoices.filter((i) => i.userId === u.id && (i.status === 'due' || i.status === 'verifying')).reduce((s, i) => s + i.total, 0),
+            paid: invoices.filter((i) => i.userId === u.id && i.status === 'paid').reduce((s, i) => s + i.total, 0),
+          })),
+        });
+      }
+      case 'client.get': {
+        const u = await getRec('users', rid); if (!u) return send(res, 404, { error: 'Client not found' });
+        const own = (x) => x.userId === u.id;
+        const [projects, invoices, meetings, requests] = await Promise.all([listRec('projects', own), listRec('invoices', own), listRec('meetings', (m) => own(m) || m.email === u.email), listRec('requests', own)]);
+        return send(res, 200, { client: publicUser(u), projects, invoices, meetings, requests });
+      }
+      case 'client.create': {
+        const email = clean(b.email, 160).toLowerCase();
+        if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Valid email required' });
+        const temp = crypto.randomBytes(6).toString('base64url');
+        const uid = id();
+        if (!(await redis(['HSETNX', 'useremail', email, uid]))) return send(res, 409, { error: 'A client with this email already exists' });
+        const u = { id: uid, email, passHash: hashPassword(temp), name: clean(b.name, 100) || email, phone: clean(b.phone, 30), age: null, gender: '', city: clean(b.city, 80), country: clean(b.country, 80) || 'India', occupation: '', business: clean(b.business, 160), industry: '', turnover: '', website: '', status: 'active', notes: '', createdAt: Date.now(), createdBy: 'admin' };
+        await putRec('users', u);
+        return send(res, 200, { client: publicUser(u), tempPassword: temp });
+      }
+      case 'client.update': {
+        const patch = {};
+        if (b.status !== undefined) patch.status = b.status === 'suspended' ? 'suspended' : 'active';
+        if (b.notes !== undefined) patch.notes = cleanMultiline(b.notes, 3000);
+        const u = await updateRec('users', rid, patch);
+        return u ? send(res, 200, { client: publicUser(u) }) : send(res, 404, { error: 'Client not found' });
+      }
+      case 'client.resetPassword': {
+        const temp = crypto.randomBytes(6).toString('base64url');
+        const u = await updateRec('users', rid, { passHash: hashPassword(temp) });
+        return u ? send(res, 200, { tempPassword: temp }) : send(res, 404, { error: 'Client not found' });
+      }
+      case 'client.delete': {
+        const u = await getRec('users', rid); if (!u) return send(res, 404, { error: 'Client not found' });
+        await redis(['HDEL', 'useremail', u.email]); await delRec('users', u.id);
+        await redis(['DEL', `chat:${u.id}`]); await redis(['HDEL', 'chatmeta', u.id]);
+        return send(res, 200, { ok: true });
+      }
+
+      // ---------- meetings ----------
+      case 'meetings.list': return send(res, 200, { meetings: await listRec('meetings') });
+      case 'meeting.update': {
+        const m = await getRec('meetings', rid); if (!m) return send(res, 404, { error: 'Meeting not found' });
+        if (b.status !== undefined) { if (!MEETING_STATUSES.includes(b.status)) return send(res, 400, { error: 'Bad status' }); m.status = b.status; }
+        if (b.meetLink !== undefined) {
+          const link = clean(b.meetLink, 300);
+          if (link && !/^https:\/\//.test(link)) return send(res, 400, { error: 'Meeting link must start with https://' });
+          m.meetLink = link;
+        }
+        if (b.adminNote !== undefined) m.adminNote = cleanMultiline(b.adminNote, 1000);
+        if (b.date && b.time && /^\d{4}-\d{2}-\d{2}$/.test(b.date) && /^\d{2}:\d{2}$/.test(b.time) && (b.date !== m.date || b.time !== m.time)) {
+          await redis(['DEL', `mlock:${m.date}:${m.time}`]);
+          m.date = b.date; m.time = b.time;
+          await redis(['SET', `mlock:${m.date}:${m.time}`, m.id, 'EX', String(60 * 60 * 24 * 90)]);
+        }
+        if (m.status === 'cancelled') await redis(['DEL', `mlock:${m.date}:${m.time}`]);
+        m.updatedAt = Date.now();
+        await putRec('meetings', m);
+        return send(res, 200, { meeting: m });
+      }
+      case 'meeting.delete': {
+        const m = await getRec('meetings', rid);
+        if (m) { await redis(['DEL', `mlock:${m.date}:${m.time}`]); await delRec('meetings', rid); }
+        return send(res, 200, { ok: true });
+      }
+
+      // ---------- service requests ----------
+      case 'requests.list': return send(res, 200, { requests: await listRec('requests') });
+      case 'request.update': {
+        const patch = {};
+        if (b.status !== undefined) { if (!REQUEST_STATUSES.includes(b.status)) return send(res, 400, { error: 'Bad status' }); patch.status = b.status; }
+        if (b.adminNote !== undefined) patch.adminNote = cleanMultiline(b.adminNote, 2000);
+        const r = await updateRec('requests', rid, patch);
+        return r ? send(res, 200, { request: r }) : send(res, 404, { error: 'Request not found' });
+      }
+      case 'request.delete': await delRec('requests', rid); return send(res, 200, { ok: true });
+
+      // ---------- invoices / payment requests ----------
+      case 'invoices.list': return send(res, 200, { invoices: await listRec('invoices') });
+      case 'invoice.save': {
+        const src = b.invoice || {};
+        const u = await getRec('users', clean(src.userId, 40));
+        if (!u) return send(res, 400, { error: 'Choose a client' });
+        const settings = await getSettings();
+        const old = src.id ? await getRec('invoices', clean(src.id, 40)) : null;
+        const totals = calcInvoice({ ...src, taxRate: src.taxRate ?? settings.invoice.taxRate });
+        if (!totals.items.length) return send(res, 400, { error: 'Add at least one item' });
+        let number = old && old.number;
+        if (!number) {
+          const seq = await redis(['INCR', 'invoice:seq']);
+          number = `${settings.invoice.prefix}-${new Date().getFullYear()}-${String(seq).padStart(4, '0')}`;
+        }
+        const status = INVOICE_STATUSES.includes(src.status) ? src.status : 'due';
+        const inv = {
+          ...(old || {}), id: old ? old.id : id(), number, userId: u.id,
+          clientName: u.name, clientEmail: u.email, clientPhone: u.phone, clientBusiness: u.business, clientAddress: [u.city, u.country].filter(Boolean).join(', '),
+          title: clean(src.title, 140) || 'Services', ...totals, taxLabel: settings.invoice.taxLabel, currency: 'INR',
+          issueDate: /^\d{4}-\d{2}-\d{2}$/.test(src.issueDate) ? src.issueDate : new Date().toISOString().slice(0, 10),
+          dueDate: /^\d{4}-\d{2}-\d{2}$/.test(src.dueDate) ? src.dueDate : '',
+          notes: cleanMultiline(src.notes, 1000), terms: cleanMultiline(src.terms ?? settings.invoice.terms, 800),
+          internalNote: cleanMultiline(src.internalNote, 1000), status,
+          seller: settings.business, createdAt: old ? old.createdAt : Date.now(), updatedAt: Date.now(),
+        };
+        if (status === 'paid' && !inv.paidAt) { inv.paidAt = Date.now(); inv.paidVia = inv.paidVia || 'UPI'; }
+        await putRec('invoices', inv);
+        if (inv.status === 'paid') await ledgerFromInvoice(inv);
+        return send(res, 200, { invoice: inv });
+      }
+      case 'invoice.status': {
+        const inv = await getRec('invoices', rid); if (!inv) return send(res, 404, { error: 'Invoice not found' });
+        if (!INVOICE_STATUSES.includes(b.status)) return send(res, 400, { error: 'Bad status' });
+        inv.status = b.status; inv.updatedAt = Date.now();
+        if (b.status === 'paid') {
+          inv.paidAt = Date.now(); inv.paidVia = PAY_MODES.includes(b.paidVia) ? b.paidVia : (inv.claim && inv.claim.method) || 'UPI';
+          inv.paidRef = clean(b.paidRef, 80) || (inv.claim && inv.claim.ref) || '';
+        }
+        if (b.status === 'due' && inv.claim) inv.claimRejected = { ...inv.claim, at: Date.now() };
+        await putRec('invoices', inv);
+        if (inv.status === 'paid') await ledgerFromInvoice(inv);
+        return send(res, 200, { invoice: inv });
+      }
+      case 'invoice.delete': await delRec('invoices', rid); return send(res, 200, { ok: true });
+
+      // ---------- projects & ads ----------
+      case 'projects.list': return send(res, 200, { projects: await listRec('projects') });
+      case 'project.save': {
+        const src = b.project || {};
+        const u = await getRec('users', clean(src.userId, 40)); if (!u) return send(res, 400, { error: 'Choose a client' });
+        const old = src.id ? await getRec('projects', clean(src.id, 40)) : null;
+        const p = cleanProject(src, old);
+        if (!p.title) return send(res, 400, { error: 'Project title is required' });
+        Object.assign(p, { id: old ? old.id : id(), userId: u.id, clientName: u.name, createdAt: old ? old.createdAt : Date.now(), updatedAt: Date.now() });
+        await putRec('projects', p);
+        return send(res, 200, { project: p });
+      }
+      case 'project.delete': await delRec('projects', rid); return send(res, 200, { ok: true });
+
+      // ---------- live support ----------
+      case 'chats.list': {
+        const all = (await redis(['HGETALL', 'chatmeta'])) || [];
+        const threads = [];
+        for (let i = 0; i < all.length; i += 2) threads.push({ userId: all[i], ...JSON.parse(all[i + 1]) });
+        threads.sort((a, b2) => (b2.lastAt || 0) - (a.lastAt || 0));
+        return send(res, 200, { threads });
+      }
+      case 'chat.get': {
+        const uid = clean(b.userId, 40);
+        const after = Math.max(0, Math.floor(num(b.after, 0, 1e9)));
+        const raw = (await redis(['LRANGE', `chat:${uid}`, String(after), '-1'])) || [];
+        const metaRaw = await redis(['HGET', 'chatmeta', uid]);
+        if (metaRaw) { const m = JSON.parse(metaRaw); if (m.unreadAdmin) { m.unreadAdmin = 0; await redis(['HSET', 'chatmeta', uid, JSON.stringify(m)]); } }
+        return send(res, 200, { messages: raw.map((x) => JSON.parse(x)), next: after + raw.length });
+      }
+      case 'chat.send': {
+        const uid = clean(b.userId, 40);
+        const u = await getRec('users', uid); if (!u) return send(res, 404, { error: 'Client not found' });
+        const text = cleanMultiline(b.text, 2000); if (!text) return send(res, 400, { error: 'Message is empty' });
+        const msg = { from: 'admin', text, at: Date.now() };
+        await redis(['RPUSH', `chat:${uid}`, JSON.stringify(msg)]);
+        await redis(['LTRIM', `chat:${uid}`, '-1000', '-1']);
+        const metaRaw = await redis(['HGET', 'chatmeta', uid]);
+        const meta = metaRaw ? JSON.parse(metaRaw) : { unreadAdmin: 0, unreadClient: 0 };
+        Object.assign(meta, { name: u.name, email: u.email, lastText: text.slice(0, 120), lastAt: msg.at, lastFrom: 'admin', unreadClient: (meta.unreadClient || 0) + 1 });
+        await redis(['HSET', 'chatmeta', uid, JSON.stringify(meta)]);
+        return send(res, 200, { message: msg });
+      }
+
+      // ---------- accounts (hisab book) ----------
+      case 'ledger.list': return send(res, 200, { entries: await listRec('ledger') });
+      case 'ledger.save': {
+        const src = b.entry || {};
+        const old = src.id ? await getRec('ledger', clean(src.id, 40)) : null;
+        const e = { ...(old || {}), ...cleanLedger(src), id: old ? old.id : id(), createdAt: old ? old.createdAt : Date.now(), updatedAt: Date.now() };
+        if (!e.amount) return send(res, 400, { error: 'Enter an amount' });
+        await putRec('ledger', e);
+        return send(res, 200, { entry: e });
+      }
+      case 'ledger.delete': await delRec('ledger', rid); return send(res, 200, { ok: true });
+
       default:
         return send(res, 400, { error: 'Unknown action' });
     }

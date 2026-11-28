@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>My Dashboard | Ashtavakra Media</title>
+  <meta name="theme-color" content="#07070b" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <script src="/assets/brand.js" defer></script>
+  <script src="/assets/dashboard.js" defer></script>
+</head>
+<body class="site">
+  <div id="am-header" class="h-16"></div>
+  <div id="loading" class="wrap grid gap-4 py-10"><div class="skeleton h-40"></div><div class="grid gap-4 sm:grid-cols-3"><div class="skeleton h-28"></div><div class="skeleton h-28"></div><div class="skeleton h-28"></div></div></div>
+
+  <div id="dash" class="wrap grid gap-6 py-8 lg:grid-cols-[230px_1fr]" hidden>
+    <aside class="lg:sticky lg:top-24 lg:self-start">
+      <nav id="dnav" class="flex gap-1 overflow-x-auto rounded-2xl border border-white/[0.06] bg-ink-900/70 p-1.5 lg:flex-col lg:overflow-visible" aria-label="Dashboard"></nav>
+      <div class="mt-4 hidden rounded-2xl border border-white/[0.06] bg-ink-900/70 p-4 text-sm lg:block">
+        <p class="text-stone-400">Need help fast?</p>
+        <a data-wa="Hi, I need help with my project." href="https://wa.me/918462942003" class="btn-wa btn-sm mt-3 w-full"><svg class="ic"><use href="/assets/icons.svg#i-whatsapp"/></svg>WhatsApp us</a>
+      </div>
+    </aside>
+    <main id="view" class="min-w-0"></main>
+  </div>
+
+  <!-- pay modal -->
+  <div id="pay-modal" class="fixed inset-0 z-[120] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" hidden>
+    <div class="card relative max-h-[92vh] w-full max-w-lg overflow-y-auto p-6 sm:p-8">
+      <button type="button" class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/5 text-stone-300 hover:bg-white/10" data-close aria-label="Close"><svg class="ic"><use href="/assets/icons.svg#i-x"/></svg></button>
+      <div id="pay-body"></div>
+    </div>
+  </div>
+  <div id="am-footer"></div>
+</body>
+</html>

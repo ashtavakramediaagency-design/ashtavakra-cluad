@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Client Account | Ashtavakra Media</title>
+  <meta name="description" content="Create your Ashtavakra Media client account to track projects, ad results, invoices and meetings in one dashboard." />
+  <meta name="theme-color" content="#07070b" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <script src="/assets/brand.js" defer></script>
+  <script src="/assets/auth.js" defer></script>
+</head>
+<body class="site">
+  <div id="am-header" class="h-16"></div>
+  <main class="page-glow min-h-screen pb-20">
+    <div class="wrap grid gap-10 pt-10 lg:grid-cols-2 lg:pt-16">
+      <div class="hidden lg:block">
+        <span class="eyebrow">Client portal</span>
+        <h1 class="mt-4 font-display text-5xl font-extrabold leading-tight text-white">Your growth, <span class="grad-text">in one straight line.</span></h1>
+        <p class="lead mt-5 max-w-md">Fill in your details — the line below straightens with every answer.</p>
+        <ul class="mt-8 space-y-3 text-stone-300">
+          <li class="flex gap-3"><svg class="ic mt-1 text-saffron-400"><use href="/assets/icons.svg#i-check"/></svg>Track projects and ad results live</li>
+          <li class="flex gap-3"><svg class="ic mt-1 text-saffron-400"><use href="/assets/icons.svg#i-check"/></svg>Pay invoices by UPI or bank and download bills</li>
+          <li class="flex gap-3"><svg class="ic mt-1 text-saffron-400"><use href="/assets/icons.svg#i-check"/></svg>Book meetings and chat with our team</li>
+          <li class="flex gap-3"><svg class="ic mt-1 text-saffron-400"><use href="/assets/icons.svg#i-shield"/></svg>Your data is encrypted in transit and never sold</li>
+        </ul>
+      </div>
+      <div class="card p-6 sm:p-8">
+        <div class="relative h-16" id="progress-line"></div>
+        <div class="mt-2 flex justify-between text-xs font-semibold text-stone-500" id="su-steps"><span data-s="1" class="text-saffron-300">1 · Account</span><span data-s="2">2 · About you</span><span data-s="3">3 · Business</span></div>
+        <h2 class="mt-6 font-display text-2xl font-bold text-white">Create your client account</h2>
+        <p class="mt-1 text-sm text-stone-400">Already have one? <a href="/login" class="text-saffron-300 underline">Log in</a></p>
+        <form id="signup" class="mt-6" novalidate>
+          <input type="text" name="website_hp" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <fieldset data-step="1" class="space-y-4">
+            <div><label class="label" for="s-name">Full name *</label><input id="s-name" name="name" class="field" maxlength="100" autocomplete="name" required></div>
+            <div><label class="label" for="s-email">Email *</label><input id="s-email" name="email" type="email" class="field" maxlength="160" autocomplete="email" required></div>
+            <div><label class="label" for="s-phone">WhatsApp / phone *</label><input id="s-phone" name="phone" type="tel" class="field" maxlength="30" autocomplete="tel" placeholder="+91 98765 43210" required></div>
+            <div><label class="label" for="s-pass">Password * <span class="text-stone-500">(8+ characters, letters &amp; numbers)</span></label>
+              <div class="relative"><input id="s-pass" name="password" type="password" class="field pr-12" minlength="8" maxlength="128" autocomplete="new-password" required><button type="button" class="pw-toggle absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white" aria-label="Show password"><svg class="ic"><use href="/assets/icons.svg#i-eye"/></svg></button></div>
+              <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div id="pw-meter" class="h-full w-0 rounded-full transition-all"></div></div></div>
+          </fieldset>
+          <fieldset data-step="2" class="space-y-4" hidden>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div><label class="label" for="s-age">Age *</label><input id="s-age" name="age" type="number" min="18" max="120" class="field" required></div>
+              <div><label class="label" for="s-gender">Gender *</label><select id="s-gender" name="gender" class="field" required><option value="">Choose</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
+              <div><label class="label" for="s-city">City *</label><input id="s-city" name="city" class="field" maxlength="80" autocomplete="address-level2" required></div>
+              <div><label class="label" for="s-country">Country *</label><input id="s-country" name="country" class="field" maxlength="80" list="countries" value="India" autocomplete="country-name" required></div>
+            </div>
+          </fieldset>
+          <fieldset data-step="3" class="space-y-4" hidden>
+            <div><label class="label" for="s-occ">What work do you do? *</label><input id="s-occ" name="occupation" class="field" maxlength="120" placeholder="e.g. Business owner, Doctor, Freelancer" required></div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div><label class="label" for="s-biz">Business name</label><input id="s-biz" name="business" class="field" maxlength="160" autocomplete="organization"></div>
+              <div><label class="label" for="s-ind">What does the business do?</label><input id="s-ind" name="industry" class="field" maxlength="120" placeholder="e.g. Sweet shop, Clinic, E-commerce"></div>
+              <div><label class="label" for="s-turn">Yearly turnover *</label><select id="s-turn" name="turnover" class="field" required><option value="">Choose</option><option>Just starting</option><option>Under ₹5 lakh</option><option>₹5–25 lakh</option><option>₹25 lakh – 1 crore</option><option>₹1–10 crore</option><option>Above ₹10 crore</option><option>Prefer not to say</option></select></div>
+              <div><label class="label" for="s-web">Website / Instagram</label><input id="s-web" name="website" class="field" maxlength="200" placeholder="optional"></div>
+            </div>
+            <label class="flex items-start gap-3 text-sm text-stone-300"><input type="checkbox" name="consent" class="mt-1 h-4 w-4 accent-orange-500" required> <span>I agree to the <a href="/terms" target="_blank" class="text-saffron-300 underline">Terms of service</a> and <a href="/privacy" target="_blank" class="text-saffron-300 underline">Privacy policy</a>.</span></label>
+          </fieldset>
+          <p id="s-err" class="err mt-4" hidden></p>
+          <div class="mt-6 flex gap-3"><button type="button" id="s-back" class="btn-ghost" hidden>Back</button><button class="btn-primary flex-1" id="s-next">Continue <svg class="ic"><use href="/assets/icons.svg#i-arrow"/></svg></button></div>
+        </form>
+        <datalist id="countries"><option>India</option><option>United Arab Emirates</option><option>United States</option><option>United Kingdom</option><option>Canada</option><option>Australia</option><option>Singapore</option><option>Saudi Arabia</option><option>Qatar</option><option>Nepal</option><option>Bangladesh</option><option>Sri Lanka</option><option>Germany</option><option>New Zealand</option><option>South Africa</option></datalist>
+      </div>
+    </div>
+  </main>
+  <div id="am-footer"></div>
+</body>
+</html>

@@ -1,1264 +1,329 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-7PQVD168G4"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-7PQVD168G4');
-  </script>
-
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ashtavakra Media | Digital Marketing Agency in India — Branding, SEO, Google Ads, Websites &amp; Apps</title>
-  <meta name="description" content="Ashtavakra Media is a digital-first marketing agency in India. Branding, social media, Google &amp; Meta Ads, SEO, website and app development, and WhatsApp Business API — all under one roof. Get a free demo on WhatsApp." />
-  <meta name="keywords" content="digital marketing agency India, Google Ads agency, Meta Ads agency, SEO agency India, local SEO, branding agency, logo design, website development company India, app development, WhatsApp Business API, social media marketing" />
-  <meta name="robots" content="index, follow" />
-  <meta name="author" content="Ashtavakra Media" />
-  <meta name="theme-color" content="#06060b" />
+  <title>Ashtavakra Media | Digital Marketing Agency in India — Branding, Ads, SEO, Websites &amp; Apps</title>
+  <meta name="description" content="Ashtavakra Media is a digital growth agency from India. Branding, Google & Meta ads, SEO, websites, apps and WhatsApp automation — with a client dashboard that shows every project, rupee and result. Book a free strategy call." />
+  <meta name="theme-color" content="#07070b" />
   <link rel="canonical" href="https://ashtavakramedia.agency/" />
-  <link rel="icon" type="image/png" href="/ashtavakra-media-icon.png" />
-  <link rel="apple-touch-icon" href="/ashtavakra-media-icon.png" />
-
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/img/icon-192.png" />
+  <link rel="manifest" href="/site.webmanifest" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Ashtavakra Media" />
-  <meta property="og:title" content="Ashtavakra Media | Digital Marketing Agency in India" />
-  <meta property="og:description" content="Branding, social media, Google Ads, SEO, websites, apps and WhatsApp Business API — your growth is our responsibility." />
+  <meta property="og:title" content="Ashtavakra Media — Crooked roads. Straight results." />
+  <meta property="og:description" content="Branding, performance ads, SEO, websites, apps and WhatsApp automation — one focused team, full transparency." />
   <meta property="og:image" content="https://ashtavakramedia.agency/ashtavakra-media-logo.png" />
   <meta property="og:url" content="https://ashtavakramedia.agency/" />
   <meta property="og:locale" content="en_IN" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Ashtavakra Media | Digital Marketing Agency in India" />
-  <meta name="twitter:description" content="Branding, social media, Google Ads, SEO, websites, apps and WhatsApp Business API — all in one place." />
-  <meta name="twitter:image" content="https://ashtavakramedia.agency/ashtavakra-media-logo.png" />
-
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    "name": "Ashtavakra Media",
-    "url": "https://ashtavakramedia.agency/",
-    "logo": "https://ashtavakramedia.agency/ashtavakra-media-logo.png",
-    "image": "https://ashtavakramedia.agency/ashtavakra-media-logo.png",
-    "description": "Digital-first marketing agency in India offering branding, social media management, Google and Meta Ads, SEO, website and app development, and WhatsApp Business API.",
-    "telephone": "+91-8462942003",
-    "email": "ashtavakramedia.agency@gmail.com",
-    "areaServed": "IN",
-    "foundingDate": "2026",
-    "sameAs": ["https://instagram.com/ashtavakramedia"]
-  }
-  </script>
-
-  <!-- Fonts -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"Ashtavakra Media","url":"https://ashtavakramedia.agency/","logo":"https://ashtavakramedia.agency/assets/img/icon-192.png","image":"https://ashtavakramedia.agency/ashtavakra-media-logo.png","description":"Digital growth agency in India: branding, Google and Meta ads, SEO, websites, apps and WhatsApp Business API.","telephone":"+91-8462942003","email":"ashtavakramedia.agency@gmail.com","areaServed":"Worldwide","foundingDate":"2026","sameAs":["https://instagram.com/ashtavakramedia"]}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-
-  <!-- Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/site.css" />
-
-  <!-- Three.js -->
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-  <style>
-    :root { --bg-obsidian: #06060b; --violet: #7c3aed; --cyan: #06b6d4; }
-    body { background-color: var(--bg-obsidian); color: #f8fafc; font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
-    h1, h2, h3, h4, .font-display { font-family: 'Space Grotesk', sans-serif; }
-
-    #cursor-glow {
-      position: fixed; top: 0; left: 0; width: 420px; height: 420px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(124,58,237,0.14) 0%, rgba(6,182,212,0.06) 40%, transparent 70%);
-      pointer-events: none; transform: translate(-50%, -50%); z-index: 1; transition: opacity .3s ease;
-    }
-
-    .glass-card {
-      background: rgba(15, 15, 26, 0.58);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
-
-    .shimmer-text {
-      background: linear-gradient(90deg, #ffffff 0%, #c4b5fd 28%, #22d3ee 55%, #a78bfa 80%, #ffffff 100%);
-      background-size: 220% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-      animation: shimmer 5.5s linear infinite;
-    }
-    @keyframes shimmer { 0% { background-position: 0% center; } 100% { background-position: 220% center; } }
-
-    .grad-text { background: linear-gradient(90deg, #a78bfa, #22d3ee); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-
-    .glow-btn {
-      position: relative; background: linear-gradient(135deg, #7c3aed 0%, #06b6d4 100%);
-      box-shadow: 0 0 25px rgba(124,58,237,0.45), 0 0 45px rgba(6,182,212,0.2);
-      transition: transform .25s cubic-bezier(0.22,1,0.36,1), box-shadow .25s ease;
-    }
-    .glow-btn:hover { box-shadow: 0 0 32px rgba(124,58,237,0.7), 0 0 60px rgba(6,182,212,0.35); }
-
-    .marquee-wrapper { overflow: hidden; mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent); }
-    .marquee-track { display: flex; width: max-content; animation: marqueeScroll 32s linear infinite; }
-    .marquee-track:hover { animation-play-state: paused; }
-    @keyframes marqueeScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-
-    .tilt-card { position: relative; transform-style: preserve-3d; transition: transform .18s ease-out, border-color .3s ease; overflow: hidden; }
-    .tilt-card::before {
-      content: ''; position: absolute; inset: 0;
-      background: radial-gradient(420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(124,58,237,0.22), rgba(6,182,212,0.08) 45%, transparent 75%);
-      opacity: 0; transition: opacity .3s ease; pointer-events: none; z-index: 0;
-    }
-    .tilt-card:hover::before { opacity: 1; }
-    .tilt-card:hover { border-color: rgba(124,58,237,0.45); }
-    .tilt-content { position: relative; z-index: 1; transform: translateZ(24px); }
-
-    @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-    .animate-float { animation: floatY 4.5s ease-in-out infinite; }
-
-    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .75s cubic-bezier(0.22,1,0.36,1), transform .75s cubic-bezier(0.22,1,0.36,1); }
-    .reveal.visible { opacity: 1; transform: translateY(0); }
-
-    #hero-canvas-container {
-      position: absolute; inset: 0; z-index: 0; pointer-events: none;
-      background: radial-gradient(circle at 70% 35%, rgba(124,58,237,0.18), transparent 55%), radial-gradient(circle at 25% 75%, rgba(6,182,212,0.12), transparent 50%);
-    }
-    #hero-canvas-container canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
-    @media (max-width: 1023px) { #hero-canvas-container canvas { opacity: .35; } }
-
-    .field { width: 100%; padding: .75rem 1rem; border-radius: .75rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; transition: border-color .2s; }
-    .field::placeholder { color: #64748b; }
-    .field:focus { outline: none; border-color: #22d3ee; }
-    select.field { background: #0d0d18; }
-    .field-label { display: block; font-size: .75rem; font-weight: 500; color: #cbd5e1; margin-bottom: .375rem; }
-
-    .star-btn { font-size: 2rem; color: #334155; transition: color .15s, transform .15s; line-height: 1; }
-    .star-btn.on { color: #fbbf24; text-shadow: 0 0 16px rgba(251,191,36,.55); }
-    .star-btn:hover { transform: scale(1.15); }
-
-    .wa-float { box-shadow: 0 0 0 0 rgba(37,211,102,.6); animation: waPulse 2.4s infinite; }
-    @keyframes waPulse { 0% { box-shadow: 0 0 0 0 rgba(37,211,102,.55); } 70% { box-shadow: 0 0 0 18px rgba(37,211,102,0); } 100% { box-shadow: 0 0 0 0 rgba(37,211,102,0); } }
-
-    ::-webkit-scrollbar { width: 8px; }
-    ::-webkit-scrollbar-track { background: #06060b; }
-    ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #7c3aed, #06b6d4); border-radius: 999px; }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-      .reveal { opacity: 1; transform: none; }
-    }
-  </style>
+  <script src="/assets/brand.js" defer></script>
+  <script src="/assets/home.js" defer></script>
 </head>
-<body class="antialiased selection:bg-violet-600 selection:text-white">
+<body class="site">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[300] focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-ink-950">Skip to content</a>
 
-  <div id="cursor-glow" class="hidden md:block" aria-hidden="true"></div>
-
-  <!-- ================= OFFER BAR ================= -->
-  <div id="offer-bar" class="relative z-[60] bg-gradient-to-r from-violet-700 via-fuchsia-600 to-cyan-600 text-white text-xs sm:text-sm">
-    <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-center gap-3 text-center">
-      <span aria-hidden="true">🎉</span>
-      <span id="offer-text" class="font-medium">New clients get 20% OFF their first project.</span>
-      <button onclick="openModal('project-modal')" id="offer-cta" class="font-semibold underline underline-offset-4 hover:no-underline whitespace-nowrap">Claim offer →</button>
-      <button onclick="document.getElementById('offer-bar').remove()" class="ml-1 opacity-70 hover:opacity-100" aria-label="Close offer"><i class="fa-solid fa-xmark"></i></button>
+  <div id="offer-bar" class="relative z-[60] bg-gradient-to-r from-saffron-600 via-saffron-500 to-gold-500 text-ink-950 no-print">
+    <div class="wrap flex items-center justify-center gap-3 py-2 text-center text-xs font-medium sm:text-sm">
+      <span id="offer-text">New clients get 20% OFF their first project.</span>
+      <a href="/book" id="offer-cta" class="whitespace-nowrap font-bold underline underline-offset-4">Claim offer →</a>
+      <button type="button" id="offer-close" class="ml-1 opacity-70 hover:opacity-100" aria-label="Close offer"><svg class="ic"><use href="/assets/icons.svg#i-x"/></svg></button>
     </div>
   </div>
+  <div id="am-header" class="h-16"></div>
 
-  <!-- ================= NAVBAR ================= -->
-  <header id="site-header" class="sticky top-0 z-50 px-4 sm:px-6 lg:px-8 pt-4">
-    <nav class="max-w-7xl mx-auto glass-card rounded-2xl px-4 sm:px-6 py-3 flex items-center justify-between">
-      <a href="#hero" class="flex items-center gap-2.5 group" aria-label="Ashtavakra Media home">
-        <span class="logo-badge shrink-0 w-9 h-9 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-[0_0_18px_rgba(6,182,212,0.35)]"><img src="/ashtavakra-media-icon.png" alt="" width="36" height="36" class="w-full h-full object-cover scale-[1.35]" /></span>
-        <span class="font-display font-bold tracking-wider text-base sm:text-lg text-white group-hover:text-cyan-300 transition-colors">
-          ASHTAVAKRA <span class="grad-text">MEDIA</span>
-        </span>
-      </a>
-
-      <div class="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-300">
-        <a href="#services" class="hover:text-white transition-colors">Services</a>
-        <a href="#work" class="hover:text-white transition-colors">Our Work</a>
-        <a href="#google-ads" class="hover:text-white transition-colors">Google Ads</a>
-        <a href="#whatsapp-api" class="hover:text-white transition-colors">WhatsApp API</a>
-        <a href="#process" class="hover:text-white transition-colors">Process</a>
-        <a href="#contact" class="hover:text-white transition-colors">Contact</a>
-      </div>
-
-      <div class="hidden lg:flex items-center gap-3">
-        <a data-wa="Hi Ashtavakra Media! I need marketing help for my business." href="https://wa.me/918462942003" target="_blank" rel="noopener" class="px-4 py-2 rounded-full text-sm font-medium text-slate-200 border border-white/15 hover:border-emerald-400/60 hover:bg-white/5 transition-all">
-          <i class="fa-brands fa-whatsapp mr-1.5 text-emerald-400"></i>WhatsApp
-        </a>
-        <button onclick="openModal('project-modal')" class="glow-btn magnetic-btn px-5 py-2.5 rounded-full text-sm font-semibold text-white">Start a Project</button>
-      </div>
-
-      <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl border border-white/10 text-slate-200 hover:bg-white/10" aria-label="Toggle menu" aria-expanded="false">
-        <i class="fa-solid fa-bars text-lg"></i>
-      </button>
-    </nav>
-
-    <div id="mobile-menu" class="hidden lg:hidden max-w-7xl mx-auto mt-2 glass-card rounded-2xl p-5 flex-col gap-3">
-      <a href="#services" class="mm-link text-slate-200 hover:text-cyan-400 font-medium py-1">Services</a>
-      <a href="#work" class="mm-link text-slate-200 hover:text-cyan-400 font-medium py-1">Our Work</a>
-      <a href="#google-ads" class="mm-link text-slate-200 hover:text-cyan-400 font-medium py-1">Google Ads</a>
-      <a href="#whatsapp-api" class="mm-link text-slate-200 hover:text-cyan-400 font-medium py-1">WhatsApp API</a>
-      <a href="#process" class="mm-link text-slate-200 hover:text-cyan-400 font-medium py-1">Process</a>
-      <a href="#contact" class="mm-link text-slate-200 hover:text-cyan-400 font-medium py-1">Contact</a>
-      <div class="h-px bg-white/10 my-1"></div>
-      <div class="flex flex-col sm:flex-row gap-3">
-        <a data-wa="Hi Ashtavakra Media! I need marketing help for my business." href="https://wa.me/918462942003" target="_blank" rel="noopener" class="w-full text-center py-2.5 rounded-full text-sm font-medium text-slate-200 border border-white/15 hover:bg-white/5">
-          <i class="fa-brands fa-whatsapp mr-1.5 text-emerald-400"></i>WhatsApp Us
-        </a>
-        <button onclick="toggleMobileMenu(); openModal('project-modal')" class="w-full glow-btn py-2.5 rounded-full text-sm font-semibold text-white">Start a Project</button>
-      </div>
-    </div>
-  </header>
-
-  <main>
-  <!-- ================= HERO ================= -->
-  <section id="hero" class="relative min-h-[92vh] flex items-center pt-10 pb-20 -mt-24 overflow-hidden">
-    <div id="hero-canvas-container" aria-hidden="true"></div>
-    <div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-obsidian to-transparent pointer-events-none z-10"></div>
-
-    <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-28">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div class="lg:col-span-8 space-y-7">
-          <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass-card border border-violet-500/30 text-xs sm:text-sm font-medium text-cyan-300">
-            <span class="w-2 h-2 rounded-full bg-violet-400 animate-pulse"></span>
-            <span id="hero-eyebrow">Digital-first marketing agency from India</span>
-          </div>
-
-          <h1 class="font-display text-4xl sm:text-6xl lg:text-7xl font-bold leading-[1.06] tracking-tight text-white">
-            <span id="hero-title">The road may be crooked.</span><br class="hidden sm:block" />
-            <span id="hero-highlight" class="shimmer-text">The results are always straight.</span>
+  <main id="main">
+    <!-- ============ HERO ============ -->
+    <section class="relative overflow-hidden page-glow">
+      <div class="grain pointer-events-none absolute inset-0"></div>
+      <div class="wrap relative grid gap-12 pb-10 pt-14 sm:pt-20 lg:grid-cols-12 lg:pb-16">
+        <div class="lg:col-span-7">
+          <span class="eyebrow" id="hero-eyebrow">Digital growth agency · India to the world</span>
+          <h1 class="mt-5 font-display text-[2.6rem] font-extrabold leading-[1.02] text-white sm:text-6xl lg:text-7xl">
+            <span id="hero-title">Crooked roads.</span><br><span id="hero-highlight" class="grad-text">Straight results.</span>
           </h1>
-
-          <p id="hero-subtitle" class="text-base sm:text-lg lg:text-xl text-slate-300 max-w-2xl leading-relaxed">
-            Ashtavakra Media is a full-service marketing agency. From branding and websites to Google Ads, SEO and WhatsApp automation, we grow your business online the right way.
-          </p>
-
-          <div class="flex flex-wrap items-center gap-4 pt-2">
-            <button onclick="openModal('project-modal')" class="glow-btn magnetic-btn px-7 py-4 rounded-full font-semibold text-white text-sm sm:text-base flex items-center gap-2.5">
-              <span>Start Your Project</span><i class="fa-solid fa-arrow-right text-sm"></i>
-            </button>
-            <a data-wa="Hi Ashtavakra Media! I need marketing help for my business." href="https://wa.me/918462942003" target="_blank" rel="noopener" class="magnetic-btn px-7 py-4 rounded-full font-semibold text-slate-200 text-sm sm:text-base glass-card border border-white/15 hover:border-emerald-400/50 hover:text-white transition-all flex items-center gap-2">
-              <i class="fa-brands fa-whatsapp text-emerald-400 text-lg"></i><span>Chat on WhatsApp</span>
-            </a>
+          <p id="hero-subtitle" class="lead mt-6 max-w-xl">Branding, performance ads, websites, apps and WhatsApp automation — planned, built and run by one focused team, with every rupee and every result visible in your own client dashboard.</p>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href="/book" class="btn-primary shine"><svg class="ic"><use href="/assets/icons.svg#i-calendar"/></svg>Book a free strategy call</a>
+            <a data-wa="Hi Ashtavakra Media! I want to grow my business online." href="https://wa.me/918462942003" class="btn-ghost"><svg class="ic text-emerald-400"><use href="/assets/icons.svg#i-whatsapp"/></svg>Chat on WhatsApp</a>
           </div>
-
-          <div class="pt-4 flex flex-wrap items-center gap-6 text-xs sm:text-sm text-slate-400">
-            <span class="flex items-center gap-2"><i class="fa-solid fa-user-check text-cyan-400"></i> Personal attention</span>
-            <span class="flex items-center gap-2"><i class="fa-solid fa-layer-group text-violet-400"></i> Everything under one roof</span>
-            <span class="flex items-center gap-2"><i class="fa-solid fa-bolt text-emerald-400"></i> Digital-first thinking</span>
-          </div>
-        </div>
-
-        <div class="lg:col-span-4 flex lg:justify-end">
-          <div class="animate-float glass-card rounded-3xl p-6 border border-cyan-400/25 max-w-xs w-full shadow-[0_0_50px_rgba(6,182,212,0.15)]">
-            <div class="flex items-center justify-between mb-4">
-              <span class="text-xs font-semibold uppercase tracking-widest text-cyan-300">Free for you</span>
-              <span class="flex items-center gap-1.5 text-xs text-emerald-400 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Open</span>
-            </div>
-            <div class="font-display text-3xl font-bold text-white mb-1">Custom Demo</div>
-            <p class="text-sm text-slate-300 font-medium mb-4">See a sample made for <em>your</em> business before you pay anything.</p>
-            <ul class="space-y-2 text-sm text-slate-300 mb-5">
-              <li class="flex gap-2"><i class="fa-solid fa-check text-cyan-400 mt-1"></i> Social post / ad creative</li>
-              <li class="flex gap-2"><i class="fa-solid fa-check text-cyan-400 mt-1"></i> Website or landing page idea</li>
-              <li class="flex gap-2"><i class="fa-solid fa-check text-cyan-400 mt-1"></i> Campaign plan for your goal</li>
-            </ul>
-            <a data-wa="Hi, I would like to see a free demo/sample for my business." href="https://wa.me/918462942003" target="_blank" rel="noopener" class="block text-center glow-btn py-2.5 rounded-full text-sm font-semibold text-white">Request a Free Demo</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= MARQUEE ================= -->
-  <section class="py-6 border-y border-white/10 bg-white/[0.02] relative z-20" aria-label="What we do">
-    <div class="marquee-wrapper">
-      <div class="marquee-track items-center font-display text-lg sm:text-2xl font-bold tracking-wider uppercase text-slate-300" id="marquee"></div>
-    </div>
-  </section>
-
-  <!-- ================= WHY US ================= -->
-  <section id="why" class="py-24 relative z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center max-w-3xl mx-auto mb-14 reveal">
-        <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-cyan-400">Why Ashtavakra Media</span>
-        <h2 class="font-display text-3xl sm:text-5xl font-bold mt-3 mb-4 text-white">Not the size of a big agency. <span class="grad-text">The care of a small one.</span></h2>
-        <p class="text-slate-400 text-base sm:text-lg">A digital-first agency founded in 2026 that treats your business like its own project.</p>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="tilt-card glass-card rounded-3xl p-8 reveal"><div class="tilt-content">
-          <div class="font-display text-5xl font-bold grad-text mb-4">01</div>
-          <h3 class="font-display text-2xl font-bold text-white mb-2">Personal Attention</h3>
-          <p class="text-slate-300 leading-relaxed">No heavy big-agency process. You talk directly to us — no account-manager maze.</p>
-        </div></div>
-        <div class="tilt-card glass-card rounded-3xl p-8 reveal"><div class="tilt-content">
-          <div class="font-display text-5xl font-bold grad-text mb-4">02</div>
-          <h3 class="font-display text-2xl font-bold text-white mb-2">One Roof, Every Service</h3>
-          <p class="text-slate-300 leading-relaxed">Branding, ads, websites, SEO — all in one place. No more juggling separate vendors.</p>
-        </div></div>
-        <div class="tilt-card glass-card rounded-3xl p-8 reveal"><div class="tilt-content">
-          <div class="font-display text-5xl font-bold grad-text mb-4">03</div>
-          <h3 class="font-display text-2xl font-bold text-white mb-2">Digital-First Thinking</h3>
-          <p class="text-slate-300 leading-relaxed">Built on today's tools, platforms and trends — not old-school marketing playbooks.</p>
-        </div></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= CORE SERVICES ================= -->
-  <section id="services" class="py-24 relative z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center max-w-3xl mx-auto mb-16 reveal">
-        <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-cyan-400">Our Services</span>
-        <h2 class="font-display text-3xl sm:text-5xl font-bold mt-3 mb-4 text-white">Services built for <span class="grad-text">real growth</span></h2>
-        <p class="text-slate-400 text-base sm:text-lg">These 8 services are our strongest starting points — most clients begin here.</p>
-      </div>
-      <div id="core-services" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
-
-      <!-- Full service list -->
-      <div class="mt-20 reveal">
-        <div class="text-center max-w-2xl mx-auto mb-10">
-          <h3 class="font-display text-2xl sm:text-3xl font-bold text-white">The full service list</h3>
-          <p class="text-slate-400 mt-2">Whatever your business needs — all inside one agency.</p>
-        </div>
-        <div id="all-services" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= STATS ================= -->
-  <section id="results" class="py-16 relative z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="glass-card rounded-3xl p-8 sm:p-12 border border-violet-500/25 relative overflow-hidden reveal">
-        <div class="absolute -top-24 -right-24 w-72 h-72 bg-violet-600/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div id="stats-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center relative z-10"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= WORK / SAMPLES ================= -->
-  <section id="work" class="py-24 relative z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 reveal">
-        <div class="max-w-2xl">
-          <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-violet-400">Our Work</span>
-          <h2 class="font-display text-3xl sm:text-5xl font-bold mt-2 text-white">Want a demo? <span class="grad-text">See what we build.</span></h2>
-          <p class="text-slate-400 mt-3">Every service has its own style. These sample layouts show the quality we deliver — you can also ask for a custom demo for your business.</p>
-        </div>
-        <div class="flex flex-wrap gap-2" id="work-filters">
-          <button data-filter="all" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all">All</button>
-          <button data-filter="design" class="filter-btn px-4 py-2 rounded-full text-sm font-medium transition-all">Design</button>
-          <button data-filter="web" class="filter-btn px-4 py-2 rounded-full text-sm font-medium transition-all">Web &amp; Apps</button>
-          <button data-filter="ads" class="filter-btn px-4 py-2 rounded-full text-sm font-medium transition-all">Ads</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7" id="work-grid">
-        <!-- 1 Social creative -->
-        <article data-category="design" class="work-card group glass-card rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/40 transition-all duration-300 reveal">
-          <div class="relative h-52 overflow-hidden bg-gradient-to-br from-fuchsia-950 via-obsidian to-violet-950 p-6 flex items-center justify-center">
-            <div class="absolute inset-0 opacity-30 group-hover:scale-110 transition-transform duration-700" style="background-image: radial-gradient(circle at 30% 30%, #c026d3 0%, transparent 55%), radial-gradient(circle at 80% 70%, #7c3aed 0%, transparent 50%);"></div>
-            <div class="relative z-10 flex gap-3 group-hover:-translate-y-1 transition-transform duration-300">
-              <div class="w-24 h-28 rounded-xl glass-card border border-white/15 p-2 flex flex-col justify-between"><div class="h-14 rounded-lg bg-gradient-to-br from-fuchsia-500 to-violet-600"></div><div class="h-1.5 bg-white/40 rounded-full"></div><div class="h-1 w-2/3 bg-white/20 rounded-full"></div></div>
-              <div class="w-24 h-28 rounded-xl glass-card border border-white/15 p-2 flex flex-col justify-between translate-y-4"><div class="text-[10px] font-bold text-white">POST</div><div class="h-12 rounded-lg bg-gradient-to-br from-cyan-400 to-violet-600"></div><div class="h-1 w-1/2 bg-white/30 rounded-full"></div></div>
-            </div>
-          </div>
-          <div class="p-6">
-            <span class="text-xs font-semibold text-fuchsia-300">Design</span>
-            <h3 class="font-display text-xl font-bold text-white mt-1 mb-2 group-hover:text-cyan-300 transition-colors">Social Media Creatives</h3>
-            <p class="text-sm text-slate-400 leading-relaxed">Instagram & Facebook posts and reel covers designed around your brand colors.</p>
-          </div>
-        </article>
-
-        <!-- 2 Website -->
-        <article data-category="web" class="work-card group glass-card rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/40 transition-all duration-300 reveal">
-          <div class="relative h-52 overflow-hidden bg-gradient-to-br from-violet-950 via-obsidian to-cyan-950 p-6 flex flex-col justify-end">
-            <div class="absolute inset-0 opacity-30 group-hover:scale-110 transition-transform duration-700" style="background-image: radial-gradient(circle at 30% 30%, #7c3aed 0%, transparent 55%), radial-gradient(circle at 80% 70%, #06b6d4 0%, transparent 50%);"></div>
-            <div class="relative z-10 glass-card rounded-xl p-3 border border-white/15 group-hover:-translate-y-1 transition-transform duration-300">
-              <div class="flex gap-1.5 mb-2"><span class="w-2 h-2 rounded-full bg-rose-400"></span><span class="w-2 h-2 rounded-full bg-amber-400"></span><span class="w-2 h-2 rounded-full bg-emerald-400"></span></div>
-              <div class="h-2 w-2/3 bg-gradient-to-r from-violet-400 to-cyan-400 rounded-full mb-2"></div>
-              <div class="h-1.5 w-1/2 bg-white/20 rounded-full mb-3"></div>
-              <div class="grid grid-cols-3 gap-1.5"><div class="h-6 rounded bg-white/10"></div><div class="h-6 rounded bg-white/10"></div><div class="h-6 rounded bg-white/10"></div></div>
-            </div>
-          </div>
-          <div class="p-6">
-            <span class="text-xs font-semibold text-cyan-300">Web &amp; Apps</span>
-            <h3 class="font-display text-xl font-bold text-white mt-1 mb-2 group-hover:text-cyan-300 transition-colors">Websites &amp; Landing Pages</h3>
-            <p class="text-sm text-slate-400 leading-relaxed">Fast, mobile-friendly websites built to bring in both leads and sales.</p>
-          </div>
-        </article>
-
-        <!-- 3 Reels & app UI -->
-        <article data-category="web" class="work-card group glass-card rounded-3xl overflow-hidden border border-white/10 hover:border-violet-400/40 transition-all duration-300 reveal">
-          <div class="relative h-52 overflow-hidden bg-gradient-to-br from-indigo-950 via-obsidian to-violet-950 p-6 flex items-center justify-center gap-4">
-            <div class="absolute inset-0 opacity-30 group-hover:scale-110 transition-transform duration-700" style="background-image: radial-gradient(circle at 75% 25%, #06b6d4 0%, transparent 50%), radial-gradient(circle at 25% 80%, #7c3aed 0%, transparent 55%);"></div>
-            <div class="relative z-10 w-24 h-36 glass-card rounded-2xl border border-white/15 flex items-center justify-center group-hover:-translate-y-1 transition-transform"><span class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center text-white"><i class="fa-solid fa-play text-sm"></i></span></div>
-            <div class="relative z-10 w-24 h-36 glass-card rounded-2xl p-2.5 border border-white/15 group-hover:translate-y-1 transition-transform">
-              <div class="w-8 h-1 bg-white/20 rounded-full mx-auto mb-2"></div>
-              <div class="flex items-center gap-1.5 mb-2"><div class="w-5 h-5 rounded-md bg-gradient-to-tr from-violet-500 to-cyan-400"></div><div class="h-1.5 bg-white/40 rounded-full flex-1"></div></div>
-              <div class="h-10 rounded-lg bg-violet-500/30 border border-violet-400/30 mb-2"></div>
-              <div class="h-4 rounded-md bg-cyan-500/40"></div>
-            </div>
-          </div>
-          <div class="p-6">
-            <span class="text-xs font-semibold text-violet-300">Web &amp; Apps</span>
-            <h3 class="font-display text-xl font-bold text-white mt-1 mb-2 group-hover:text-violet-300 transition-colors">Reels &amp; App UI</h3>
-            <p class="text-sm text-slate-400 leading-relaxed">Short-form video content and clean, simple app interfaces.</p>
-          </div>
-        </article>
-
-        <!-- 4 Ad creatives -->
-        <article data-category="ads" class="work-card group glass-card rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/40 transition-all duration-300 reveal">
-          <div class="relative h-52 overflow-hidden bg-gradient-to-br from-cyan-950 via-obsidian to-slate-950 p-6 flex items-center justify-center">
-            <div class="absolute inset-0 opacity-30 group-hover:scale-110 transition-transform duration-700" style="background-image: radial-gradient(circle at 20% 30%, #06b6d4 0%, transparent 55%), radial-gradient(circle at 80% 80%, #7c3aed 0%, transparent 50%);"></div>
-            <div class="relative z-10 w-56 glass-card rounded-xl p-3 border border-white/15 group-hover:-translate-y-1 transition-transform">
-              <div class="flex items-center justify-between mb-2"><span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-bold">Ad</span><span class="text-[10px] text-slate-400">yourbrand.in</span></div>
-              <div class="h-16 rounded-lg bg-gradient-to-r from-cyan-500/50 to-violet-600/50 mb-2"></div>
-              <div class="flex items-center justify-between"><div class="h-1.5 w-1/2 bg-white/30 rounded-full"></div><span class="text-[10px] px-2 py-1 rounded-full bg-cyan-400 text-slate-900 font-bold">Shop Now</span></div>
-            </div>
-          </div>
-          <div class="p-6">
-            <span class="text-xs font-semibold text-cyan-300">Ads</span>
-            <h3 class="font-display text-xl font-bold text-white mt-1 mb-2 group-hover:text-cyan-300 transition-colors">Ad Creatives</h3>
-            <p class="text-sm text-slate-400 leading-relaxed">Banners, copy and creatives for Google & Meta Ads — all performance-focused.</p>
-          </div>
-        </article>
-
-        <!-- 5 Brand identity -->
-        <article data-category="design" class="work-card group glass-card rounded-3xl overflow-hidden border border-white/10 hover:border-violet-400/40 transition-all duration-300 reveal">
-          <div class="relative h-52 overflow-hidden bg-gradient-to-br from-violet-950 via-obsidian to-fuchsia-950 p-6 flex items-center justify-center gap-5">
-            <div class="absolute inset-0 opacity-30 group-hover:scale-110 transition-transform duration-700" style="background-image: radial-gradient(circle at 50% 40%, #7c3aed 0%, transparent 55%);"></div>
-            <div class="relative z-10 w-20 h-20 rounded-2xl bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center font-display text-3xl font-bold text-white shadow-[0_0_30px_rgba(124,58,237,0.6)] group-hover:rotate-6 transition-transform">A</div>
-            <div class="relative z-10 flex flex-col gap-2">
-              <div class="flex gap-1.5"><span class="w-7 h-7 rounded-full bg-violet-600"></span><span class="w-7 h-7 rounded-full bg-cyan-500"></span><span class="w-7 h-7 rounded-full bg-fuchsia-500"></span><span class="w-7 h-7 rounded-full bg-slate-200"></span></div>
-              <div class="h-1.5 w-28 bg-white/30 rounded-full"></div><div class="h-1.5 w-20 bg-white/15 rounded-full"></div>
-            </div>
-          </div>
-          <div class="p-6">
-            <span class="text-xs font-semibold text-violet-300">Design</span>
-            <h3 class="font-display text-xl font-bold text-white mt-1 mb-2 group-hover:text-violet-300 transition-colors">Brand Identity</h3>
-            <p class="text-sm text-slate-400 leading-relaxed">Logo, color palette and brand guidelines that build your business's identity.</p>
-          </div>
-        </article>
-
-        <!-- 6 Reporting -->
-        <article data-category="ads" class="work-card group glass-card rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/40 transition-all duration-300 reveal">
-          <div class="relative h-52 overflow-hidden bg-gradient-to-br from-slate-950 via-obsidian to-cyan-950 p-6 flex flex-col justify-end">
-            <div class="absolute inset-0 opacity-30 group-hover:scale-110 transition-transform duration-700" style="background-image: radial-gradient(circle at 80% 30%, #06b6d4 0%, transparent 55%), radial-gradient(circle at 20% 80%, #7c3aed 0%, transparent 50%);"></div>
-            <div class="relative z-10 glass-card rounded-xl p-3 border border-white/15 group-hover:-translate-y-1 transition-transform">
-              <div class="flex justify-between text-[10px] text-slate-400 mb-2"><span>Monthly report</span><span>Leads · CPL · ROAS</span></div>
-              <div class="flex items-end justify-between gap-2 h-14">
-                <div class="w-full bg-white/10 rounded-t h-5"></div><div class="w-full bg-violet-500/40 rounded-t h-7"></div><div class="w-full bg-violet-500/65 rounded-t h-9"></div><div class="w-full bg-cyan-400/80 rounded-t h-11"></div><div class="w-full bg-gradient-to-t from-violet-500 to-cyan-300 rounded-t h-14"></div>
-              </div>
-            </div>
-          </div>
-          <div class="p-6">
-            <span class="text-xs font-semibold text-cyan-300">Ads</span>
-            <h3 class="font-display text-xl font-bold text-white mt-1 mb-2 group-hover:text-cyan-300 transition-colors">Ads &amp; SEO Reporting</h3>
-            <p class="text-sm text-slate-400 leading-relaxed">Monthly reports so you always know where your money goes and how it performs.</p>
-          </div>
-        </article>
-      </div>
-
-      <div class="mt-12 text-center reveal">
-        <p class="text-slate-300 mb-4">Want to see a small sample made for your own business?</p>
-        <a data-wa="Hi, I would like to see a free demo/sample for my business." href="https://wa.me/918462942003" target="_blank" rel="noopener" class="inline-flex items-center gap-2 glow-btn magnetic-btn px-7 py-3.5 rounded-full font-semibold text-white">Get a Free Demo <i class="fa-solid fa-arrow-right text-sm"></i></a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= GOOGLE ADS ================= -->
-  <section id="google-ads" class="py-24 relative z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center max-w-3xl mx-auto mb-14 reveal">
-        <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-cyan-400">Google Ads &amp; Performance Marketing</span>
-        <h2 class="font-display text-3xl sm:text-5xl font-bold mt-3 mb-4 text-white">Your goal, <span class="grad-text">the right campaign</span></h2>
-        <p class="text-slate-400 text-base sm:text-lg">Sales, leads, or just brand awareness — we choose the right Google Ads campaign type for your goal.</p>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
-        <div class="lg:col-span-3 glass-card rounded-3xl overflow-hidden reveal">
-          <div class="grid grid-cols-2 px-6 py-4 text-xs font-semibold uppercase tracking-widest text-cyan-300 border-b border-white/10 bg-white/[0.03]">
-            <span>Client objective</span><span>Campaign type</span>
-          </div>
-          <div id="ads-table" class="divide-y divide-white/5"></div>
-        </div>
-
-        <div class="lg:col-span-2 tilt-card glass-card rounded-3xl p-8 border border-violet-500/25 reveal">
-          <div class="tilt-content">
-            <h3 class="font-display text-2xl font-bold text-white mb-5">Included in the full Google Ads package</h3>
-            <ul id="ads-package" class="space-y-2.5 text-sm text-slate-300"></ul>
-            <p class="mt-6 text-xs text-slate-400 leading-relaxed border-t border-white/10 pt-4">
-              <strong class="text-slate-300">Note:</strong> App promotion, Shopping and Local store-visit campaigns need, respectively, a published app, a product feed / Merchant Center account, and a verified Google Business Profile.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= WHATSAPP API ================= -->
-  <section id="whatsapp-api" class="py-24 relative z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="glass-card rounded-3xl p-8 sm:p-12 border border-emerald-500/25 relative overflow-hidden reveal">
-        <div class="absolute -top-28 -left-20 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-28 -right-20 w-80 h-80 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-          <div class="space-y-5">
-            <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-emerald-400">WhatsApp Business API</span>
-            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white leading-tight">Connect with your customers directly on WhatsApp</h2>
-            <p class="text-slate-300 leading-relaxed">We set up the official WhatsApp Business API for any company — no matter how big or small your business is.</p>
-            <a data-wa="Hi, I would like to know more about WhatsApp Business API setup." href="https://wa.me/918462942003" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-slate-900 bg-emerald-400 hover:bg-emerald-300 transition-colors shadow-[0_0_30px_rgba(52,211,153,0.4)]">
-              <i class="fa-brands fa-whatsapp text-lg"></i> Learn More
-            </a>
-          </div>
-          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <li class="rounded-2xl bg-white/5 border border-white/10 p-4 flex gap-3"><i class="fa-solid fa-robot text-emerald-400 mt-1"></i><span class="text-sm text-slate-200">Automated replies &amp; quick responses</span></li>
-            <li class="rounded-2xl bg-white/5 border border-white/10 p-4 flex gap-3"><i class="fa-solid fa-bullhorn text-emerald-400 mt-1"></i><span class="text-sm text-slate-200">Broadcast &amp; bulk messaging</span></li>
-            <li class="rounded-2xl bg-white/5 border border-white/10 p-4 flex gap-3"><i class="fa-solid fa-truck-fast text-emerald-400 mt-1"></i><span class="text-sm text-slate-200">Order &amp; booking updates on WhatsApp</span></li>
-            <li class="rounded-2xl bg-white/5 border border-white/10 p-4 flex gap-3"><i class="fa-solid fa-store text-emerald-400 mt-1"></i><span class="text-sm text-slate-200">Catalog &amp; product sharing</span></li>
-            <li class="rounded-2xl bg-white/5 border border-white/10 p-4 flex gap-3"><i class="fa-solid fa-circle-check text-emerald-400 mt-1"></i><span class="text-sm text-slate-200">Help with verified business profile</span></li>
-            <li class="rounded-2xl bg-white/5 border border-white/10 p-4 flex gap-3"><i class="fa-solid fa-industry text-emerald-400 mt-1"></i><span class="text-sm text-slate-200">Available for every industry</span></li>
+          <ul class="mt-8 flex flex-wrap gap-2">
+            <li class="chip"><svg class="ic text-saffron-400"><use href="/assets/icons.svg#i-user"/></svg>Direct founder access</li>
+            <li class="chip"><svg class="ic text-saffron-400"><use href="/assets/icons.svg#i-layers"/></svg>30+ services, one team</li>
+            <li class="chip"><svg class="ic text-saffron-400"><use href="/assets/icons.svg#i-chart"/></svg>Live client dashboard</li>
           </ul>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= PROCESS ================= -->
-  <section id="process" class="py-24 relative z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center max-w-2xl mx-auto mb-16 reveal">
-        <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-cyan-400">How We Work</span>
-        <h2 class="font-display text-3xl sm:text-5xl font-bold mt-3 text-white">Our 4-step <span class="grad-text">growth blueprint</span></h2>
-      </div>
-      <div class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div class="hidden lg:block absolute top-12 left-[12%] right-[12%] h-0.5 bg-gradient-to-r from-violet-600 via-cyan-400 to-violet-600 opacity-35"></div>
-        <div class="glass-card rounded-3xl p-6 relative group hover:border-violet-400/50 transition-all reveal">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center font-display font-bold text-lg text-white shadow-[0_0_20px_rgba(124,58,237,0.5)] mb-5 group-hover:scale-110 transition-transform">01</div>
-          <h3 class="font-display text-xl font-bold text-white mb-2">Understand</h3>
-          <p class="text-sm text-slate-400 leading-relaxed">We learn your business, audience and competitors, then agree on clear goals and a monthly budget.</p>
-        </div>
-        <div class="glass-card rounded-3xl p-6 relative group hover:border-cyan-400/50 transition-all reveal">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center font-display font-bold text-lg text-white shadow-[0_0_20px_rgba(6,182,212,0.5)] mb-5 group-hover:scale-110 transition-transform">02</div>
-          <h3 class="font-display text-xl font-bold text-white mb-2">Design</h3>
-          <p class="text-sm text-slate-400 leading-relaxed">Brand visuals, website layouts, ad creatives and content — shared with you for feedback first.</p>
-        </div>
-        <div class="glass-card rounded-3xl p-6 relative group hover:border-violet-400/50 transition-all reveal">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center font-display font-bold text-lg text-white shadow-[0_0_20px_rgba(124,58,237,0.5)] mb-5 group-hover:scale-110 transition-transform">03</div>
-          <h3 class="font-display text-xl font-bold text-white mb-2">Build &amp; Launch</h3>
-          <p class="text-sm text-slate-400 leading-relaxed">Fast websites and apps, tracking (GA4, Tag Manager) and campaigns set up properly from day one.</p>
-        </div>
-        <div class="glass-card rounded-3xl p-6 relative group hover:border-cyan-400/50 transition-all reveal">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center font-display font-bold text-lg text-white shadow-[0_0_20px_rgba(6,182,212,0.5)] mb-5 group-hover:scale-110 transition-transform">04</div>
-          <h3 class="font-display text-xl font-bold text-white mb-2">Optimize &amp; Grow</h3>
-          <p class="text-sm text-slate-400 leading-relaxed">Ongoing optimization, testing and a transparent monthly report with a strategy call.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= REVIEWS ================= -->
-  <section id="reviews" class="py-24 relative z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center max-w-2xl mx-auto mb-12 reveal">
-        <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-violet-400">Client Reviews</span>
-        <h2 class="font-display text-3xl sm:text-5xl font-bold mt-3 text-white">What our clients <span class="grad-text">say</span></h2>
-      </div>
-
-      <div id="reviews-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12"></div>
-      <div id="reviews-empty" class="glass-card rounded-3xl p-8 text-center max-w-2xl mx-auto mb-12 reveal">
-        <div class="text-4xl mb-3" aria-hidden="true">✨</div>
-        <h3 class="font-display text-xl font-bold text-white mb-2">No reviews yet</h3>
-        <p class="text-slate-400 text-sm">Ashtavakra Media started in 2026 — be the very first to leave a review! Share your rating below; great reviews get featured right here.</p>
-      </div>
-
-      <!-- Rate us -->
-      <div class="max-w-2xl mx-auto glass-card rounded-3xl p-8 border border-violet-500/25 reveal">
-        <div id="feedback-wrapper">
-          <h3 class="font-display text-2xl font-bold text-white mb-1">Rate us</h3>
-          <p class="text-sm text-slate-400 mb-5">Worked with us, or just like the website? Please leave a rating and feedback.</p>
-          <form id="feedback-form" class="space-y-4" novalidate>
-            <div class="flex gap-1" id="star-row" role="radiogroup" aria-label="Rating">
-              <button type="button" class="star-btn" data-v="1" role="radio" aria-label="1 star">★</button>
-              <button type="button" class="star-btn" data-v="2" role="radio" aria-label="2 stars">★</button>
-              <button type="button" class="star-btn" data-v="3" role="radio" aria-label="3 stars">★</button>
-              <button type="button" class="star-btn" data-v="4" role="radio" aria-label="4 stars">★</button>
-              <button type="button" class="star-btn" data-v="5" role="radio" aria-label="5 stars">★</button>
-            </div>
-            <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
-            <div>
-              <label class="field-label" for="fb-name">Name (optional)</label>
-              <input id="fb-name" name="name" type="text" maxlength="80" class="field" placeholder="Your name" />
-            </div>
-            <div>
-              <label class="field-label" for="fb-message">Feedback</label>
-              <textarea id="fb-message" name="message" rows="3" maxlength="1000" class="field" placeholder="Tell us about your experience..."></textarea>
-            </div>
-            <p id="feedback-error" class="hidden text-sm text-rose-400"></p>
-            <button type="submit" class="w-full glow-btn py-3 rounded-xl font-semibold text-white">Send Feedback</button>
-          </form>
-        </div>
-        <div id="feedback-success" class="hidden text-center py-6 space-y-3">
-          <div class="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-2xl text-emerald-400 mx-auto"><i class="fa-solid fa-heart"></i></div>
-          <h4 class="font-display text-xl font-bold text-white">Thank you!</h4>
-          <p class="text-sm text-slate-300">Your feedback means a lot to us.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= CONTACT ================= -->
-  <section id="contact" class="py-24 relative z-20">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="glass-card rounded-3xl p-6 sm:p-12 border border-violet-500/30 relative overflow-hidden reveal">
-        <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-96 h-96 bg-gradient-to-r from-violet-600/20 to-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div class="lg:col-span-5 space-y-5">
-            <span class="text-xs font-semibold uppercase tracking-widest text-cyan-400">Start a Project</span>
-            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white leading-tight">Ready to grow your business?</h2>
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">Fill in the form and we'll reply on WhatsApp right away. No time for a form? Message or call us directly.</p>
-            <div class="space-y-3 pt-2 text-sm text-slate-300">
-              <a id="c-phone" href="tel:+918462942003" class="flex items-center gap-3 hover:text-white">
-                <span class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/30 flex items-center justify-center text-violet-300"><i class="fa-solid fa-phone"></i></span>
-                <span class="c-phone-text">+91 84629 42003</span>
-              </a>
-              <a id="c-email" href="mailto:ashtavakramedia.agency@gmail.com" class="flex items-center gap-3 hover:text-white break-all">
-                <span class="w-9 h-9 shrink-0 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300"><i class="fa-solid fa-envelope"></i></span>
-                <span class="c-email-text">ashtavakramedia.agency@gmail.com</span>
-              </a>
-              <a id="c-insta" href="https://instagram.com/ashtavakramedia" target="_blank" rel="noopener" class="flex items-center gap-3 hover:text-white">
-                <span class="w-9 h-9 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/30 flex items-center justify-center text-fuchsia-300"><i class="fa-brands fa-instagram"></i></span>
-                <span class="c-insta-text">@ashtavakramedia</span>
-              </a>
-            </div>
-
-            <div class="rounded-2xl bg-white/5 border border-white/10 p-5 mt-4">
-              <h3 class="font-display text-lg font-bold text-white mb-1">Pay online</h3>
-              <p class="text-xs text-slate-400 mb-3">Pay for your project securely here — UPI, cards and netbanking all work.</p>
-              <form><script src="https://checkout.razorpay.com/v1/payment-button.js" data-payment_button_id="pl_TYrXUbL0b0trLr" async></script></form>
+        <div class="relative lg:col-span-5">
+          <div class="card relative overflow-hidden p-6 float-y">
+            <div class="flex items-center justify-between text-xs"><span class="font-semibold uppercase tracking-widest text-saffron-300">Your growth path</span><span class="flex items-center gap-1.5 text-stone-400"><span class="pulse-dot h-2 w-2 rounded-full bg-saffron-500"></span>live</span></div>
+            <div class="relative mt-4 h-56" data-bend='{"mode":"auto","amp":0.3,"labels":true,"period":7}'></div>
+            <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
+              <div class="rounded-2xl bg-white/[0.04] p-3"><div class="text-xs text-stone-400">Before</div><div class="font-display font-bold text-white">8 problems</div></div>
+              <div class="rounded-2xl bg-saffron-500/10 p-3"><div class="text-xs text-saffron-300">After</div><div class="font-display font-bold text-white">1 clear line up</div></div>
             </div>
           </div>
+        </div>
+      </div>
+      <div class="relative h-28 sm:h-36" data-bend='{"mode":"scroll","amp":0.38,"nodes":true,"width":5,"rise":false}' aria-hidden="true"></div>
+    </section>
 
-          <div class="lg:col-span-7">
-            <form id="main-contact-form" class="space-y-4" novalidate>
-              <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div><label class="field-label" for="cf-name">Your name *</label><input id="cf-name" name="name" type="text" required maxlength="120" class="field" placeholder="e.g. Aarav Sharma" autocomplete="name" /></div>
-                <div><label class="field-label" for="cf-phone">WhatsApp / Phone *</label><input id="cf-phone" name="phone" type="tel" required maxlength="40" class="field" placeholder="+91 98765 43210" autocomplete="tel" /></div>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div><label class="field-label" for="cf-email">Email</label><input id="cf-email" name="email" type="email" maxlength="160" class="field" placeholder="you@gmail.com" autocomplete="email" /></div>
-                <div><label class="field-label" for="cf-business">Business / Brand</label><input id="cf-business" name="business" type="text" maxlength="160" class="field" placeholder="e.g. Nova Retail" /></div>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="field-label" for="cf-service">Service you're interested in</label>
-                  <select id="cf-service" name="service" class="field service-select"><option value="">Choose (optional)</option></select>
-                </div>
-                <div>
-                  <label class="field-label" for="cf-budget">Monthly budget</label>
-                  <select id="cf-budget" name="budget" class="field">
-                    <option value="">Choose (optional)</option>
-                    <option>Under ₹10,000</option>
-                    <option>₹10,000 – ₹25,000</option>
-                    <option>₹25,000 – ₹50,000</option>
-                    <option>₹50,000 – ₹1,00,000</option>
-                    <option>Above ₹1,00,000</option>
-                    <option>Not sure yet</option>
-                  </select>
-                </div>
-              </div>
-              <div><label class="field-label" for="cf-message">Project details</label><textarea id="cf-message" name="message" rows="4" maxlength="2000" class="field" placeholder="Tell us about your goals, timeline or idea..."></textarea></div>
-              <p id="contact-error" class="hidden text-sm text-rose-400"></p>
-              <button type="submit" class="w-full glow-btn py-3.5 rounded-xl font-semibold text-white text-sm sm:text-base flex items-center justify-center gap-2">
-                <i class="fa-brands fa-whatsapp"></i><span>Send on WhatsApp</span>
-              </button>
-              <p class="text-xs text-slate-500 text-center">Submitting opens WhatsApp with your details filled in — just press send.</p>
+    <!-- ============ MARQUEE ============ -->
+    <section class="marquee-wrap overflow-hidden border-y border-white/[0.06] bg-ink-900/60 py-5" aria-label="What we do">
+      <div class="marquee gap-10 font-display text-lg font-bold uppercase tracking-wider text-stone-500 sm:text-2xl">
+        <span class="flex items-center gap-10 pr-10"><span>Branding</span><span class="text-saffron-500">✦</span><span>Meta Ads</span><span class="text-saffron-500">✦</span><span>Google Ads</span><span class="text-saffron-500">✦</span><span>SEO</span><span class="text-saffron-500">✦</span><span>Websites</span><span class="text-saffron-500">✦</span><span>Apps</span><span class="text-saffron-500">✦</span><span>Reels</span><span class="text-saffron-500">✦</span><span>WhatsApp API</span><span class="text-saffron-500">✦</span></span>
+        <span class="flex items-center gap-10 pr-10" aria-hidden="true"><span>Branding</span><span class="text-saffron-500">✦</span><span>Meta Ads</span><span class="text-saffron-500">✦</span><span>Google Ads</span><span class="text-saffron-500">✦</span><span>SEO</span><span class="text-saffron-500">✦</span><span>Websites</span><span class="text-saffron-500">✦</span><span>Apps</span><span class="text-saffron-500">✦</span><span>Reels</span><span class="text-saffron-500">✦</span><span>WhatsApp API</span><span class="text-saffron-500">✦</span></span>
+      </div>
+    </section>
+
+    <!-- ============ STORY + 8 BENDS ============ -->
+    <section id="story" class="py-24">
+      <div class="wrap">
+        <div class="grid gap-10 lg:grid-cols-2 lg:items-end">
+          <div class="reveal"><span class="eyebrow">Why “Ashtavakra”</span><h2 class="h-section mt-4">Eight bends. <span class="grad-text">One straight answer.</span></h2></div>
+          <p class="lead reveal" style="--d:.1s">Ashtavakra was a sage born with eight bends in his body — and the clearest, straightest wisdom in the court. Growing a business is the same: the road is never straight, but the result can be. These are the eight bends we straighten for clients. Hover or tap each one.</p>
+        </div>
+        <div class="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" id="bends"></div>
+      </div>
+    </section>
+
+    <!-- ============ SERVICES ============ -->
+    <section id="services" class="py-24">
+      <div class="wrap">
+        <div class="mx-auto max-w-2xl text-center reveal">
+          <span class="eyebrow justify-center">Services</span>
+          <h2 class="h-section mt-4">Everything growth needs, <span class="grad-text">under one roof</span></h2>
+          <p class="lead mt-4">Eight core services most clients start with — and 30+ more when you need them.</p>
+        </div>
+        <div class="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <article class="card card-hover reveal p-6"><div class="grid h-12 w-12 place-items-center rounded-2xl bg-saffron-500/10 text-saffron-400"><svg class="ic h-6 w-6"><use href="/assets/icons.svg#i-palette"/></svg></div><h3 class="mt-5 font-display text-lg font-bold text-white">Brand identity</h3><p class="mt-2 text-sm leading-relaxed text-stone-400">Logo, colours, typography and guidelines that make you instantly recognisable.</p></article>
+          <article class="card card-hover reveal p-6" style="--d:.05s"><div class="grid h-12 w-12 place-items-center rounded-2xl bg-saffron-500/10 text-saffron-400"><svg class="ic h-6 w-6"><use href="/assets/icons.svg#i-sparkle"/></svg></div><h3 class="mt-5 font-display text-lg font-bold text-white">Social media</h3><p class="mt-2 text-sm leading-relaxed text-stone-400">Content calendars, posting and community management for Instagram and Facebook.</p></article>
+          <article class="card card-hover reveal p-6" style="--d:.1s"><div class="grid h-12 w-12 place-items-center rounded-2xl bg-saffron-500/10 text-saffron-400"><svg class="ic h-6 w-6"><use href="/assets/icons.svg#i-film"/></svg></div><h3 class="mt-5 font-display text-lg font-bold text-white">Reels &amp; video</h3><p class="mt-2 text-sm leading-relaxed text-stone-400">Scroll-stopping reels, short-form video and brand films, edited in-house.</p></article>
+          <article class="card card-hover reveal p-6" style="--d:.15s"><div class="grid h-12 w-12 place-items-center rounded-2xl bg-saffron-500/10 text-saffron-400"><svg class="ic h-6 w-6"><use href="/assets/icons.svg#i-target"/></svg></div><h3 class="mt-5 font-display text-lg font-bold text-white">Meta &amp; Google ads</h3><p class="mt-2 text-sm leading-relaxed text-stone-400">Campaigns built for leads and sales, with spend and results visible in your dashboard.</p></article>
+          <article class="card card-hover reveal p-6"><div class="grid h-12 w-12 place-items-center rounded-2xl bg-saffron-500/10 text-saffron-400"><svg class="ic h-6 w-6"><use href="/assets/icons.svg#i-code"/></svg></div><h3 class="mt-5 font-display text-lg font-bold text-white">Websites &amp; apps</h3><p class="mt-2 text-sm leading-relaxed text-stone-400">Fast, mobile-first websites, landing pages and Android apps that convert.</p></article>
+          <article class="card card-hover reveal p-6" style="--d:.05s"><div class="grid h-12 w-12 place-items-center rounded-2xl bg-saffron-500/10 text-saffron-400"><svg class="ic h-6 w-6"><use href="/assets/icons.svg#i-search"/></svg></div><h3 class="mt-5 font-display text-lg font-bold text-white">SEO &amp; local SEO</h3><p class="mt-2 text-sm leading-relaxed text-stone-400">Rank on Google Search and Maps so customers find you before your competitors.</p></article>
+          <article class="card card-hover reveal p-6" style="--d:.1s"><div class="grid h-12 w-12 place-items-center rounded-2xl bg-saffron-500/10 text-saffron-400"><svg class="ic h-6 w-6"><use href="/assets/icons.svg#i-trend"/></svg></div><h3 class="mt-5 font-display text-lg font-bold text-white">Lead generation</h3><p class="mt-2 text-sm leading-relaxed text-stone-400">Full funnels — ads, forms, WhatsApp and follow-ups — that fill your pipeline.</p></article>
+          <article class="card card-hover reveal p-6" style="--d:.15s"><div class="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-400"><svg class="ic h-6 w-6"><use href="/assets/icons.svg#i-whatsapp"/></svg></div><h3 class="mt-5 font-display text-lg font-bold text-white">WhatsApp Business API</h3><p class="mt-2 text-sm leading-relaxed text-stone-400">Official API setup with auto-replies, broadcasts, catalogues and order updates.</p></article>
+        </div>
+        <details class="card group reveal mt-6 p-6">
+          <summary class="flex cursor-pointer list-none items-center justify-between font-display font-bold text-white">See the full service list (30+)<svg class="ic h-5 w-5 transition group-open:rotate-180"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
+          <div class="mt-6 grid gap-6 text-sm text-stone-400 sm:grid-cols-2 lg:grid-cols-3">
+            <div><h4 class="mb-2 font-semibold text-white">Branding &amp; design</h4><ul class="space-y-1"><li>Brand strategy</li><li>Logo &amp; brand identity</li><li>Posts, banners, brochures</li><li>Product photography</li></ul></div>
+            <div><h4 class="mb-2 font-semibold text-white">Social &amp; content</h4><ul class="space-y-1"><li>Social media management</li><li>Instagram / Facebook content</li><li>Reels &amp; short-form video</li><li>YouTube marketing</li><li>Copywriting &amp; blogs</li><li>Corporate video</li><li>Influencer marketing</li></ul></div>
+            <div><h4 class="mb-2 font-semibold text-white">Website, app &amp; tech</h4><ul class="space-y-1"><li>Website design &amp; development</li><li>Landing pages</li><li>Android app (APK) development</li><li>Custom software</li><li>Website maintenance</li><li>Conversion-rate optimisation</li></ul></div>
+            <div><h4 class="mb-2 font-semibold text-white">Performance &amp; ads</h4><ul class="space-y-1"><li>SEO &amp; local SEO / Google Business Profile</li><li>Google Ads &amp; YouTube Ads</li><li>Meta Ads (Facebook / Instagram)</li><li>Lead generation campaigns</li><li>E-commerce &amp; marketplace marketing (Amazon / Flipkart)</li></ul></div>
+            <div><h4 class="mb-2 font-semibold text-white">Outreach &amp; reputation</h4><ul class="space-y-1"><li>WhatsApp marketing &amp; API</li><li>Email marketing</li><li>PR &amp; media outreach</li><li>Review &amp; reputation management</li></ul></div>
+            <div><h4 class="mb-2 font-semibold text-white">Strategy &amp; growth</h4><ul class="space-y-1"><li>Analytics &amp; monthly reporting</li><li>Campaign strategy</li><li>Product launch marketing</li></ul></div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============ STATS ============ -->
+    <section class="py-10">
+      <div class="wrap"><div class="card reveal relative overflow-hidden p-8 sm:p-12">
+        <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-saffron-500/15 blur-3xl"></div>
+        <div id="stats" class="relative grid grid-cols-2 gap-8 text-center lg:grid-cols-4"></div>
+      </div></div>
+    </section>
+
+    <!-- ============ WORK ============ -->
+    <section id="work" class="py-24">
+      <div class="wrap">
+        <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div class="reveal max-w-2xl"><span class="eyebrow">Our work</span><h2 class="h-section mt-4">The kind of work <span class="grad-text">we deliver</span></h2><p class="lead mt-4">Sample concepts that show our style and quality. Ask for a free custom demo made for your own business.</p></div>
+          <a href="/book" class="btn-ghost reveal self-start md:self-auto">Get a free demo <svg class="ic"><use href="/assets/icons.svg#i-arrow"/></svg></a>
+        </div>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <article class="card card-hover group reveal overflow-hidden">
+            <div class="relative grid h-48 place-items-center overflow-hidden bg-gradient-to-br from-saffron-600/30 via-ink-900 to-ink-800">
+              <div class="flex gap-3 transition duration-500 group-hover:scale-105"><div class="h-28 w-24 rounded-xl bg-gradient-to-br from-saffron-500 to-gold-400 p-2 shadow-xl"><div class="h-14 rounded-lg bg-ink-950/30"></div><div class="mt-2 h-1.5 w-3/4 rounded bg-ink-950/50"></div></div><div class="mt-6 h-28 w-24 rounded-xl border border-white/15 bg-ink-800 p-2 shadow-xl"><div class="text-[10px] font-bold text-saffron-300">POST</div><div class="mt-1 h-12 rounded-lg bg-gradient-to-br from-rose-500/70 to-saffron-500/70"></div></div></div>
+            </div>
+            <div class="p-6"><span class="text-xs font-semibold text-saffron-300">Design</span><h3 class="mt-1 font-display text-lg font-bold text-white">Social media creatives</h3><p class="mt-2 text-sm text-stone-400">Post and reel-cover systems built around your brand colours.</p></div>
+          </article>
+          <article class="card card-hover group reveal overflow-hidden" style="--d:.05s">
+            <div class="relative grid h-48 place-items-center overflow-hidden bg-gradient-to-br from-sky-600/20 via-ink-900 to-ink-800">
+              <div class="w-60 rounded-xl border border-white/15 bg-ink-800 p-3 shadow-xl transition duration-500 group-hover:-translate-y-1"><div class="mb-2 flex gap-1.5"><span class="h-2 w-2 rounded-full bg-rose-400"></span><span class="h-2 w-2 rounded-full bg-amber-400"></span><span class="h-2 w-2 rounded-full bg-emerald-400"></span></div><div class="h-2 w-2/3 rounded bg-gradient-to-r from-saffron-500 to-gold-400"></div><div class="mt-2 h-1.5 w-1/2 rounded bg-white/20"></div><div class="mt-3 grid grid-cols-3 gap-1.5"><div class="h-8 rounded bg-white/10"></div><div class="h-8 rounded bg-white/10"></div><div class="h-8 rounded bg-white/10"></div></div></div>
+            </div>
+            <div class="p-6"><span class="text-xs font-semibold text-sky-300">Web</span><h3 class="mt-1 font-display text-lg font-bold text-white">Websites &amp; landing pages</h3><p class="mt-2 text-sm text-stone-400">Fast, mobile-friendly sites designed to bring leads and sales.</p></div>
+          </article>
+          <article class="card card-hover group reveal overflow-hidden" style="--d:.1s">
+            <div class="relative grid h-48 place-items-center overflow-hidden bg-gradient-to-br from-emerald-600/20 via-ink-900 to-ink-800">
+              <div class="w-60 rounded-xl border border-white/15 bg-ink-800 p-3 shadow-xl transition duration-500 group-hover:-translate-y-1"><div class="flex justify-between text-[10px] text-stone-400"><span>Monthly report</span><span>Leads · CPL · ROAS</span></div><div class="mt-3 flex h-14 items-end gap-2"><div class="h-5 w-full rounded-t bg-white/10"></div><div class="h-7 w-full rounded-t bg-saffron-500/40"></div><div class="h-9 w-full rounded-t bg-saffron-500/60"></div><div class="h-11 w-full rounded-t bg-saffron-500/80"></div><div class="h-14 w-full rounded-t bg-gradient-to-t from-saffron-500 to-gold-300"></div></div></div>
+            </div>
+            <div class="p-6"><span class="text-xs font-semibold text-emerald-300">Ads</span><h3 class="mt-1 font-display text-lg font-bold text-white">Ads &amp; reporting</h3><p class="mt-2 text-sm text-stone-400">Ad creatives plus monthly reports that show where every rupee went.</p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PROCESS ============ -->
+    <section id="process" class="py-24">
+      <div class="wrap grid gap-12 lg:grid-cols-12">
+        <div class="reveal lg:col-span-5">
+          <span class="eyebrow">How we work</span>
+          <h2 class="h-section mt-4">From crooked to <span class="grad-text">straight</span>, in four steps</h2>
+          <p class="lead mt-4">Watch the line beside the steps — it straightens as you scroll, just like your growth path.</p>
+          <a href="/book" class="btn-primary mt-8">Start with a free call <svg class="ic"><use href="/assets/icons.svg#i-arrow"/></svg></a>
+        </div>
+        <div class="relative lg:col-span-7">
+          <div class="absolute bottom-0 left-0 top-0 w-14" data-bend='{"mode":"scroll","vertical":true,"amp":0.35,"rise":false,"nodes":false,"width":4}'></div>
+          <ol class="space-y-6 pl-20">
+            <li class="card reveal p-6"><span class="font-display text-sm font-bold text-saffron-400">01 · Understand</span><h3 class="mt-1 font-display text-xl font-bold text-white">Free strategy call</h3><p class="mt-2 text-sm text-stone-400">We learn your business, audience and competitors, then agree on clear goals and a monthly budget.</p></li>
+            <li class="card reveal p-6"><span class="font-display text-sm font-bold text-saffron-400">02 · Plan &amp; design</span><h3 class="mt-1 font-display text-xl font-bold text-white">Custom plan + demo</h3><p class="mt-2 text-sm text-stone-400">Brand visuals, website layouts and ad creatives — shared with you for feedback before anything goes live.</p></li>
+            <li class="card reveal p-6"><span class="font-display text-sm font-bold text-saffron-400">03 · Build &amp; launch</span><h3 class="mt-1 font-display text-xl font-bold text-white">Go live, properly tracked</h3><p class="mt-2 text-sm text-stone-400">Websites, apps, tracking (GA4, Tag Manager) and campaigns set up right from day one.</p></li>
+            <li class="card reveal p-6"><span class="font-display text-sm font-bold text-saffron-400">04 · Optimise &amp; grow</span><h3 class="mt-1 font-display text-xl font-bold text-white">Report, improve, repeat</h3><p class="mt-2 text-sm text-stone-400">Ongoing optimisation with results in your dashboard and a monthly strategy call.</p></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ GOOGLE ADS + WHATSAPP ============ -->
+    <section id="google-ads" class="py-24">
+      <div class="wrap grid gap-6 lg:grid-cols-2">
+        <div class="card reveal p-7">
+          <span class="eyebrow">Google Ads</span>
+          <h2 class="mt-3 font-display text-2xl font-bold text-white sm:text-3xl">Your goal decides the campaign</h2>
+          <div class="mt-6 divide-y divide-white/[0.06] text-sm">
+            <div class="grid grid-cols-5 gap-3 py-2.5"><b class="col-span-2 text-white">Sales</b><span class="col-span-3 text-stone-400">Search, Performance Max, Shopping, Remarketing</span></div>
+            <div class="grid grid-cols-5 gap-3 py-2.5"><b class="col-span-2 text-white">Leads</b><span class="col-span-3 text-stone-400">Search, Performance Max, Lead-form campaigns</span></div>
+            <div class="grid grid-cols-5 gap-3 py-2.5"><b class="col-span-2 text-white">Website traffic</b><span class="col-span-3 text-stone-400">Search, Display, Demand Gen, Video</span></div>
+            <div class="grid grid-cols-5 gap-3 py-2.5"><b class="col-span-2 text-white">App installs</b><span class="col-span-3 text-stone-400">App campaigns — Android / iOS</span></div>
+            <div class="grid grid-cols-5 gap-3 py-2.5"><b class="col-span-2 text-white">YouTube reach</b><span class="col-span-3 text-stone-400">Video Ads, Demand Gen</span></div>
+            <div class="grid grid-cols-5 gap-3 py-2.5"><b class="col-span-2 text-white">Store visits</b><span class="col-span-3 text-stone-400">Performance Max — store goals</span></div>
+            <div class="grid grid-cols-5 gap-3 py-2.5"><b class="col-span-2 text-white">Brand awareness</b><span class="col-span-3 text-stone-400">Display, Video, Demand Gen</span></div>
+          </div>
+          <p class="mt-5 text-xs leading-relaxed text-stone-500">Included: goal &amp; budget planning, account setup, GA4 + conversion tracking, keyword research, ad copy &amp; creatives, audiences &amp; remarketing, landing-page fixes, weekly optimisation and a monthly report + call. App, Shopping and store-visit campaigns need a published app, a Merchant Center feed and a verified Google Business Profile respectively.</p>
+        </div>
+        <div id="whatsapp-api" class="card reveal relative overflow-hidden p-7" style="--d:.1s">
+          <div class="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-emerald-500/15 blur-3xl"></div>
+          <span class="eyebrow !text-emerald-400">WhatsApp Business API</span>
+          <h2 class="mt-3 font-display text-2xl font-bold text-white sm:text-3xl">Talk to customers where they already are</h2>
+          <p class="mt-3 text-sm text-stone-400">We set up the official WhatsApp Business API for businesses of any size.</p>
+          <ul class="mt-6 grid gap-3 text-sm text-stone-300 sm:grid-cols-2">
+            <li class="flex gap-2"><svg class="ic mt-0.5 text-emerald-400"><use href="/assets/icons.svg#i-check"/></svg>Automated replies</li>
+            <li class="flex gap-2"><svg class="ic mt-0.5 text-emerald-400"><use href="/assets/icons.svg#i-check"/></svg>Broadcast messages</li>
+            <li class="flex gap-2"><svg class="ic mt-0.5 text-emerald-400"><use href="/assets/icons.svg#i-check"/></svg>Order &amp; booking updates</li>
+            <li class="flex gap-2"><svg class="ic mt-0.5 text-emerald-400"><use href="/assets/icons.svg#i-check"/></svg>Catalogue sharing</li>
+            <li class="flex gap-2"><svg class="ic mt-0.5 text-emerald-400"><use href="/assets/icons.svg#i-check"/></svg>Verified profile help</li>
+            <li class="flex gap-2"><svg class="ic mt-0.5 text-emerald-400"><use href="/assets/icons.svg#i-check"/></svg>Any industry</li>
+          </ul>
+          <a data-wa="Hi, I want to know about WhatsApp Business API setup." href="https://wa.me/918462942003" class="btn-wa mt-7"><svg class="ic"><use href="/assets/icons.svg#i-whatsapp"/></svg>Ask about WhatsApp API</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CLIENT PORTAL ============ -->
+    <section id="portal" class="py-24">
+      <div class="wrap grid items-center gap-12 lg:grid-cols-2">
+        <div class="reveal">
+          <span class="eyebrow">Client dashboard</span>
+          <h2 class="h-section mt-4">Total transparency, <span class="grad-text">24/7</span></h2>
+          <p class="lead mt-4">Every client gets a private dashboard — no chasing us for updates.</p>
+          <ul class="mt-6 space-y-3 text-stone-300">
+            <li class="flex gap-3"><svg class="ic mt-1 text-saffron-400"><use href="/assets/icons.svg#i-briefcase"/></svg>Project status, deliverables and live links</li>
+            <li class="flex gap-3"><svg class="ic mt-1 text-saffron-400"><use href="/assets/icons.svg#i-chart"/></svg>Ad spend, clicks, leads and cost per lead per campaign</li>
+            <li class="flex gap-3"><svg class="ic mt-1 text-saffron-400"><use href="/assets/icons.svg#i-file"/></svg>Invoices with UPI / bank payment and downloadable bills</li>
+            <li class="flex gap-3"><svg class="ic mt-1 text-saffron-400"><use href="/assets/icons.svg#i-video"/></svg>Book meetings and join Google Meet calls</li>
+            <li class="flex gap-3"><svg class="ic mt-1 text-saffron-400"><use href="/assets/icons.svg#i-headset"/></svg>Live support chat with our team</li>
+          </ul>
+          <div class="mt-8 flex flex-wrap gap-3"><a href="/signup" class="btn-primary">Create your account</a><a href="/login" class="btn-ghost">Client login</a></div>
+        </div>
+        <div class="card reveal relative overflow-hidden p-5" style="--d:.1s" aria-label="Dashboard preview with example data">
+          <div class="flex items-center justify-between"><span class="font-display font-bold text-white">Overview</span><span class="b-gray">Example data</span></div>
+          <div class="mt-4 grid grid-cols-3 gap-3">
+            <div class="rounded-2xl bg-white/[0.04] p-3"><div class="text-[11px] text-stone-400">Ad spend</div><div class="font-display text-lg font-bold text-white">₹8,450</div></div>
+            <div class="rounded-2xl bg-white/[0.04] p-3"><div class="text-[11px] text-stone-400">Leads</div><div class="font-display text-lg font-bold text-white">96</div></div>
+            <div class="rounded-2xl bg-white/[0.04] p-3"><div class="text-[11px] text-stone-400">Cost / lead</div><div class="font-display text-lg font-bold text-saffron-300">₹88</div></div>
+          </div>
+          <div class="relative mt-4 h-32 rounded-2xl bg-white/[0.03]" data-bend='{"mode":"auto","amp":0.22,"nodes":false,"width":3,"period":9}'></div>
+          <div class="mt-4 space-y-2 text-sm">
+            <div class="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2"><span class="text-stone-300">Website redesign</span><span class="b-green">Live</span></div>
+            <div class="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2"><span class="text-stone-300">Invoice AM-2026-0007</span><span class="b-amber">Due</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ REVIEWS ============ -->
+    <section id="reviews" class="py-24">
+      <div class="wrap">
+        <div class="reveal mx-auto max-w-2xl text-center"><span class="eyebrow justify-center">Client reviews</span><h2 class="h-section mt-4">What clients <span class="grad-text">say</span></h2></div>
+        <div id="reviews-grid" class="mt-12 grid gap-5 md:grid-cols-3"></div>
+        <div id="reviews-empty" class="card reveal mx-auto mt-12 max-w-xl p-8 text-center"><p class="font-display text-lg font-bold text-white">No reviews yet</p><p class="mt-2 text-sm text-stone-400">Ashtavakra Media started in 2026 — be the first to share your experience below.</p></div>
+        <div class="card reveal mx-auto mt-8 max-w-xl p-7">
+          <div id="fb-wrap">
+            <h3 class="font-display text-xl font-bold text-white">Rate us</h3>
+            <form id="fb-form" class="mt-4 space-y-4" novalidate>
+              <div class="flex gap-1" id="stars" role="radiogroup" aria-label="Rating"></div>
+              <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <div><label class="label" for="fb-name">Name (optional)</label><input id="fb-name" name="name" maxlength="80" class="field" placeholder="Your name"></div>
+              <div><label class="label" for="fb-msg">Feedback</label><textarea id="fb-msg" name="message" rows="3" maxlength="1000" class="field" placeholder="Tell us about your experience"></textarea></div>
+              <p id="fb-err" class="err" hidden></p>
+              <button class="btn-primary w-full">Send feedback</button>
             </form>
+          </div>
+          <div id="fb-done" class="py-6 text-center" hidden><p class="font-display text-xl font-bold text-white">Thank you!</p><p class="mt-1 text-sm text-stone-400">Your feedback means a lot to us.</p></div>
+        </div>
+      </div>
+    </section>
 
-            <div id="main-contact-success" class="hidden text-center py-10 space-y-4">
-              <div class="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-3xl text-emerald-400 mx-auto animate-bounce"><i class="fa-solid fa-check"></i></div>
-              <h3 class="font-display text-2xl font-bold text-white">Inquiry received!</h3>
-              <p class="text-slate-300 text-sm max-w-md mx-auto">Thank you for reaching out to <span class="text-cyan-400 font-semibold">Ashtavakra Media</span>. If WhatsApp didn't open, <a class="wa-retry underline text-cyan-300" href="https://wa.me/918462942003" target="_blank" rel="noopener">tap here</a>.</p>
-              <button onclick="resetContactForm()" class="px-5 py-2 rounded-full text-xs font-semibold border border-white/15 text-slate-300 hover:text-white hover:bg-white/5">Send another message</button>
+    <!-- ============ CONTACT ============ -->
+    <section id="contact" class="py-24">
+      <div class="wrap">
+        <div class="card reveal relative overflow-hidden p-6 sm:p-12">
+          <div class="absolute -top-32 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-saffron-500/15 blur-3xl"></div>
+          <div class="relative grid gap-10 lg:grid-cols-12">
+            <div class="lg:col-span-5">
+              <span class="eyebrow">Start a project</span>
+              <h2 class="mt-4 font-display text-3xl font-bold text-white sm:text-4xl">Let's straighten your road</h2>
+              <p class="mt-4 text-stone-400">Send your details and we'll reply on WhatsApp — usually within 2 hours. Prefer to talk? Book a call.</p>
+              <div class="mt-6 space-y-3 text-sm">
+                <a href="/book" class="flex items-center gap-3 rounded-2xl border border-saffron-400/30 bg-saffron-500/10 p-3 text-white hover:bg-saffron-500/15"><svg class="ic h-5 w-5 text-saffron-300"><use href="/assets/icons.svg#i-video"/></svg><span><b>Book a Google Meet call</b><span class="block text-xs text-stone-400">Pick a time that suits you</span></span></a>
+                <a id="c-phone" href="tel:+918462942003" class="flex items-center gap-3 text-stone-300 hover:text-white"><svg class="ic text-saffron-400"><use href="/assets/icons.svg#i-phone"/></svg><span class="c-phone">+91 84629 42003</span></a>
+                <a id="c-email" href="mailto:ashtavakramedia.agency@gmail.com" class="flex items-center gap-3 break-all text-stone-300 hover:text-white"><svg class="ic text-saffron-400"><use href="/assets/icons.svg#i-mail"/></svg><span class="c-email">ashtavakramedia.agency@gmail.com</span></a>
+                <a id="c-insta" href="https://instagram.com/ashtavakramedia" target="_blank" rel="noopener" class="flex items-center gap-3 text-stone-300 hover:text-white"><svg class="ic text-saffron-400"><use href="/assets/icons.svg#i-instagram"/></svg><span class="c-insta">@ashtavakramedia</span></a>
+              </div>
+              <div class="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                <h3 class="font-semibold text-white">Pay online</h3>
+                <p class="mt-1 text-xs text-stone-400">Pay securely via Razorpay — UPI, cards and netbanking.</p>
+                <form id="rzp-slot" class="mt-3"><button type="button" id="rzp-load" class="btn-ghost btn-sm"><svg class="ic"><use href="/assets/icons.svg#i-card"/></svg>Show payment button</button></form>
+              </div>
+            </div>
+            <div class="lg:col-span-7">
+              <form id="lead-form" class="space-y-4" novalidate>
+                <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div><label class="label" for="l-name">Your name *</label><input id="l-name" name="name" required maxlength="120" class="field" autocomplete="name" placeholder="e.g. Aarav Sharma"></div>
+                  <div><label class="label" for="l-phone">WhatsApp / phone *</label><input id="l-phone" name="phone" type="tel" required maxlength="40" class="field" autocomplete="tel" placeholder="+91 98765 43210"></div>
+                  <div><label class="label" for="l-email">Email</label><input id="l-email" name="email" type="email" maxlength="160" class="field" autocomplete="email" placeholder="you@example.com"></div>
+                  <div><label class="label" for="l-biz">Business</label><input id="l-biz" name="business" maxlength="160" class="field" placeholder="e.g. Nova Retail"></div>
+                  <div><label class="label" for="l-service">Service</label><select id="l-service" name="service" class="field"><option value="">Choose (optional)</option><option>Brand Identity</option><option>Social Media Management</option><option>Reels &amp; Video Production</option><option>Meta &amp; Google Ads</option><option>Website Development</option><option>SEO &amp; Local SEO</option><option>Lead Generation</option><option>Content &amp; Graphic Design</option><option>WhatsApp Business API</option><option>App / Software Development</option><option>Something else</option></select></div>
+                  <div><label class="label" for="l-budget">Monthly budget</label><select id="l-budget" name="budget" class="field"><option value="">Choose (optional)</option><option>Under ₹10,000</option><option>₹10,000 – ₹25,000</option><option>₹25,000 – ₹50,000</option><option>₹50,000 – ₹1,00,000</option><option>Above ₹1,00,000</option><option>Not sure yet</option></select></div>
+                </div>
+                <div><label class="label" for="l-msg">Project details</label><textarea id="l-msg" name="message" rows="4" maxlength="2000" class="field" placeholder="Tell us about your goals, timeline or idea"></textarea></div>
+                <p id="lead-err" class="err" hidden></p>
+                <button class="btn-primary w-full"><svg class="ic"><use href="/assets/icons.svg#i-whatsapp"/></svg>Send on WhatsApp</button>
+                <p class="text-center text-xs text-stone-500">Submitting opens WhatsApp with your details filled in. By submitting you agree to our <a href="/privacy" class="underline">Privacy policy</a>.</p>
+              </form>
+              <div id="lead-done" class="py-10 text-center" hidden>
+                <div class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-emerald-400"><svg class="ic h-8 w-8"><use href="/assets/icons.svg#i-check"/></svg></div>
+                <h3 class="mt-4 font-display text-2xl font-bold text-white">Inquiry received!</h3>
+                <p class="mt-2 text-sm text-stone-400">If WhatsApp didn't open, <a id="lead-retry" class="text-saffron-300 underline" href="https://wa.me/918462942003" target="_blank" rel="noopener">tap here</a>. Want to follow your project later? <a href="/signup" class="text-saffron-300 underline">Create a client account</a>.</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
   </main>
 
-  <!-- ================= FOOTER ================= -->
-  <footer class="border-t border-white/10 py-12 relative z-20 bg-black/40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
-        <div>
-          <div class="flex items-center gap-2.5">
-            <span class="logo-badge shrink-0 w-9 h-9 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-[0_0_18px_rgba(6,182,212,0.35)]"><img src="/ashtavakra-media-icon.png" alt="" width="36" height="36" class="w-full h-full object-cover scale-[1.35]" loading="lazy" /></span>
-            <span class="font-display font-bold text-lg tracking-wider text-white">ASHTAVAKRA <span class="grad-text">MEDIA</span></span>
-          </div>
-          <p class="text-sm text-slate-400 mt-3 max-w-xs">The road may be crooked, the results are straight. From branding to Google Ads — your growth is our responsibility.</p>
-        </div>
-        <div>
-          <h4 class="font-display font-semibold text-white mb-3">Quick links</h4>
-          <div class="grid grid-cols-2 gap-2 text-sm text-slate-400">
-            <a href="#services" class="hover:text-cyan-400">Services</a>
-            <a href="#work" class="hover:text-cyan-400">Our Work</a>
-            <a href="#google-ads" class="hover:text-cyan-400">Google Ads</a>
-            <a href="#whatsapp-api" class="hover:text-cyan-400">WhatsApp API</a>
-            <a href="#process" class="hover:text-cyan-400">Process</a>
-            <a href="#contact" class="hover:text-cyan-400">Contact</a>
-          </div>
-        </div>
-        <div>
-          <h4 class="font-display font-semibold text-white mb-3">Contact</h4>
-          <div class="space-y-2 text-sm text-slate-400">
-            <a href="tel:+918462942003" class="block hover:text-cyan-400 c-phone-link"><i class="fa-solid fa-phone mr-2 text-violet-400"></i><span class="c-phone-text">+91 84629 42003</span></a>
-            <a href="mailto:ashtavakramedia.agency@gmail.com" class="block hover:text-cyan-400 break-all c-email-link"><i class="fa-solid fa-envelope mr-2 text-cyan-400"></i><span class="c-email-text">ashtavakramedia.agency@gmail.com</span></a>
-          </div>
-          <div class="flex items-center gap-3 mt-4">
-            <a href="https://instagram.com/ashtavakramedia" target="_blank" rel="noopener" aria-label="Instagram" class="c-insta-link w-10 h-10 rounded-full glass-card flex items-center justify-center text-slate-300 hover:text-fuchsia-400 transition-all"><i class="fa-brands fa-instagram"></i></a>
-            <a data-wa="Hi Ashtavakra Media!" href="https://wa.me/918462942003" target="_blank" rel="noopener" aria-label="WhatsApp" class="w-10 h-10 rounded-full glass-card flex items-center justify-center text-slate-300 hover:text-emerald-400 transition-all"><i class="fa-brands fa-whatsapp"></i></a>
-            <a id="c-linkedin" href="#" target="_blank" rel="noopener" aria-label="LinkedIn" class="hidden w-10 h-10 rounded-full glass-card items-center justify-center text-slate-300 hover:text-cyan-400 transition-all"><i class="fa-brands fa-linkedin-in"></i></a>
-          </div>
-        </div>
-      </div>
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 mt-10 pt-6 border-t border-white/5">
-        <span>&copy; <span id="year">2026</span> Ashtavakra Media. All rights reserved.</span>
-        <span>Made in India 🇮🇳</span>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Floating WhatsApp button -->
-  <a data-wa="Hi Ashtavakra Media! I need marketing help for my business." href="https://wa.me/918462942003" target="_blank" rel="noopener" aria-label="Chat on WhatsApp" class="wa-float fixed bottom-5 right-5 z-[90] w-14 h-14 rounded-full bg-[#25d366] text-white flex items-center justify-center text-3xl hover:scale-110 transition-transform">
-    <i class="fa-brands fa-whatsapp"></i>
-  </a>
-
-  <!-- ================= PROJECT MODAL ================= -->
-  <div id="project-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="pm-title">
-    <div class="glass-card rounded-3xl max-w-lg w-full p-6 sm:p-8 border border-violet-500/35 relative max-h-[92vh] overflow-y-auto">
-      <button onclick="closeModal('project-modal')" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white transition-colors" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-      <div id="modal-form-wrapper">
-        <span class="text-xs font-semibold uppercase tracking-widest text-cyan-400">20% off your first project</span>
-        <h3 id="pm-title" class="font-display text-2xl font-bold text-white mt-1 mb-2">Start your project</h3>
-        <p class="text-xs sm:text-sm text-slate-400 mb-5">Share a few quick details and we'll reach out on WhatsApp for a free strategy call.</p>
-        <form id="quick-project-form" class="space-y-3.5" novalidate>
-          <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <input name="name" type="text" required maxlength="120" placeholder="Your full name *" class="field text-sm" aria-label="Your full name" autocomplete="name" />
-          <input name="phone" type="tel" required maxlength="40" placeholder="WhatsApp / phone number *" class="field text-sm" aria-label="WhatsApp or phone number" autocomplete="tel" />
-          <select name="service" class="field text-sm service-select" aria-label="Service"><option value="">What do you need?</option></select>
-          <p id="quick-error" class="hidden text-sm text-rose-400"></p>
-          <button type="submit" class="w-full glow-btn py-3.5 rounded-xl font-semibold text-white text-sm">Book a Free Strategy Call</button>
-        </form>
-      </div>
-      <div id="modal-form-success" class="hidden text-center py-6 space-y-3">
-        <div class="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-2xl text-emerald-400 mx-auto"><i class="fa-solid fa-check"></i></div>
-        <h4 class="font-display text-xl font-bold text-white">You're on the list!</h4>
-        <p class="text-sm text-slate-300">We'll message you on WhatsApp shortly.</p>
-        <button onclick="closeModal('project-modal')" class="mt-2 px-6 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white">Done</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-  /* =====================================================
-     DATA — services, campaign table, marquee
-  ===================================================== */
-  const CORE_SERVICES = [
-    { icon: 'fa-gem', title: 'Brand Identity', desc: 'Logo, colors and brand guidelines that make your business instantly recognisable.' },
-    { icon: 'fa-hashtag', title: 'Social Media Management', desc: 'Consistent, on-brand content and community management for Instagram & Facebook.' },
-    { icon: 'fa-clapperboard', title: 'Reels & Video Production', desc: 'Scroll-stopping reels, short-form videos and brand films.' },
-    { icon: 'fa-bullseye', title: 'Meta & Google Ads', desc: 'Data-driven campaigns that bring real leads and sales, not just clicks.' },
-    { icon: 'fa-cube', title: 'Website Development', desc: 'Fast, mobile-first websites and landing pages built to convert visitors.' },
-    { icon: 'fa-magnifying-glass-chart', title: 'SEO & Local SEO', desc: 'Rank higher on Google and Google Maps so customers find you first.' },
-    { icon: 'fa-filter-circle-dollar', title: 'Lead Generation', desc: 'Full funnels — ads, forms, WhatsApp and follow-ups — that fill your pipeline.' },
-    { icon: 'fa-pen-ruler', title: 'Content & Graphic Design', desc: 'Posts, banners, brochures and copy that explain and sell your offer.' },
-  ];
-
-  const ALL_SERVICES = [
-    { icon: 'fa-palette', title: 'Branding & Design', items: ['Brand strategy', 'Logo design & brand identity', 'Graphic design — posts, banners, brochures', 'Product photography'] },
-    { icon: 'fa-photo-film', title: 'Social Media & Content', items: ['Social media management', 'Instagram / Facebook content creation', 'Reels & short-form video production', 'YouTube marketing', 'Content writing & copywriting', 'Blog / article writing', 'Brand / corporate video production', 'Influencer marketing'] },
-    { icon: 'fa-code', title: 'Website, App & Tech', items: ['Website design & development', 'Landing page design', 'Android app (APK) development', 'Custom software development', 'Website maintenance', 'Conversion-rate optimization'] },
-    { icon: 'fa-chart-line', title: 'Performance Marketing & Ads', items: ['SEO — improve your Google ranking', 'Google Ads management', 'Meta Ads — Facebook / Instagram', 'YouTube Ads', 'Lead generation campaigns', 'E-commerce marketing', 'Marketplace marketing — Amazon / Flipkart', 'Local SEO / Google Business Profile'] },
-    { icon: 'fa-comments', title: 'Outreach & Reputation', items: ['WhatsApp marketing', 'Email marketing', 'PR & media outreach', 'Reputation management — reviews'] },
-    { icon: 'fa-chess', title: 'Strategy & Growth', items: ['Analytics & monthly reporting', 'Campaign strategy', 'Product launch marketing'] },
-  ];
-
-  const FORM_SERVICES = ['Brand Identity', 'Social Media Management', 'Reels & Video Production', 'Meta & Google Ads', 'Website Development', 'SEO & Local SEO', 'Lead Generation', 'Content & Graphic Design', 'WhatsApp Business API', 'App / Software Development', 'Something else'];
-
-  const ADS_TABLE = [
-    ['Sales', 'Search, Performance Max, Shopping, Remarketing'],
-    ['Leads', 'Search Ads, Performance Max, Lead-form campaigns'],
-    ['Website traffic', 'Search, Display, Demand Gen, Video'],
-    ['App promotion', 'App campaigns — Android / iOS'],
-    ['YouTube views / reach', 'Video Ads, YouTube campaigns, Demand Gen'],
-    ['Local store visits', 'Performance Max — location / store goals'],
-    ['E-commerce products', 'Google Shopping + Performance Max'],
-    ['Brand awareness', 'Display, Video, Demand Gen'],
-    ['Custom campaigns', 'Manual setup based on your goal'],
-  ];
-
-  const ADS_PACKAGE = ['Goal & monthly budget planning', 'Google Ads account setup', 'GA4, Google Tag Manager & conversion tracking', 'Keyword research', 'Search ad copywriting', 'Display / video creatives', 'Product feed & Merchant Center setup', 'Audience targeting & remarketing', 'Landing page improvements', 'Daily / weekly campaign optimization', 'Leads, sales, CPL & ROAS reporting', 'Monthly performance report & strategy call'];
-
-  const MARQUEE = ['Branding', 'Social Media', 'Google Ads', 'Meta Ads', 'Websites', 'SEO', 'Mobile Apps', 'WhatsApp API', 'Reels & Video', 'Lead Generation'];
-
-  let SITE = {
-    whatsapp: '918462942003',
-  };
-
-  /* =====================================================
-     HELPERS
-  ===================================================== */
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function waLink(text) { return `https://wa.me/${SITE.whatsapp}` + (text ? `?text=${encodeURIComponent(text)}` : ''); }
-  function refreshWaLinks() { $$('[data-wa]').forEach((a) => { a.href = waLink(a.dataset.wa); }); }
-  const isTouch = window.matchMedia('(hover: none)').matches;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* =====================================================
-     RENDER STATIC SECTIONS
-  ===================================================== */
-  function renderSections() {
-    // Marquee (two copies for a seamless loop)
-    const mq = $('#marquee');
-    for (let copy = 0; copy < 2; copy++) {
-      const set = el('span', 'flex items-center gap-10 pr-10');
-      if (copy) set.setAttribute('aria-hidden', 'true');
-      MARQUEE.forEach((m, i) => {
-        set.appendChild(el('span', 'hover:text-cyan-400 transition-colors', m));
-        set.appendChild(el('span', i % 2 ? 'text-cyan-400' : 'text-violet-500', '•'));
-      });
-      mq.appendChild(set);
-    }
-
-    // Core services
-    const core = $('#core-services');
-    CORE_SERVICES.forEach((s, i) => {
-      const card = el('div', 'tilt-card glass-card rounded-3xl p-7 reveal');
-      const inner = el('div', 'tilt-content');
-      const icon = el('div', `w-14 h-14 rounded-2xl bg-gradient-to-br ${i % 2 ? 'from-cyan-500/30 to-violet-600/20 border-cyan-400/30 text-violet-300' : 'from-violet-600/30 to-cyan-500/20 border-violet-400/30 text-cyan-300'} border flex items-center justify-center text-2xl mb-5`);
-      icon.appendChild(el('i', `fa-solid ${s.icon}`));
-      inner.append(icon, el('span', 'text-[10px] font-bold tracking-widest text-cyan-400', 'CORE'), el('h3', 'font-display text-xl font-bold text-white mt-1 mb-2', s.title), el('p', 'text-sm text-slate-300 leading-relaxed', s.desc));
-      card.appendChild(inner);
-      core.appendChild(card);
-    });
-
-    // Full service list
-    const all = $('#all-services');
-    ALL_SERVICES.forEach((g) => {
-      const card = el('div', 'glass-card rounded-3xl p-6 hover:border-violet-400/40 transition-colors');
-      const head = el('div', 'flex items-center gap-3 mb-4');
-      const ic = el('span', 'w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-400/30 flex items-center justify-center text-cyan-300');
-      ic.appendChild(el('i', `fa-solid ${g.icon}`));
-      head.append(ic, el('h4', 'font-display text-lg font-bold text-white', g.title));
-      const ul = el('ul', 'space-y-2 text-sm text-slate-300');
-      g.items.forEach((it) => {
-        const li = el('li', 'flex gap-2');
-        li.append(el('i', 'fa-solid fa-angle-right text-violet-400 mt-1 text-xs'), el('span', '', it));
-        ul.appendChild(li);
-      });
-      card.append(head, ul);
-      all.appendChild(card);
-    });
-
-    // Ads table + package
-    const tbl = $('#ads-table');
-    ADS_TABLE.forEach(([goal, type]) => {
-      const row = el('div', 'grid grid-cols-2 gap-4 px-6 py-3.5 text-sm hover:bg-white/[0.03] transition-colors');
-      row.append(el('span', 'font-semibold text-white', goal), el('span', 'text-slate-300', type));
-      tbl.appendChild(row);
-    });
-    const pkg = $('#ads-package');
-    ADS_PACKAGE.forEach((p) => {
-      const li = el('li', 'flex gap-2.5');
-      li.append(el('i', 'fa-solid fa-circle-check text-cyan-400 mt-0.5'), el('span', '', p));
-      pkg.appendChild(li);
-    });
-
-    // Service selects
-    $$('.service-select').forEach((sel) => FORM_SERVICES.forEach((s) => sel.appendChild(new Option(s, s))));
-
-    document.getElementById('year').textContent = new Date().getFullYear();
-  }
-
-  function renderStats(stats) {
-    const grid = $('#stats-grid');
-    grid.textContent = '';
-    stats.forEach((s, i) => {
-      const box = el('div', 'space-y-2');
-      const num = el('div', 'font-display text-4xl sm:text-5xl font-bold text-white');
-      const c = el('span', 'counter', '0');
-      const decimals = String(s.value).includes('.') ? String(s.value).split('.')[1].length : 0;
-      c.dataset.target = s.value; c.dataset.decimals = decimals;
-      num.append(c, el('span', i % 2 ? 'text-violet-400' : 'text-cyan-400', s.suffix || ''));
-      box.append(num, el('p', 'text-sm sm:text-base text-slate-300 font-medium', s.label));
-      grid.appendChild(box);
-    });
-    startCounters();
-  }
-
-  function renderReviews(reviews) {
-    const grid = $('#reviews-grid');
-    grid.textContent = '';
-    if (!reviews || !reviews.length) { grid.classList.add('hidden'); $('#reviews-empty').classList.remove('hidden'); return; }
-    $('#reviews-empty').classList.add('hidden');
-    grid.classList.remove('hidden');
-    reviews.forEach((r) => {
-      const card = el('figure', 'tilt-card glass-card rounded-3xl p-6');
-      const inner = el('div', 'tilt-content');
-      inner.append(
-        el('div', 'text-amber-400 text-lg mb-3 tracking-wider', '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)),
-        el('blockquote', 'text-slate-200 leading-relaxed mb-4', r.message ? `“${r.message}”` : '—'),
-        el('figcaption', 'text-sm font-semibold text-cyan-300', r.name || 'Client'),
-      );
-      card.appendChild(inner);
-      grid.appendChild(card);
-    });
-    bindTilt(grid);
-  }
-
-  /* =====================================================
-     LOAD EDITABLE CONTENT FROM ADMIN (/api/content)
-  ===================================================== */
-  async function loadContent() {
-    try {
-      const res = await fetch('/api/content');
-      if (!res.ok) throw new Error();
-      const c = await res.json();
-      applyContent(c);
-    } catch {
-      renderStats([
-        { value: '30', suffix: '+', label: 'Services under one roof' },
-        { value: '20', suffix: '%', label: 'Off your first project' },
-        { value: '2', suffix: ' hrs', label: 'Typical reply time' },
-        { value: '1', suffix: ':1', label: 'Direct founder access' },
-      ]);
-      renderReviews([]);
-    }
-  }
-
-  function applyContent(c) {
-    if (c.offer) {
-      if (!c.offer.enabled) { const b = $('#offer-bar'); if (b) b.remove(); }
-      else { $('#offer-text').textContent = c.offer.text; $('#offer-cta').textContent = (c.offer.cta || 'Claim offer') + ' →'; }
-    }
-    if (c.hero) {
-      if (c.hero.eyebrow) $('#hero-eyebrow').textContent = c.hero.eyebrow;
-      if (c.hero.title) $('#hero-title').textContent = c.hero.title;
-      if (c.hero.highlight) $('#hero-highlight').textContent = c.hero.highlight;
-      if (c.hero.subtitle) $('#hero-subtitle').textContent = c.hero.subtitle;
-    }
-    if (c.contact) {
-      const ct = c.contact;
-      if (ct.whatsapp) { SITE.whatsapp = ct.whatsapp; refreshWaLinks(); }
-      if (ct.phone) {
-        const tel = 'tel:' + ct.phone.replace(/[^\d+]/g, '');
-        $$('.c-phone-text').forEach((e) => (e.textContent = ct.phone));
-        $('#c-phone').href = tel; $$('.c-phone-link').forEach((a) => (a.href = tel));
-      }
-      if (ct.email) {
-        $$('.c-email-text').forEach((e) => (e.textContent = ct.email));
-        $('#c-email').href = 'mailto:' + ct.email; $$('.c-email-link').forEach((a) => (a.href = 'mailto:' + ct.email));
-      }
-      if (ct.instagram) {
-        const url = 'https://instagram.com/' + encodeURIComponent(ct.instagram);
-        $$('.c-insta-text').forEach((e) => (e.textContent = '@' + ct.instagram));
-        $('#c-insta').href = url; $$('.c-insta-link').forEach((a) => (a.href = url));
-      }
-      if (ct.linkedin && /^https:\/\//.test(ct.linkedin)) {
-        const li = $('#c-linkedin'); li.href = ct.linkedin; li.classList.remove('hidden'); li.classList.add('flex');
-      }
-    }
-    if (Array.isArray(c.stats) && c.stats.length) renderStats(c.stats);
-    renderReviews(c.reviews || []);
-  }
-
-  /* =====================================================
-     THREE.JS 3D HERO
-  ===================================================== */
-  function initThreeHero() {
-    const container = document.getElementById('hero-canvas-container');
-    if (!container || typeof THREE === 'undefined') return;
-    try {
-      const scene = new THREE.Scene();
-      const width = container.clientWidth || window.innerWidth;
-      const height = container.clientHeight || window.innerHeight;
-      const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 1000);
-      camera.position.z = 7.5;
-
-      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
-      renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2));
-      container.appendChild(renderer.domElement);
-
-      scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-      const violetLight = new THREE.PointLight(0x7c3aed, 4, 25); violetLight.position.set(5, 4, 5); scene.add(violetLight);
-      const cyanLight = new THREE.PointLight(0x06b6d4, 4, 25); cyanLight.position.set(-5, -4, 5); scene.add(cyanLight);
-
-      const heroGroup = new THREE.Group();
-      const placeGroup = () => {
-        const desktop = window.innerWidth >= 1024;
-        heroGroup.position.set(desktop ? 2.4 : 0, desktop ? 0 : 0.6, 0);
-        heroGroup.scale.setScalar(desktop ? 1 : 0.7);
-      };
-      placeGroup();
-      scene.add(heroGroup);
-
-      const knotGeo = new THREE.TorusKnotGeometry(1.75, 0.48, isTouch ? 100 : 140, isTouch ? 16 : 24);
-      const knotMat = new THREE.MeshStandardMaterial({ color: 0x4c1d95, emissive: 0x1e1b4b, roughness: 0.22, metalness: 0.85 });
-      const torusKnot = new THREE.Mesh(knotGeo, knotMat);
-      heroGroup.add(torusKnot);
-
-      const wireKnot = new THREE.Mesh(knotGeo, new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.22 }));
-      wireKnot.scale.setScalar(1.03);
-      heroGroup.add(wireKnot);
-
-      const outerShell = new THREE.Mesh(new THREE.IcosahedronGeometry(3.1, 1), new THREE.MeshBasicMaterial({ color: 0x7c3aed, wireframe: true, transparent: true, opacity: 0.16 }));
-      heroGroup.add(outerShell);
-
-      const particleCount = isTouch ? 350 : 650;
-      const positions = new Float32Array(particleCount * 3);
-      for (let i = 0; i < particleCount * 3; i += 3) {
-        positions[i] = (Math.random() - 0.5) * 26;
-        positions[i + 1] = (Math.random() - 0.5) * 18;
-        positions[i + 2] = (Math.random() - 0.5) * 18;
-      }
-      const particlesGeo = new THREE.BufferGeometry();
-      particlesGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const starField = new THREE.Points(particlesGeo, new THREE.PointsMaterial({ color: 0x67e8f9, size: 0.045, transparent: true, opacity: 0.75 }));
-      scene.add(starField);
-
-      let targetX = 0, targetY = 0, currentX = 0, currentY = 0;
-      window.addEventListener('mousemove', (e) => {
-        targetX = (e.clientX / window.innerWidth - 0.5) * 2;
-        targetY = (e.clientY / window.innerHeight - 0.5) * 2;
-      });
-
-      window.addEventListener('resize', () => {
-        const w = container.clientWidth || window.innerWidth;
-        const h = container.clientHeight || window.innerHeight;
-        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); placeGroup();
-      });
-
-      // Pause rendering when the hero is off-screen or the tab is hidden (saves battery).
-      let visible = true;
-      new IntersectionObserver((en) => { visible = en[0].isIntersecting; }).observe(container);
-
-      const clock = new THREE.Clock();
-      function animate() {
-        requestAnimationFrame(animate);
-        if (!visible || document.hidden) return;
-        const t = reducedMotion ? 0 : clock.getElapsedTime();
-        currentX += (targetX - currentX) * 0.05;
-        currentY += (targetY - currentY) * 0.05;
-        torusKnot.rotation.x = t * 0.25 + currentY * 0.5;
-        torusKnot.rotation.y = t * 0.35 + currentX * 0.5;
-        wireKnot.rotation.copy(torusKnot.rotation);
-        outerShell.rotation.y = -t * 0.12 + currentX * 0.25;
-        outerShell.rotation.x = t * 0.08 - currentY * 0.25;
-        starField.rotation.y = t * 0.03 + currentX * 0.12;
-        starField.rotation.x = currentY * 0.08;
-        renderer.render(scene, camera);
-      }
-      animate();
-    } catch (err) {
-      console.warn('WebGL fallback active:', err);
-    }
-  }
-
-  /* =====================================================
-     CURSOR GLOW, MAGNETIC BUTTONS, TILT CARDS
-  ===================================================== */
-  const cursorGlow = document.getElementById('cursor-glow');
-  if (cursorGlow && !isTouch) {
-    window.addEventListener('mousemove', (e) => { cursorGlow.style.left = e.clientX + 'px'; cursorGlow.style.top = e.clientY + 'px'; });
-  }
-
-  function bindMagnetic() {
-    if (isTouch || reducedMotion) return;
-    $$('.magnetic-btn').forEach((btn) => {
-      btn.addEventListener('mousemove', (e) => {
-        const r = btn.getBoundingClientRect();
-        btn.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.18}px, ${(e.clientY - r.top - r.height / 2) * 0.18}px)`;
-      });
-      btn.addEventListener('mouseleave', () => { btn.style.transform = 'translate(0,0)'; });
-    });
-  }
-
-  function bindTilt(root = document) {
-    if (isTouch || reducedMotion) return;
-    $$('.tilt-card', root).forEach((card) => {
-      if (card.dataset.tilt) return;
-      card.dataset.tilt = '1';
-      card.addEventListener('mousemove', (e) => {
-        const r = card.getBoundingClientRect();
-        const x = e.clientX - r.left, y = e.clientY - r.top;
-        card.style.setProperty('--mouse-x', `${x}px`);
-        card.style.setProperty('--mouse-y', `${y}px`);
-        const ry = (x / r.width - 0.5) * 12, rx = (0.5 - y / r.height) * 12;
-        card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) scale3d(1.02,1.02,1.02)`;
-      });
-      card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(900px) rotateX(0) rotateY(0) scale3d(1,1,1)'; });
-    });
-  }
-
-  /* =====================================================
-     SCROLL REVEAL & COUNTERS
-  ===================================================== */
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add('visible'); revealObserver.unobserve(entry.target); } });
-  }, { threshold: 0.12 });
-  function bindReveal() { $$('.reveal:not(.visible)').forEach((e) => revealObserver.observe(e)); }
-
-  let counterObserver;
-  function startCounters() {
-    if (counterObserver) counterObserver.disconnect();
-    const section = document.getElementById('results');
-    counterObserver = new IntersectionObserver((entries) => {
-      if (!entries[0].isIntersecting) return;
-      counterObserver.disconnect();
-      $$('.counter').forEach((c) => {
-        const target = parseFloat(c.dataset.target) || 0;
-        const decimals = parseInt(c.dataset.decimals || '0', 10);
-        if (reducedMotion) { c.textContent = target.toFixed(decimals); return; }
-        const start = performance.now();
-        (function step(now) {
-          const p = Math.min((now - start) / 1600, 1);
-          c.textContent = (target * (1 - Math.pow(1 - p, 3))).toFixed(decimals);
-          if (p < 1) requestAnimationFrame(step);
-        })(start);
-      });
-    }, { threshold: 0.3 });
-    counterObserver.observe(section);
-  }
-
-  /* =====================================================
-     WORK FILTER
-  ===================================================== */
-  function setFilter(filter) {
-    $$('.filter-btn').forEach((b) => {
-      const on = b.dataset.filter === filter;
-      b.className = 'filter-btn px-4 py-2 rounded-full text-sm transition-all ' + (on ? 'font-semibold bg-gradient-to-r from-violet-600 to-cyan-500 text-white' : 'font-medium glass-card text-slate-300 hover:text-white');
-    });
-    $$('.work-card').forEach((c) => { c.style.display = filter === 'all' || c.dataset.category === filter ? '' : 'none'; });
-  }
-  $$('.filter-btn').forEach((b) => b.addEventListener('click', () => setFilter(b.dataset.filter)));
-
-  /* =====================================================
-     MODALS & MOBILE MENU
-  ===================================================== */
-  function openModal(id) { const m = document.getElementById(id); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); document.body.style.overflow = 'hidden'; const f = m.querySelector('input:not(.hidden), select'); if (f && !isTouch) f.focus(); } }
-  function closeModal(id) { const m = document.getElementById(id); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); document.body.style.overflow = ''; } }
-  document.getElementById('project-modal').addEventListener('click', (e) => { if (e.target.id === 'project-modal') closeModal('project-modal'); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal('project-modal'); });
-
-  const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-  const mobileMenu = document.getElementById('mobile-menu');
-  function toggleMobileMenu() {
-    const open = mobileMenu.classList.toggle('hidden') === false;
-    mobileMenu.classList.toggle('flex', open);
-    mobileMenuBtn.setAttribute('aria-expanded', String(open));
-  }
-  mobileMenuBtn.addEventListener('click', toggleMobileMenu);
-  $$('.mm-link').forEach((a) => a.addEventListener('click', toggleMobileMenu));
-
-  /* =====================================================
-     FORMS — save to admin dashboard + open WhatsApp
-  ===================================================== */
-  function formData(form) { return Object.fromEntries(new FormData(form).entries()); }
-
-  function saveLead(data) {
-    // Fire-and-forget so WhatsApp can open instantly inside the click (avoids popup blockers).
-    try {
-      fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), keepalive: true }).catch(() => {});
-    } catch {}
-  }
-
-  function leadMessage(d) {
-    const lines = ['Hi Ashtavakra Media! I would like to start a project.', '', `Name: ${d.name}`, `Phone: ${d.phone}`];
-    if (d.email) lines.push(`Email: ${d.email}`);
-    if (d.business) lines.push(`Business: ${d.business}`);
-    if (d.service) lines.push(`Service: ${d.service}`);
-    if (d.budget) lines.push(`Monthly budget: ${d.budget}`);
-    if (d.message) lines.push(`Details: ${d.message}`);
-    return lines.join('\n');
-  }
-
-  function validLead(d, errEl) {
-    errEl.classList.add('hidden');
-    let msg = '';
-    if (!d.name || d.name.trim().length < 2) msg = 'Please enter your name.';
-    else if ((d.phone || '').replace(/\D/g, '').length < 10) msg = 'Please enter a valid phone / WhatsApp number.';
-    else if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) msg = 'Please enter a valid email address.';
-    if (msg) { errEl.textContent = msg; errEl.classList.remove('hidden'); return false; }
-    return true;
-  }
-
-  function submitLead(form, errEl, source, onDone) {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const d = formData(form);
-      if (!validLead(d, errEl)) return;
-      d.source = source;
-      saveLead(d);
-      const link = waLink(leadMessage(d));
-      $$('.wa-retry').forEach((a) => (a.href = link));
-      window.open(link, '_blank', 'noopener');
-      if (typeof gtag === 'function') gtag('event', 'generate_lead', { method: source, service: d.service || 'unspecified' });
-      onDone();
-    });
-  }
-
-  const mainForm = $('#main-contact-form');
-  submitLead(mainForm, $('#contact-error'), 'contact-form', () => { mainForm.classList.add('hidden'); $('#main-contact-success').classList.remove('hidden'); });
-  function resetContactForm() { mainForm.reset(); $('#main-contact-success').classList.add('hidden'); mainForm.classList.remove('hidden'); }
-
-  const quickForm = $('#quick-project-form');
-  submitLead(quickForm, $('#quick-error'), 'project-modal', () => { $('#modal-form-wrapper').classList.add('hidden'); $('#modal-form-success').classList.remove('hidden'); quickForm.reset(); });
-
-  // Feedback / rating
-  let rating = 0;
-  $$('.star-btn').forEach((s) => {
-    s.addEventListener('click', () => {
-      rating = Number(s.dataset.v);
-      $$('.star-btn').forEach((x) => { const on = Number(x.dataset.v) <= rating; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(Number(x.dataset.v) === rating)); });
-    });
-  });
-  $('#feedback-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const err = $('#feedback-error');
-    err.classList.add('hidden');
-    if (!rating) { err.textContent = 'Please choose a star rating first.'; err.classList.remove('hidden'); return; }
-    const d = formData(e.target); d.rating = rating;
-    const btn = e.target.querySelector('button[type=submit]');
-    btn.disabled = true; btn.textContent = 'Sending...';
-    let ok = false;
-    try { const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }); ok = r.ok; } catch {}
-    if (!ok) {
-      // Fallback: send via WhatsApp if the server isn't reachable.
-      window.open(waLink(`Feedback for Ashtavakra Media\nRating: ${'★'.repeat(rating)} (${rating}/5)\nName: ${d.name || '-'}\n${d.message || ''}`), '_blank', 'noopener');
-    }
-    $('#feedback-wrapper').classList.add('hidden');
-    $('#feedback-success').classList.remove('hidden');
-  });
-
-  /* =====================================================
-     INIT
-  ===================================================== */
-  renderSections();
-  setFilter('all');
-  refreshWaLinks();
-  bindReveal();
-  bindTilt();
-  bindMagnetic();
-  loadContent().then(bindReveal);
-  window.addEventListener('load', initThreeHero);
-  </script>
+  <div id="am-footer"></div>
+  <a data-wa="Hi Ashtavakra Media!" href="https://wa.me/918462942003" aria-label="Chat on WhatsApp" class="no-print fixed bottom-5 right-5 z-[90] grid h-14 w-14 place-items-center rounded-full bg-[#25d366] text-ink-950 shadow-xl transition hover:scale-110"><svg class="ic h-7 w-7"><use href="/assets/icons.svg#i-whatsapp"/></svg></a>
 </body>
 </html>

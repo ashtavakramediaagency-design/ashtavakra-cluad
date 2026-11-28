@@ -1,0 +1,9 @@
+{
+  "name": "Ashtavakra Media",
+  "short_name": "Ashtavakra",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07070b",
+  "theme_color": "#07070b",
+  "icons": [{ "src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+}
