@@ -123,7 +123,7 @@ module.exports = async (req, res) => {
   const action = String(b.action || '');
 
   if (action === 'login') {
-    if (!process.env.ADMIN_PASSWORD) return send(res, 503, { error: 'ADMIN_PASSWORD is not set in Vercel' });
+    if (!process.env.ADMIN_PASSWORD) return send(res, 503, { error: 'ADMIN_PASSWORD is not set in your hosting settings (Vercel or Cloudflare)' });
     if (dbConfigured() && (await rateLimited(req, 'admin-login', 10, 900).catch(() => false))) return send(res, 429, { error: 'Too many attempts. Wait 15 minutes.' });
     if (!checkPassword(b.password)) {
       await new Promise((r) => setTimeout(r, 800));

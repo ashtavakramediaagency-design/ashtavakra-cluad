@@ -1,27 +1,31 @@
-// Shared helpers for the Vercel serverless functions.
-// Files starting with "_" inside /api are not exposed as routes by Vercel.
+// Shared helpers for the API handlers. They run on Vercel (api/*.js) and on
+// Cloudflare Pages (functions/api/[[path]].js adapts them). Files starting with "_" are not routes.
 //
 // Storage: Upstash Redis over its REST API (free tier, no npm packages needed).
-// Vercel's Upstash integration sets KV_REST_API_URL / KV_REST_API_TOKEN (or a custom prefix).
+// Vercel's Upstash integration sets KV_REST_API_URL / KV_REST_API_TOKEN (or a custom prefix);
+// on Cloudflare add UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN as environment variables.
 
 const crypto = require('crypto');
 
+// Read env lazily: on Cloudflare the variables only exist once a request arrives.
+const env = () => (typeof process !== 'undefined' && process.env) || {};
 function findPrefixed(suffix) {
-  const key = Object.keys(process.env).find((k) => k.endsWith(suffix) && !k.includes('READ_ONLY'));
-  return key ? process.env[key] : undefined;
+  const e = env();
+  const key = Object.keys(e).find((k) => k.endsWith(suffix) && !k.includes('READ_ONLY'));
+  return key ? e[key] : undefined;
 }
-const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || findPrefixed('_REST_API_URL');
-const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || findPrefixed('_REST_API_TOKEN');
+const redisUrl = () => env().KV_REST_API_URL || env().UPSTASH_REDIS_REST_URL || findPrefixed('_REST_API_URL');
+const redisToken = () => env().KV_REST_API_TOKEN || env().UPSTASH_REDIS_REST_TOKEN || findPrefixed('_REST_API_TOKEN');
 
 function dbConfigured() {
-  return Boolean(REDIS_URL && REDIS_TOKEN);
+  return Boolean(redisUrl() && redisToken());
 }
 
 async function redis(command) {
   if (!dbConfigured()) throw new Error('Database is not configured');
-  const res = await fetch(REDIS_URL, {
+  const res = await fetch(redisUrl(), {
     method: 'POST',
-    headers: { Authorization: `Bearer ${REDIS_TOKEN}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${redisToken()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(command),
   });
   const data = await res.json();

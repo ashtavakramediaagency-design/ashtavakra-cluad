@@ -18,8 +18,24 @@ A fast static site + Vercel serverless API + free Upstash Redis database. No bui
 | Video studio | `admin/editor.*` | Browser video editor (see below) |
 | Legal | `privacy.html`, `terms.html`, `refund.html`, `404.html` | DPDP-Act-aware privacy policy, terms, refund policy |
 | API | `api/public.js`, `api/auth.js`, `api/client.js`, `api/admin.js`, `api/_lib.js` | 4 serverless functions (Vercel Hobby allows 12) |
+| Presentations | `admin/slides.*` | PowerPoint-style deck maker (see below) |
+| Cloudflare | `functions/api/[[path]].js`, `wrangler.toml`, `_headers` | Runs the same API on Cloudflare Pages |
 
-## One-time setup on Vercel
+## Hosting: Cloudflare Pages (recommended — free, commercial use allowed)
+
+The site runs on **either** Cloudflare Pages or Vercel from the same code.
+
+1. Create a free account at dash.cloudflare.com → **Workers & Pages → Create → Pages → Connect to Git** → pick `ashtavakra-cluad`, branch `main`.
+2. Build settings: Framework preset **None**, Build command **empty**, Build output directory **`/`** (the `wrangler.toml` file sets the rest, including the `nodejs_compat` flag).
+3. **Settings → Variables and Secrets** (type: Secret):
+   - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` — from console.upstash.com → your database → REST API (the same database Vercel created works).
+   - `ADMIN_PASSWORD` (12+ characters), optional `ADMIN_SECRET`.
+4. **Deploy**, then **Custom domains → Set up a custom domain** → `ashtavakramedia.agency` (and `www`). Easiest: move the domain's DNS to Cloudflare (free) when asked.
+5. Remove the domain from Vercel / GitHub Pages so only Cloudflare serves it.
+
+Local test with the Cloudflare runtime: `npx wrangler pages dev . --binding UPSTASH_REDIS_REST_URL=... --binding UPSTASH_REDIS_REST_TOKEN=... --binding ADMIN_PASSWORD=...`
+
+## Alternative: one-time setup on Vercel
 
 1. Import this repo at vercel.com/new (Framework: **Other**, no build command).
 2. **Storage → Upstash for Redis (free) → Connect** to the project (use prefix `KV`, or any — the code finds it).
@@ -58,8 +74,19 @@ npm run css
 
 Multi-track browser editor: trim/split/ripple/snap/markers, transforms, crop, filters & looks, transitions, Ken Burns motion, text presets, voice-over & screen recording, undo/redo, auto-save in the browser, MP4 (H.264) export. Files never leave your computer. Use Chrome or Edge on a laptop.
 
+## Presentations (`/admin/slides`)
+
+PowerPoint-style editor that runs in the browser and saves decks on your computer.
+
+- Templates: agency proposal, monthly ads report, Instagram carousel, client onboarding, blank.
+- Text (bold/italic/underline, colours, bullets, numbering), 18 shapes (with text inside), images (upload, paste, drag-drop, crop, filters), tables, charts (column, bar, line, pie, doughnut), icons.
+- Drag, resize, rotate with smart guides and grid snapping; align, distribute, layer order, lock; undo/redo; copy/paste; keyboard shortcuts.
+- 12 layouts, 8 themes, colour/gradient/image backgrounds, 6 slide sizes (16:9, 4:3, 1:1, 4:5, 9:16, A4).
+- Transitions, click-by-click entrance animations, speaker notes, full-screen show and a Presenter view (notes, next slide, timer).
+- Export: **PowerPoint .pptx** (editable text, shapes, tables and charts), PDF, PNG, and `.amdeck` backup / import.
+
 ## Free-tier notes
 
-- Vercel **Hobby** is free but its terms are for personal, non-commercial use; a business site should use Vercel **Pro** or move to **Cloudflare Pages** (free, commercial use allowed).
+- Cloudflare Pages free plan: unlimited bandwidth and requests for static files, 100k function requests per day, commercial use allowed. Vercel **Hobby** is for personal, non-commercial use only — use Vercel **Pro** if you stay there.
 - Upstash free tier: 256 MB, 500k commands / month — enough for a growing agency.
 - The legal pages are good-faith templates; have them reviewed by a lawyer and add your registered address.
