@@ -14,8 +14,10 @@ function findPrefixed(suffix) {
   const key = Object.keys(e).find((k) => k.endsWith(suffix) && !k.includes('READ_ONLY'));
   return key ? e[key] : undefined;
 }
-const redisUrl = () => env().KV_REST_API_URL || env().UPSTASH_REDIS_REST_URL || findPrefixed('_REST_API_URL');
-const redisToken = () => env().KV_REST_API_TOKEN || env().UPSTASH_REDIS_REST_TOKEN || findPrefixed('_REST_API_TOKEN');
+// Values pasted from dashboards often carry quotes or spaces ("https://..."); strip them.
+const unquote = (v) => (v == null ? v : String(v).trim().replace(/^["'`]+|["'`]+$/g, '').trim());
+const redisUrl = () => unquote(env().KV_REST_API_URL || env().UPSTASH_REDIS_REST_URL || findPrefixed('_REST_API_URL'));
+const redisToken = () => unquote(env().KV_REST_API_TOKEN || env().UPSTASH_REDIS_REST_TOKEN || findPrefixed('_REST_API_TOKEN'));
 
 function dbConfigured() {
   return Boolean(redisUrl() && redisToken());
