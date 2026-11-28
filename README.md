@@ -19,21 +19,22 @@ A fast static site + Vercel serverless API + free Upstash Redis database. No bui
 | Legal | `privacy.html`, `terms.html`, `refund.html`, `404.html` | DPDP-Act-aware privacy policy, terms, refund policy |
 | API | `api/public.js`, `api/auth.js`, `api/client.js`, `api/admin.js`, `api/_lib.js` | 4 serverless functions (Vercel Hobby allows 12) |
 | Presentations | `admin/slides.*` | PowerPoint-style deck maker (see below) |
-| Cloudflare | `functions/api/[[path]].js`, `wrangler.toml`, `_headers` | Runs the same API on Cloudflare Pages |
+| Cloudflare | `functions/api/[[path]].js`, `_headers` | Runs the same API on Cloudflare Pages |
 
 ## Hosting: Cloudflare Pages (recommended — free, commercial use allowed)
 
 The site runs on **either** Cloudflare Pages or Vercel from the same code.
 
 1. Create a free account at dash.cloudflare.com → **Workers & Pages → Create → Pages → Connect to Git** → pick `ashtavakra-cluad`, branch `main`.
-2. Build settings: Framework preset **None**, Build command **empty**, Build output directory **`/`** (the `wrangler.toml` file sets the rest, including the `nodejs_compat` flag).
+2. Build settings: Framework preset **None**, Build command **empty**, Build output directory **`/`**.
+   Then **Settings → Runtime → Compatibility flags**: add `nodejs_compat` (Production and Preview), compatibility date `2025-06-01` or later.
 3. **Settings → Variables and Secrets** (type: Secret):
    - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` — from console.upstash.com → your database → REST API (the same database Vercel created works).
    - `ADMIN_PASSWORD` (12+ characters), optional `ADMIN_SECRET`.
 4. **Deploy**, then **Custom domains → Set up a custom domain** → `ashtavakramedia.agency` (and `www`). Easiest: move the domain's DNS to Cloudflare (free) when asked.
 5. Remove the domain from Vercel / GitHub Pages so only Cloudflare serves it.
 
-Local test with the Cloudflare runtime: `npx wrangler pages dev . --binding UPSTASH_REDIS_REST_URL=... --binding UPSTASH_REDIS_REST_TOKEN=... --binding ADMIN_PASSWORD=...`
+Local test with the Cloudflare runtime: `npx wrangler pages dev . --compatibility-flags nodejs_compat --binding UPSTASH_REDIS_REST_URL=... --binding UPSTASH_REDIS_REST_TOKEN=... --binding ADMIN_PASSWORD=...`
 
 ## Alternative: one-time setup on Vercel
 

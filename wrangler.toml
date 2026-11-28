@@ -1,6 +1,0 @@
-# Cloudflare Pages configuration (free plan, commercial use allowed).
-# Static files are served from the repository root; /api/* runs functions/api/[[path]].js.
-name = "ashtavakra-media"
-pages_build_output_dir = "."
-compatibility_date = "2025-06-01"
-compatibility_flags = ["nodejs_compat"]

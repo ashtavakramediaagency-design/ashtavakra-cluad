@@ -1,5 +1,5 @@
 // Cloudflare Pages Functions adapter: runs the same API handlers as Vercel (api/*.js)
-// for every request to /api/*. Requires the "nodejs_compat" flag (see wrangler.toml).
+// for every request to /api/*. Requires the "nodejs_compat" compatibility flag (Cloudflare dashboard → Settings → Runtime).
 import publicHandler from '../../api/public.js';
 import authHandler from '../../api/auth.js';
 import clientHandler from '../../api/client.js';
