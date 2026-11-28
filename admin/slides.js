@@ -45,8 +45,13 @@ const WEIGHTS = [['300', 'Light'], ['400', 'Regular'], ['500', 'Medium'], ['600'
 const DASHES = [['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted'], ['dashdot', 'Dash-dot'], ['long', 'Long dash'], ['double', 'Double']];
 const PALETTE = ['#000000', '#ffffff', '#f97316', '#f5b829', '#ea580c', '#0f172a', '#1e293b', '#64748b', '#e2e8f0', '#7c3aed', '#06b6d4', '#16a34a', '#dc2626', '#2563eb', '#db2777', '#0d9488', '#fde68a', '#fef3c7', '#111827', '#9a3412'];
 const CHART_COLORS = ['#f97316', '#0ea5e9', '#22c55e', '#a855f7', '#f43f5e', '#eab308', '#14b8a6', '#64748b'];
-const TRANSITIONS = [['none', 'None'], ['fade', 'Fade'], ['slide', 'Slide'], ['push', 'Push up'], ['zoom', 'Zoom'], ['flip', 'Flip'], ['reveal', 'Reveal']];
-const ANIMS = [['none', 'None'], ['fade', 'Fade in'], ['up', 'Fly in from bottom'], ['left', 'Fly in from left'], ['right', 'Fly in from right'], ['zoom', 'Zoom in'], ['pop', 'Pop'], ['wipe', 'Wipe'], ['spin', 'Spin in']];
+const TRANSITIONS = [['none', 'None'], ['morph', 'Morph (smooth move between slides)'], ['fade', 'Fade'], ['slide', 'Slide'], ['push', 'Push up'], ['wipe', 'Wipe'], ['zoom', 'Zoom'], ['flip', 'Flip'], ['reveal', 'Reveal'], ['curtain', 'Curtain'], ['origami', 'Origami fold'], ['cube', 'Cube'], ['blur', 'Blur']];
+const ANIMS = [['none', 'None'],
+  ['fade', 'Entrance · Fade in'], ['up', 'Entrance · Fly in from bottom'], ['left', 'Entrance · Fly in from left'], ['right', 'Entrance · Fly in from right'], ['zoom', 'Entrance · Zoom in'], ['pop', 'Entrance · Pop'], ['wipe', 'Entrance · Wipe'], ['spin', 'Entrance · Spin in'], ['drop', 'Entrance · Drop & bounce'], ['blur', 'Entrance · Blur in'], ['typing', 'Entrance · Typewriter'],
+  ['e-pulse', 'Emphasis · Pulse'], ['e-shake', 'Emphasis · Shake'], ['e-grow', 'Emphasis · Grow'], ['e-spin', 'Emphasis · Spin'], ['e-flash', 'Emphasis · Flash'], ['e-glow', 'Emphasis · Glow'],
+  ['x-fade', 'Exit · Fade out'], ['x-down', 'Exit · Fly out down'], ['x-left', 'Exit · Fly out left'], ['x-zoom', 'Exit · Zoom out'],
+  ['p-right', 'Motion path · Right'], ['p-left', 'Motion path · Left'], ['p-up', 'Motion path · Up'], ['p-down', 'Motion path · Down'], ['p-arc', 'Motion path · Arc'], ['p-loop', 'Motion path · Loop'], ['p-zigzag', 'Motion path · Zig-zag']];
+const isEntrance = (t) => t && t !== 'none' && !/^(e|x|p)-/.test(t);
 const SHAPES = [['rect', 'fa-square'], ['round', 'fa-square-full'], ['ellipse', 'fa-circle'], ['triangle', 'fa-play fa-rotate-270'], ['rtriangle', 'fa-caret-down fa-rotate-45'], ['diamond', 'fa-diamond'], ['pentagon', 'fa-shield'], ['hexagon', 'fa-cube'], ['star', 'fa-star'], ['arrow', 'fa-arrow-right'], ['larrow', 'fa-arrow-left'], ['chevron', 'fa-chevron-right'], ['line', 'fa-minus'], ['arrowline', 'fa-arrow-right-long'], ['plus', 'fa-plus'], ['callout', 'fa-comment'], ['parallelogram', 'fa-square fa-flip-horizontal'], ['heart', 'fa-heart']];
 const ICONS = ['fa-solid fa-star', 'fa-solid fa-check', 'fa-solid fa-xmark', 'fa-solid fa-arrow-right', 'fa-solid fa-arrow-trend-up', 'fa-solid fa-chart-line', 'fa-solid fa-chart-pie', 'fa-solid fa-bullseye', 'fa-solid fa-rocket', 'fa-solid fa-lightbulb', 'fa-solid fa-users', 'fa-solid fa-user', 'fa-solid fa-phone', 'fa-solid fa-envelope', 'fa-solid fa-location-dot', 'fa-solid fa-globe', 'fa-solid fa-cart-shopping', 'fa-solid fa-indian-rupee-sign', 'fa-solid fa-sack-dollar', 'fa-solid fa-gem', 'fa-solid fa-heart', 'fa-solid fa-bolt', 'fa-solid fa-gear', 'fa-solid fa-shield-halved', 'fa-solid fa-clock', 'fa-solid fa-calendar', 'fa-solid fa-camera', 'fa-solid fa-video', 'fa-solid fa-palette', 'fa-solid fa-pen-nib', 'fa-solid fa-code', 'fa-solid fa-mobile-screen', 'fa-solid fa-magnifying-glass', 'fa-solid fa-trophy', 'fa-solid fa-thumbs-up', 'fa-solid fa-handshake', 'fa-brands fa-whatsapp', 'fa-brands fa-instagram', 'fa-brands fa-facebook', 'fa-brands fa-google', 'fa-brands fa-youtube', 'fa-brands fa-linkedin'];
 
@@ -153,6 +158,12 @@ const LAYOUTS = {
   agenda: { name: 'Agenda', make: (t = {}) => { const w = W(), h = H(); const items = t.items || ['Where you are today', 'What we recommend', 'Timeline & budget', 'Next steps']; const out = [textEl(w * 0.07, h * 0.08, w * 0.5, h * 0.16, t.title || 'Agenda', { size: Math.round(w / 28) }, 'title')]; items.forEach((it, i) => { const y = h * 0.3 + i * h * 0.15; out.push(textEl(w * 0.07, y, w * 0.1, h * 0.12, String(i + 1).padStart(2, '0'), { size: Math.round(w / 32), color: theme().accent, font: theme().title.font, valign: 'middle' }, 'accent')); out.push(textEl(w * 0.18, y, w * 0.7, h * 0.12, it, { size: Math.round(w / 40), valign: 'middle' }, 'body')); }); return out; } },
   chart: { name: 'Chart', make: (t = {}) => { const w = W(), h = H(); return [textEl(w * 0.07, h * 0.07, w * 0.86, h * 0.14, t.title || 'Growth over time', { size: Math.round(w / 30) }, 'title'), chartEl(t.kind || 'bar', w * 0.07, h * 0.24, w * 0.86, h * 0.68)]; } },
   thanks: { name: 'Thank you', make: (t = {}) => { const w = W(), h = H(); return [textEl(w * 0.08, h * 0.24, w * 0.84, h * 0.28, t.title || 'Thank you', { size: Math.round(w / 12), align: 'center', valign: 'middle' }, 'title'), textEl(w * 0.15, h * 0.56, w * 0.7, h * 0.18, t.sub || 'ashtavakramedia.agency<br>+91 84629 42003', { size: Math.round(w / 50), align: 'center' }, 'body')]; } },
+  process: { name: 'Process steps', smart: true, make: (t = {}) => { const w = W(), h = H(); const steps = t.steps || ['Research', 'Plan', 'Create', 'Launch']; const n = steps.length, gap = w * 0.012, cw = (w * 0.86 - gap * (n - 1)) / n; const out = [textEl(w * 0.07, h * 0.08, w * 0.86, h * 0.16, t.title || 'How we work', { size: Math.round(w / 28) }, 'title')]; steps.forEach((st, i) => { out.push(shapeEl('chevron', w * 0.07 + i * (cw + gap), h * 0.4, cw, h * 0.22, { fill: i % 2 ? theme().accent2 : theme().accent, html: `<b>${esc(st)}</b>`, size: Math.round(w / 60), color: '#ffffff' })); out.push(textEl(w * 0.07 + i * (cw + gap), h * 0.66, cw, h * 0.2, 'Short description of this step.', { size: Math.round(w / 80), align: 'center' }, 'body')); }); return out; } },
+  timeline: { name: 'Timeline', smart: true, make: (t = {}) => { const w = W(), h = H(); const items = t.items || [['2022', 'Founded'], ['2023', 'First 50 clients'], ['2024', 'WhatsApp API launch'], ['2025', 'Pan-India team'], ['2026', 'Global clients']]; const out = [textEl(w * 0.07, h * 0.08, w * 0.86, h * 0.16, t.title || 'Our journey', { size: Math.round(w / 28) }, 'title'), shapeEl('line', w * 0.07, h * 0.52, w * 0.86, 20, { stroke: theme().accent, strokeW: 6 })]; const step = (w * 0.86) / (items.length - 1 || 1); items.forEach(([y, l], i) => { const cx = w * 0.07 + i * step, d = Math.round(w / 48); out.push(shapeEl('ellipse', cx - d / 2, h * 0.52 + 10 - d / 2, d, d, { fill: theme().accent2 })); const up = i % 2 === 0; out.push(textEl(cx - w * 0.08, up ? h * 0.3 : h * 0.6, w * 0.16, h * 0.18, `<b>${esc(y)}</b><br>${esc(l)}`, { size: Math.round(w / 70), align: 'center', valign: up ? 'bottom' : 'top' }, 'body')); }); return out; } },
+  team: { name: 'Meet the team', smart: true, make: (t = {}) => { const w = W(), h = H(); const ppl = t.people || [['Name Surname', 'Founder'], ['Name Surname', 'Ads lead'], ['Name Surname', 'Designer'], ['Name Surname', 'Developer']]; const n = ppl.length, cw = (w * 0.86) / n, d = Math.min(cw * 0.7, h * 0.32); const out = [textEl(w * 0.07, h * 0.08, w * 0.86, h * 0.16, t.title || 'Meet the team', { size: Math.round(w / 28) }, 'title')]; ppl.forEach(([nm, rl], i) => { const cx = w * 0.07 + cw * i + cw / 2; out.push(shapeEl('ellipse', cx - d / 2, h * 0.3, d, d, { fill: theme().card, html: '<span style="color:#888888">Drop an image</span>', size: Math.round(w / 90), radius: 9999, stroke: theme().accent, strokeW: 6 })); out.push(textEl(cx - cw / 2, h * 0.3 + d + h * 0.03, cw, h * 0.08, `<b>${esc(nm)}</b>`, { size: Math.round(w / 64), align: 'center' }, 'body')); out.push(textEl(cx - cw / 2, h * 0.3 + d + h * 0.1, cw, h * 0.07, esc(rl), { size: Math.round(w / 80), align: 'center', color: theme().accent }, 'accent')); }); return out; } },
+  pyramid: { name: 'Pyramid', smart: true, make: (t = {}) => { const w = W(), h = H(); const lv = t.levels || ['Loyal customers', 'Leads', 'Website visitors', 'Ad reach']; const out = [textEl(w * 0.07, h * 0.08, w * 0.86, h * 0.16, t.title || 'Marketing funnel', { size: Math.round(w / 28) }, 'title')]; const lh = (h * 0.64) / lv.length; lv.forEach((l, i) => { const ww = w * (0.24 + (0.56 * (i + 1)) / lv.length); out.push(shapeEl('round', (w - ww) / 2, h * 0.28 + i * lh, ww, lh * 0.88, { fill: i % 2 ? theme().accent2 : theme().accent, radius: 14, html: `<b>${esc(l)}</b>`, size: Math.round(w / 64), color: '#ffffff' })); }); return out; } },
+  cycle: { name: 'Cycle', smart: true, make: (t = {}) => { const w = W(), h = H(); const it = t.items || ['Plan', 'Create', 'Publish', 'Measure']; const out = [textEl(w * 0.07, h * 0.06, w * 0.86, h * 0.14, t.title || 'Our growth loop', { size: Math.round(w / 28) }, 'title')]; const cx = w / 2, cy = h * 0.58, R = Math.min(w, h) * 0.26, d = Math.min(w, h) * 0.2; out.push(shapeEl('ellipse', cx - R, cy - R, R * 2, R * 2, { fill: '', stroke: theme().accent, strokeW: 4, dash: 'dash' })); it.forEach((l, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / it.length; out.push(shapeEl('ellipse', cx + R * Math.cos(a) - d / 2, cy + R * Math.sin(a) - d / 2, d, d, { fill: i % 2 ? theme().accent2 : theme().accent, html: `<b>${esc(l)}</b>`, size: Math.round(w / 70), color: '#ffffff' })); }); return out; } },
+  compare: { name: 'Compare (pros / cons)', smart: true, make: (t = {}) => { const w = W(), h = H(); return [textEl(w * 0.07, h * 0.08, w * 0.86, h * 0.16, t.title || 'Before vs after', { size: Math.round(w / 28) }, 'title'), shapeEl('round', w * 0.07, h * 0.3, w * 0.41, h * 0.12, { fill: '#dc2626', radius: 18, html: '<b>Before</b>', size: Math.round(w / 50), color: '#ffffff' }), textEl(w * 0.07, h * 0.45, w * 0.41, h * 0.45, '<ul><li>No tracking</li><li>Expensive leads</li><li>Slow website</li></ul>', { size: Math.round(w / 56) }, 'body'), shapeEl('round', w * 0.52, h * 0.3, w * 0.41, h * 0.12, { fill: '#16a34a', radius: 18, html: '<b>After</b>', size: Math.round(w / 50), color: '#ffffff' }), textEl(w * 0.52, h * 0.45, w * 0.41, h * 0.45, '<ul><li>Every rupee tracked</li><li>40% cheaper leads</li><li>1-second website</li></ul>', { size: Math.round(w / 56) }, 'body')]; } },
   blank: { name: 'Blank', make: () => [] },
 };
 
@@ -323,6 +334,23 @@ function elNode(e) {
   } else if (e.type === 'table') {
     const rows = e.rows.map((r, ri) => `<tr>${r.map((c, ci) => { const head = e.header && ri === 0; const bg = head ? e.headBg : e.stripe && ri % 2 === 0 ? e.stripe : e.bodyBg; return `<td data-r="${ri}" data-c="${ci}" style="padding:${e.pad}px;border:${e.borderW ?? 1}px ${e.borderS === 'dash' ? 'dashed' : e.borderS === 'dot' ? 'dotted' : 'solid'} ${e.borderC};background:${bg || 'transparent'};color:${head ? e.headColor : e.color};font-weight:${head ? 700 : 400};text-align:${e.align}">${c}</td>`; }).join('')}</tr>`).join('');
     d.innerHTML = `<table style="font-family:'${e.font}',sans-serif;font-size:${e.size}px;border-radius:${e.radius || 0}px;overflow:hidden">${rows}</table>`;
+  } else if (e.type === 'camera') {
+    d.style.borderRadius = e.shape === 'circle' ? '50%' : e.shape === 'round' ? '24px' : '0'; d.style.overflow = 'hidden'; d.style.background = '#111';
+    if (e.border && e.borderW) d.style.border = borderCss(e.border, e.borderW, e.borderS);
+    d.innerHTML = `<div class="cam-ph"><i class="fa-solid fa-video"></i><span>Live camera<br><small>shows in the slide show</small></span></div>`;
+    if (camStream) { const v = document.createElement('video'); v.autoplay = true; v.muted = true; v.playsInline = true; v.srcObject = camStream; v.className = 'cam-v'; if (e.mirror !== false) v.style.transform = 'scaleX(-1)'; d.appendChild(v); }
+  } else if (e.type === 'media') {
+    const src = deck.assets[e.asset] || '';
+    d.style.borderRadius = (e.radius || 0) + 'px'; d.style.overflow = 'hidden';
+    if (e.border && e.borderW) d.style.border = borderCss(e.border, e.borderW, e.borderS);
+    const frag = e.tStart || e.tEnd ? `#t=${e.tStart || 0}${e.tEnd ? ',' + e.tEnd : ''}` : '';
+    d.innerHTML = e.kind === 'audio' ? `<div class="aud-ph"><i class="fa-solid fa-volume-high"></i><span>${esc(e.name || 'Audio')}</span></div><audio preload="metadata" src="${src}${frag}"></audio>` : `<video preload="metadata" muted playsinline src="${src}${frag}" style="width:100%;height:100%;object-fit:${e.fit || 'cover'}"></video>`;
+  } else if (e.type === 'zoom') {
+    const target = deck.slides.find((x) => x.id === e.target);
+    d.style.borderRadius = (e.radius ?? 16) + 'px'; d.style.overflow = 'hidden'; d.style.cursor = 'pointer';
+    d.style.border = borderCss(e.border || theme().accent, e.borderW ?? 4, 'solid') || 'none';
+    if (target && !renderSlide.depth) { const r = mk('div', 'slide-root'); r.style.boxShadow = 'none'; renderSlide.depth = 1; try { renderSlide(target, r, e.w / W()); } finally { renderSlide.depth = 0; } d.appendChild(r); }
+    else d.innerHTML = `<div class="cam-ph"><i class="fa-solid fa-magnifying-glass-plus"></i><span>${target ? 'Slide zoom' : 'Slide deleted'}</span></div>`;
   } else if (e.type === 'chart') {
     if (e.bg) d.style.background = hexA(e.bg, e.bgA ?? 1);
     d.style.borderRadius = (e.radius || 0) + 'px';
@@ -343,7 +371,24 @@ function renderSlide(s, root, scale = 1) {
   root.style.background = bgCss(s.bg);
   root.textContent = '';
   s.els.forEach((e) => root.appendChild(elNode(e)));
+  masterNodes(s).forEach((n) => root.appendChild(n));
   return root;
+}
+let camStream = null;
+function masterNodes(s) {
+  const m = deck.master; if (!m || s.noMaster) return [];
+  const out = [], pad = Math.round(W() * 0.03), col = m.color || hexA(theme().body.color, 0.75), font = m.font || theme().body.font, fs = Math.round(W() / 90);
+  if (m.logo && deck.assets[m.logo]) {
+    const img = mk('img', 'master'); img.alt = ''; img.src = deck.assets[m.logo]; const hgt = m.size || 90;
+    img.style.cssText = `position:absolute;height:${hgt}px;width:auto;${m.pos && m.pos[0] === 'b' ? 'bottom' : 'top'}:${pad}px;${m.pos && m.pos[1] === 'l' ? 'left' : 'right'}:${pad}px;opacity:${m.logoA ?? 1}`;
+    out.push(img);
+  }
+  const idx = deck.slides.indexOf(s);
+  const txt = (html, css) => { const t = mk('div', 'master', html); t.style.cssText = `position:absolute;bottom:${pad * 0.7}px;font:600 ${fs}px '${font}',sans-serif;color:${col};${css}`; return t; };
+  if (m.footer) out.push(txt(esc(m.footer), 'left:0;right:0;text-align:center'));
+  if (m.numbers && idx >= 0 && !(idx === 0 && m.skipFirst)) out.push(txt(String(idx + 1), m.pos === 'br' ? `left:${pad}px` : `right:${pad}px`));
+  if (m.bar) { const b = mk('div', 'master'); b.style.cssText = `position:absolute;left:0;right:0;bottom:0;height:${Math.max(6, Math.round(H() / 120))}px;background:linear-gradient(90deg,${theme().accent},${theme().accent2})`; out.push(b); }
+  return out;
 }
 
 /* ============================ editor state ============================ */
@@ -544,6 +589,30 @@ function addEls(list) { if (!list.length) return; commit(() => { list.forEach((e
 function centered(w, h) { return [Math.round((W() - w) / 2), Math.round((H() - h) / 2)]; }
 function addText() { const w = W() * 0.5, h = H() * 0.14; const [x, y] = centered(w, h); const e = textEl(x, y, w, h, 'Your text here', { size: Math.round(W() / 36) }, 'body'); addEls([e]); startEdit(getEl(e.id)); }
 function addShape(kind) { const s = Math.round(Math.min(W(), H()) * 0.28); const line = kind === 'line' || kind === 'arrowline'; const w = line ? s * 1.6 : ['arrow', 'larrow', 'chevron', 'parallelogram'].includes(kind) ? s * 1.4 : s; const h = line ? 30 : s; const [x, y] = centered(w, h); addEls([shapeEl(kind, x, y, w, h)]); }
+function addCamera() { const s = Math.round(Math.min(W(), H()) * 0.3); addEls([baseEl('camera', W() - s - W() * 0.04, H() - s - H() * 0.06, s, s, { shape: 'circle', border: theme().accent, borderW: 6, borderS: 'solid', mirror: true })]); toast('Cameo added — your webcam appears here during the slide show'); }
+async function addMediaFile(file) {
+  if (!file) return; const kind = file.type.startsWith('audio') ? 'audio' : file.type.startsWith('video') ? 'video' : null;
+  if (!kind) return toast('Choose a video or audio file');
+  if (file.size > 40 * 1024 * 1024) return toast('Please use a file under 40 MB (compress it first)');
+  toast('Adding ' + kind + '…');
+  const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+  const id = 'a' + uid(); deck.assets[id] = data;
+  const w = kind === 'audio' ? W() * 0.22 : W() * 0.5, h = kind === 'audio' ? H() * 0.1 : (W() * 0.5 * 9) / 16; const [x, y] = centered(w, h);
+  addEls([baseEl('media', x, y, w, h, { kind, asset: id, name: file.name.slice(0, 60), autoplay: true, loop: kind === 'audio', muted: false, controls: kind === 'video', fit: 'cover', radius: 0 })]);
+}
+function addSmartArt(k) { const els = LAYOUTS[k].make(); const out = els.slice(1); addEls(out); }
+function addSummaryZoom() {
+  const others = deck.slides.filter((x, i) => i !== cur && !x.hidden).slice(0, 12); if (!others.length) return toast('Add more slides first');
+  const n = others.length, cols = n <= 3 ? n : n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = Math.ceil(n / cols);
+  const gw = W() * 0.86, gh = H() * 0.66, gap = W() * 0.02; const cw = Math.min((gw - gap * (cols - 1)) / cols, ((gh - gap * (rows - 1)) / rows) * (W() / H())), ch = (cw * H()) / W();
+  const ox = (W() - (cols * cw + (cols - 1) * gap)) / 2, oy = H() * 0.26;
+  commit(() => {
+    const els = [textEl(W() * 0.07, H() * 0.06, W() * 0.86, H() * 0.14, 'Summary — click a topic', { size: Math.round(W() / 30) }, 'title')];
+    others.forEach((o, i) => els.push(baseEl('zoom', ox + (i % cols) * (cw + gap), oy + Math.floor(i / cols) * (ch + gap), cw, ch, { target: o.id, radius: 16, border: theme().accent, borderW: 4 })));
+    deck.slides.splice(cur + 1, 0, newSlide(els)); cur++; sel.clear();
+  });
+  toast('Summary zoom added — click a thumbnail during the show to jump there, it returns here afterwards');
+}
 function addTable() { const w = W() * 0.7, h = H() * 0.42; const [x, y] = centered(w, h); addEls([tableEl(x, y, w, h)]); }
 function addChart(kind) { const w = W() * 0.7, h = H() * 0.6; const [x, y] = centered(w, h); addEls([chartEl(kind, x, y, w, h)]); }
 function addIcon(icon) { const s = Math.round(Math.min(W(), H()) * 0.16); const [x, y] = centered(s, s); addEls([iconEl(icon, x, y, s)]); }
@@ -574,6 +643,20 @@ async function addImages(files, at) {
     if (ph) { Object.assign(els[0], { x: ph.x, y: ph.y, w: ph.w, h: ph.h, radius: ph.radius || 0 }); commit(() => { const i = slide().els.indexOf(ph); slide().els.splice(i, 1, els[0]); sel = new Set([els[0].id]); }); return; }
   }
   addEls(els);
+}
+async function removeBg(e, tol = 40) {
+  const src = deck.assets[e.asset]; if (!src) return;
+  const img = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = src; });
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, Wd = c.width, Hd = c.height;
+  const at = (x, y) => (y * Wd + x) * 4; const cs = [at(0, 0), at(Wd - 1, 0), at(0, Hd - 1), at(Wd - 1, Hd - 1)];
+  const bg = [0, 1, 2].map((k) => cs.reduce((a, i) => a + d[i + k], 0) / 4);
+  // flood fill from the edges so only the outer background is removed
+  const seen = new Uint8Array(Wd * Hd), stack = [];
+  for (let x = 0; x < Wd; x++) stack.push(x, (Hd - 1) * Wd + x); for (let y = 0; y < Hd; y++) stack.push(y * Wd, y * Wd + Wd - 1);
+  while (stack.length) { const p = stack.pop(); if (seen[p]) continue; seen[p] = 1; const i = p * 4; const dist = Math.hypot(d[i] - bg[0], d[i + 1] - bg[1], d[i + 2] - bg[2]); if (dist > tol) continue; d[i + 3] = dist > tol * 0.6 ? Math.round(255 * ((dist - tol * 0.6) / (tol * 0.4))) : 0; const x = p % Wd; if (x > 0) stack.push(p - 1); if (x < Wd - 1) stack.push(p + 1); if (p >= Wd) stack.push(p - Wd); if (p < Wd * (Hd - 1)) stack.push(p + Wd); }
+  g.putImageData(im, 0, 0); const id = 'a' + uid(); deck.assets[id] = c.toDataURL('image/png');
+  commit(() => { e.asset = id; }); toast('Background removed — works best on plain white or single-colour backgrounds');
 }
 function replaceImage(e) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = async () => { if (!inp.files[0]) return; try { const a = await fileToAsset(inp.files[0]); commit(() => { e.asset = a.id; }); } catch { toast('Could not read that image'); } }; inp.click(); }
 
@@ -637,19 +720,19 @@ function bindSlideList() {
   Object.entries(LAYOUTS).forEach(([k, l]) => { const b = mk('button', '', `<div class="lt">${layoutPreview(k)}</div>${l.name}`); b.onclick = () => { closeDD(); addSlide(k); }; lay.appendChild(b); });
 }
 function layoutPreview(k) {
-  const bars = { title: [[8, 40, 70, 14], [8, 62, 50, 6]], content: [[8, 10, 60, 10], [8, 32, 80, 6], [8, 44, 70, 6], [8, 56, 75, 6]], two: [[8, 10, 60, 10], [8, 34, 40, 40], [52, 34, 40, 40]], imagetext: [[6, 12, 40, 76], [52, 20, 40, 10], [52, 40, 40, 30]], section: [[8, 22, 20, 18], [8, 50, 60, 12]], quote: [[15, 35, 70, 22], [35, 70, 30, 6]], number: [[25, 18, 50, 36], [25, 62, 50, 8]], stats: [[8, 10, 50, 10], [8, 36, 26, 44], [37, 36, 26, 44], [66, 36, 26, 44]], agenda: [[8, 10, 30, 10], [8, 32, 70, 7], [8, 46, 70, 7], [8, 60, 70, 7]], chart: [[8, 8, 50, 9], [8, 26, 84, 64]], thanks: [[20, 32, 60, 18], [30, 60, 40, 7]], blank: [] }[k] || [];
+  const bars = { title: [[8, 40, 70, 14], [8, 62, 50, 6]], content: [[8, 10, 60, 10], [8, 32, 80, 6], [8, 44, 70, 6], [8, 56, 75, 6]], two: [[8, 10, 60, 10], [8, 34, 40, 40], [52, 34, 40, 40]], imagetext: [[6, 12, 40, 76], [52, 20, 40, 10], [52, 40, 40, 30]], section: [[8, 22, 20, 18], [8, 50, 60, 12]], quote: [[15, 35, 70, 22], [35, 70, 30, 6]], number: [[25, 18, 50, 36], [25, 62, 50, 8]], stats: [[8, 10, 50, 10], [8, 36, 26, 44], [37, 36, 26, 44], [66, 36, 26, 44]], agenda: [[8, 10, 30, 10], [8, 32, 70, 7], [8, 46, 70, 7], [8, 60, 70, 7]], chart: [[8, 8, 50, 9], [8, 26, 84, 64]], thanks: [[20, 32, 60, 18], [30, 60, 40, 7]], process: [[8, 10, 50, 10], [6, 40, 20, 20], [28, 40, 20, 20], [50, 40, 20, 20], [72, 40, 20, 20]], timeline: [[8, 10, 40, 10], [6, 52, 88, 3], [10, 34, 12, 10], [44, 34, 12, 10], [78, 34, 12, 10]], team: [[8, 10, 40, 10], [10, 34, 16, 30], [32, 34, 16, 30], [54, 34, 16, 30], [76, 34, 16, 30]], pyramid: [[40, 26, 20, 14], [30, 44, 40, 14], [18, 62, 64, 14]], cycle: [[42, 18, 16, 20], [64, 46, 16, 20], [42, 72, 16, 20], [20, 46, 16, 20]], compare: [[8, 10, 50, 10], [8, 32, 40, 10], [52, 32, 40, 10], [8, 46, 40, 40], [52, 46, 40, 40]], blank: [] }[k] || [];
   return bars.map(([x, y, w, h]) => `<i style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></i>`).join('');
 }
 function slideMenu(x, y) {
   closeDD();
   const m = mk('div', 'dd-menu'); m.id = 'ctx'; m.style.left = x + 'px'; m.style.top = y + 'px';
   const s = slide();
-  [['fa-plus', 'New slide below', () => addSlide('content')], ['fa-clone', 'Duplicate slide', dupSlide], [s.hidden ? 'fa-eye' : 'fa-eye-slash', s.hidden ? 'Show slide' : 'Hide slide in show', () => commit(() => (s.hidden = !s.hidden))], ['fa-arrow-up', 'Move up', () => moveSlide(-1)], ['fa-arrow-down', 'Move down', () => moveSlide(1)], ['fa-trash', 'Delete slide', delSlide]]
+  [['fa-plus', 'New slide below', () => addSlide('content')], ['fa-clone', 'Duplicate slide', () => dupSlide()], ['fa-wand-magic-sparkles', 'Duplicate for Morph', () => dupSlide(true)], [s.hidden ? 'fa-eye' : 'fa-eye-slash', s.hidden ? 'Show slide' : 'Hide slide in show', () => commit(() => (s.hidden = !s.hidden))], ['fa-arrow-up', 'Move up', () => moveSlide(-1)], ['fa-arrow-down', 'Move down', () => moveSlide(1)], ['fa-trash', 'Delete slide', delSlide]]
     .forEach(([ic, l, fn]) => { const b = mk('button', '', `<i class="fa-solid ${ic}"></i> ${l}`); b.onclick = () => { m.remove(); fn(); }; m.appendChild(b); });
   document.body.appendChild(m);
   setTimeout(() => addEventListener('pointerdown', function h(e) { if (!m.contains(e.target)) { m.remove(); removeEventListener('pointerdown', h); } }), 0);
 }
-function dupSlide() { commit(() => { const c = clone(slide()); c.id = uid(); c.els.forEach((e) => (e.id = uid())); deck.slides.splice(cur + 1, 0, c); cur++; sel.clear(); }); }
+function dupSlide(forMorph) { commit(() => { const c = clone(slide()); c.id = uid(); c.els.forEach((e) => { e.mid = e.mid || e.id; e.id = uid(); }); if (forMorph) c.transition = 'morph'; deck.slides.splice(cur + 1, 0, c); cur++; sel.clear(); }); if (forMorph) toast('Now move, resize or recolour things on this copy — the show animates between the two slides'); }
 function delSlide() { if (deck.slides.length === 1) return toast('A presentation needs at least one slide'); commit(() => { deck.slides.splice(cur, 1); cur = Math.min(cur, deck.slides.length - 1); sel.clear(); }); }
 function moveSlide(d) { const to = cur + d; if (to < 0 || to >= deck.slides.length) return; commit(() => { const [s] = deck.slides.splice(cur, 1); deck.slides.splice(to, 0, s); cur = to; }); }
 
@@ -776,7 +859,7 @@ function textEffectsPanel(box, e) {
 }
 function iCheck(label, get, set) { const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!get(); c.onchange = () => { beginI(); set(c.checked); live(); endI(); }; const l = mk('label', 'check'); l.append(c, document.createTextNode(' ' + label)); return l; }
 function section(box, title, open = true) { const d = mk('details'); d.open = open; d.append(mk('summary', '', esc(title))); box.append(d); return d; }
-let iTab = 'design', styleClip = null;
+let iTab = 'design', styleClip = null, animClip = null;
 const STYLE_KEYS = ['font', 'size', 'color', 'bold', 'weight', 'italic', 'underline', 'align', 'valign', 'lh', 'ls', 'upper', 'pad', 'bg', 'bgA', 'radius', 'border', 'borderW', 'borderS', 'fill', 'fill2', 'fillType', 'fillAng', 'fillA', 'stroke', 'strokeW', 'dash', 'shadow', 'sh', 'glow', 'opacity', 'blend', 'tStroke', 'tStrokeW', 'tShadow', 'grad', 'iStroke', 'iStrokeW', 'f'];
 function copyStyle(e) { styleClip = { type: e.type, s: clone(Object.fromEntries(STYLE_KEYS.filter((k) => e[k] !== undefined).map((k) => [k, e[k]]))) }; toast('Style copied — select other objects and click “Paste style”'); }
 function pasteStyle(els) { if (!styleClip) return toast('Copy a style first'); commit(() => els.forEach((x) => Object.entries(clone(styleClip.s)).forEach(([k, v]) => { if (k === 'f' && x.type !== 'image') return; if (['fill', 'fill2', 'fillType', 'stroke', 'strokeW', 'dash'].includes(k) && x.type !== 'shape') return; x[k] = v; }))); }
@@ -785,7 +868,7 @@ function renderInspector() {
   const els = selected();
   if (!els.length) return slidePanel(box);
   const e = els[0];
-  const head = mk('div', 'i-head'); head.append(mk('span', 'chip', els.length > 1 ? `${els.length} objects` : e.type), mk('h3', '', els.length > 1 ? 'Multiple selection' : { text: 'Text box', shape: 'Shape', image: 'Image', table: 'Table', chart: 'Chart', icon: 'Icon' }[e.type]));
+  const head = mk('div', 'i-head'); head.append(mk('span', 'chip', els.length > 1 ? `${els.length} objects` : e.type), mk('h3', '', els.length > 1 ? 'Multiple selection' : { text: 'Text box', shape: 'Shape', image: 'Image', table: 'Table', chart: 'Chart', icon: 'Icon', camera: 'Cameo', media: e.kind === 'audio' ? 'Audio' : 'Video', zoom: 'Slide zoom' }[e.type]));
   box.append(head);
   const acts = mk('div', 'i-actions');
   [['fa-clone', 'Duplicate', dupSel], ['fa-paintbrush', 'Copy style', () => copyStyle(e)], ['fa-fill-drip', 'Paste style', () => pasteStyle(els)], ['fa-trash', 'Delete', delSel], [e.locked ? 'fa-lock-open' : 'fa-lock', e.locked ? 'Unlock' : 'Lock', () => commit(() => els.forEach((x) => (x.locked = !e.locked)))]]
@@ -813,6 +896,10 @@ function renderInspector() {
     s.append(iRange('Duration', () => e.anim.dur, (v) => els.forEach((x) => (x.anim.dur = v)), 0.2, 3, 0.1, 's'));
     s.append(iRange('Delay', () => e.anim.delay, (v) => els.forEach((x) => (x.anim.delay = v)), 0, 5, 0.1, 's'));
     const b = mk('button', 'btn block', '<i class="fa-solid fa-play"></i> Preview'); b.onclick = () => previewAnim(els); s.append(b);
+    const ap = mk('div', 'chips'); ap.style.marginTop = '8px';
+    const cpy = mk('button', '', '<i class="fa-solid fa-paintbrush"></i> Copy animation'); cpy.onclick = () => { animClip = clone(e.anim); toast('Animation copied — select other objects and paste'); };
+    const pst = mk('button', '', '<i class="fa-solid fa-fill-drip"></i> Paste animation'); pst.onclick = () => { if (!animClip) return toast('Copy an animation first'); commit(() => els.forEach((x, i) => (x.anim = { ...clone(animClip), order: slide().els.filter((y) => y.anim && y.anim.type !== 'none').length + i }))); };
+    ap.append(cpy, pst); s.append(ap);
     const ord = section(box, 'Animation order on this slide'); const list = slide().els.filter((x) => x.anim && x.anim.type !== 'none').sort((a2, b2) => (a2.anim.order || 0) - (b2.anim.order || 0));
     ord.append(mk('p', 'muted small', list.length ? 'Objects appear in this order during the show.' : 'No animations on this slide yet.'));
     list.forEach((x, i) => {
@@ -866,6 +953,8 @@ function renderInspector() {
     const f = section(box, 'Adjust', false);
     f.append(iRange('Brightness', () => e.f.brightness, (v) => (e.f.brightness = v), 0, 200, 1, '%')); f.append(iRange('Contrast', () => e.f.contrast, (v) => (e.f.contrast = v), 0, 200, 1, '%'));
     f.append(iRange('Saturation', () => e.f.saturate, (v) => (e.f.saturate = v), 0, 300, 1, '%')); f.append(iRange('Grayscale', () => e.f.grayscale, (v) => (e.f.grayscale = v), 0, 100, 1, '%')); f.append(iRange('Blur', () => e.f.blur, (v) => (e.f.blur = v), 0, 30, 0.5, 'px'));
+    const al = document.createElement('input'); al.className = 'inp'; al.value = e.alt || ''; al.placeholder = 'Describe the image (for accessibility)'; al.onchange = () => commit(() => (e.alt = al.value.slice(0, 200)), { thumbs: false }); s.append(row('Alt text', al));
+    const rb2 = mk('button', 'btn block', '<i class="fa-solid fa-wand-magic-sparkles"></i> Remove plain background'); rb2.title = 'Makes a white or single-colour background transparent'; rb2.onclick = () => removeBg(e); f.append(rb2);
     const sb = mk('button', 'btn block', '<i class="fa-solid fa-image"></i> Use as slide background'); sb.onclick = () => commit(() => { slide().bg = { type: 'image', asset: e.asset, color: '#000000', dim: 0.25 }; slide().els = slide().els.filter((x) => x.id !== e.id); sel.clear(); }); f.append(sb);
   }
   if (e.type === 'icon') {
@@ -893,6 +982,27 @@ function renderInspector() {
     col.append(iColor('Text', () => e.color, (v) => (e.color = v))); col.append(iColor('Borders', () => e.borderC, (v) => (e.borderC = v)));
     col.append(iRange('Border width', () => e.borderW ?? 1, (v) => (e.borderW = v), 0, 12, 0.5, 'px')); col.append(iSel('Border style', [['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted']], () => e.borderS || 'solid', (v) => (e.borderS = v)));
     col.append(iRange('Corner radius', () => e.radius || 0, (v) => (e.radius = v), 0, 60, 1, 'px'));
+  }
+  if (e.type === 'camera') {
+    const s = section(box, 'Cameo (live camera)');
+    s.append(mk('p', 'muted small', 'Your webcam fills this frame during the slide show — great for online pitches.'));
+    s.append(iSel('Frame', [['circle', 'Circle'], ['round', 'Rounded'], ['rect', 'Rectangle']], () => e.shape, (v) => { e.shape = v; if (v === 'circle') e.h = e.w; }));
+    s.append(iCheck('Mirror (like a selfie)', () => e.mirror !== false, (v) => (e.mirror = v)));
+    const t = mk('button', 'btn block', camStream ? '<i class="fa-solid fa-video-slash"></i> Stop preview' : '<i class="fa-solid fa-video"></i> Preview camera here'); t.onclick = async () => { if (camStream) stopCam(); else { try { camStream = await navigator.mediaDevices.getUserMedia({ video: true }); } catch { toast('Camera blocked'); } } drawStage(); renderInspector(); }; s.append(t);
+    strokePanel(box, 'Frame border (stroke)', e, ['border', 'borderW', 'borderS'], true);
+  }
+  if (e.type === 'media') {
+    const s = section(box, e.kind === 'audio' ? 'Audio' : 'Video');
+    s.append(iCheck('Play automatically', () => e.autoplay !== false, (v) => (e.autoplay = v))); s.append(iCheck('Loop', () => !!e.loop, (v) => (e.loop = v))); s.append(iCheck('Mute', () => !!e.muted, (v) => (e.muted = v)));
+    if (e.kind === 'video') { s.append(iCheck('Show controls', () => e.controls !== false, (v) => (e.controls = v))); s.append(iSel('Fit', [['cover', 'Fill (crop)'], ['contain', 'Fit (show all)']], () => e.fit || 'cover', (v) => (e.fit = v))); s.append(iRange('Corner radius', () => e.radius || 0, (v) => (e.radius = v), 0, 400, 1, 'px')); }
+    s.append(iNum('Trim start (s)', () => e.tStart || 0, (v) => (e.tStart = Math.max(0, v)))); s.append(iNum('Trim end (s, 0 = full)', () => e.tEnd || 0, (v) => (e.tEnd = Math.max(0, v))));
+    if (e.kind === 'video') strokePanel(box, 'Border (stroke)', e, ['border', 'borderW', 'borderS']);
+  }
+  if (e.type === 'zoom') {
+    const s = section(box, 'Slide zoom');
+    s.append(iSel('Jumps to', deck.slides.map((x, i) => [x.id, `Slide ${i + 1}: ${plain((x.els.find((y) => y.role === 'title') || x.els.find((y) => y.type === 'text') || {}).html || '').slice(0, 30)}`]), () => e.target, (v) => (e.target = v)));
+    s.append(iRange('Corner radius', () => e.radius ?? 16, (v) => (e.radius = v), 0, 200, 1, 'px')); s.append(iColor('Border', () => e.border, (v) => (e.border = v), true)); s.append(iRange('Border width', () => e.borderW ?? 4, (v) => (e.borderW = v), 0, 30, 1, 'px'));
+    s.append(mk('p', 'muted small', 'In the slide show: click to zoom into that slide; it returns here when that slide is finished (or press Z).'));
   }
   if (e.type === 'chart') {
     chartPanel(box, e);
@@ -948,6 +1058,23 @@ function slidePanel(box) {
   tr.append(iSel('Effect', TRANSITIONS, () => s.transition, (v) => (s.transition = v)));
   const ta = mk('button', 'btn block', 'Apply to all slides'); ta.onclick = () => commit(() => deck.slides.forEach((x) => (x.transition = s.transition))); tr.append(ta);
   tr.append(iCheck('Hide this slide when presenting', () => s.hidden, (v) => { s.hidden = v; setTimeout(renderThumbs, 0); }));
+  const ms = section(box, 'Slide master (all slides)', !!deck.master);
+  deck.master = Object.assign({ logo: '', pos: 'tr', size: Math.round(H() / 12), footer: '', numbers: false, bar: false, color: '', skipFirst: true }, deck.master || {});
+  const M = deck.master;
+  const lg = mk('div', 'chips');
+  const up = mk('button', '', M.logo ? '<i class="fa-solid fa-arrows-rotate"></i> Change logo' : '<i class="fa-solid fa-upload"></i> Add logo'); up.onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = async () => { if (!inp.files[0]) return; try { const a = await fileToAsset(inp.files[0]); commit(() => (M.logo = a.id)); } catch { toast('Could not read that image'); } }; inp.click(); }; lg.append(up);
+  if (M.logo) { const rm = mk('button', '', 'Remove logo'); rm.onclick = () => commit(() => (M.logo = '')); lg.append(rm); }
+  ms.append(lg);
+  if (M.logo) { ms.append(iSel('Logo position', [['tr', 'Top right'], ['tl', 'Top left'], ['br', 'Bottom right'], ['bl', 'Bottom left']], () => M.pos, (v) => (M.pos = v))); ms.append(iRange('Logo size', () => M.size, (v) => (M.size = v), 20, 400, 1, 'px')); }
+  const ft = document.createElement('input'); ft.className = 'inp'; ft.value = M.footer; ft.placeholder = 'e.g. Ashtavakra Media · Confidential'; ft.onchange = () => commit(() => (M.footer = ft.value.slice(0, 120))); ms.append(row('Footer', ft));
+  ms.append(iCheck('Slide numbers', () => M.numbers, (v) => (M.numbers = v))); ms.append(iCheck('No number on first slide', () => M.skipFirst, (v) => (M.skipFirst = v)));
+  ms.append(iCheck('Brand colour bar at bottom', () => M.bar, (v) => (M.bar = v)));
+  ms.append(iColor('Footer colour', () => M.color, (v) => (M.color = v), true));
+  ms.append(iCheck('Hide master on this slide', () => s.noMaster, (v) => (s.noMaster = v)));
+  const tools = section(box, 'Smart tools', true); const tc = mk('div', 'chips');
+  [['<i class="fa-solid fa-wand-magic-sparkles"></i> Design ideas', designIdeas], ['<i class="fa-solid fa-universal-access"></i> Check accessibility', checkA11y], ['<i class="fa-solid fa-magnifying-glass-plus"></i> Summary zoom slide', addSummaryZoom], ['<i class="fa-solid fa-clone"></i> Duplicate for Morph', () => dupSlide(true)]].forEach(([l, fn]) => { const b = mk('button', '', l); b.onclick = fn; tc.append(b); });
+  tools.append(tc);
+  tools.append(iSel('Caption language', [['en-IN', 'English (India)'], ['hi-IN', 'Hindi'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)']], () => deck.capLang || 'en-IN', (v) => (deck.capLang = v)));
   const th = section(box, 'Theme');
   th.append(mk('p', 'muted small', 'Restyles every slide — backgrounds, title and body fonts and colours.'));
   const g = mk('div', 'theme-grid');
@@ -955,7 +1082,7 @@ function slidePanel(box) {
   th.append(g);
   const sz = section(box, 'Slide size', false);
   sz.append(iSel('Size', Object.entries(SIZES).map(([k, v]) => [k, v[2]]), () => deck.size, (v) => resizeDeck(v)));
-  const tip = mk('div', 'tip'); tip.innerHTML = '<b>Tips</b><br>Double-click text to type · Drop or paste images (Ctrl+V) · Shift-drag moves in a straight line · Alt-drag turns off snapping · Right-click a slide thumbnail for more · F5 presents from the start.'; box.append(tip);
+  const tip = mk('div', 'tip'); tip.innerHTML = '<b>Slide show keys</b><br>L laser · D pen · H highlighter · E erase ink · C live captions · Z back to summary · B black screen<br><br><b>Tips</b><br>Double-click text to type · Drop or paste images (Ctrl+V) · Shift-drag moves in a straight line · Alt-drag turns off snapping · Right-click a slide thumbnail for more · F5 presents from the start.'; box.append(tip);
 }
 function pickBgImage() { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = async () => { if (!inp.files[0]) return; try { const a = await fileToAsset(inp.files[0]); commit(() => { slide().bg = { type: 'image', asset: a.id, color: '#000000', dim: 0.2 }; }); } catch { toast('Could not read that image'); } }; inp.click(); }
 function applyTheme(k) {
@@ -1030,7 +1157,7 @@ function bindKeys() {
 
 /* ============================ present mode ============================ */
 let show = null;
-function present(start = 0, presenterWin = null) {
+function present(start = 0, presenterWin = null, opts = {}) {
   stopEdit();
   const order = deck.slides.map((s, i) => i).filter((i) => !deck.slides[i].hidden);
   if (!order.length) return toast('All slides are hidden');
@@ -1038,7 +1165,9 @@ function present(start = 0, presenterWin = null) {
   show = { order, pos, step: 0, steps: [], pw: presenterWin, t0: Date.now() };
   const box = $('#show'); box.hidden = false;
   if (!presenterWin && box.requestFullscreen) box.requestFullscreen().catch(() => {});
+  show.tool = 'none'; $('#show').dataset.mode = 'none'; show.shownIdx = null;
   showSlide(true);
+  if (opts.coach) { show.coach = { words: 0, fillers: {}, start: Date.now() }; setTimeout(() => toggleCaptions(true), 300); }
   let hudT; box.onmousemove = () => { box.classList.add('cursor'); clearTimeout(hudT); hudT = setTimeout(() => box.classList.remove('cursor'), 1800); };
 }
 function animSteps(s) {
@@ -1057,13 +1186,108 @@ function showSlide(withTransition) {
   root.style.left = (innerWidth - W() * sc) / 2 + 'px'; root.style.top = (innerHeight - H() * sc) / 2 + 'px';
   layer.appendChild(root);
   show.steps = animSteps(s); show.step = 0;
-  show.steps.flat().forEach((e) => { const n = $(`.el[data-id="${e.id}"]`, root); if (n) n.classList.add('an-wait'); });
+  show.steps.flat().forEach((e) => { const n = $(`.el[data-id="${e.id}"]`, root); if (n && isEntrance(e.anim.type)) n.classList.add('an-wait'); });
   const old = $$('.tr-layer', host);
-  if (withTransition && s.transition && s.transition !== 'none') layer.style.animationName = 'tr-' + s.transition;
-  host.insertBefore(layer, $('#show-hud'));
-  if (withTransition && s.transition && s.transition !== 'none') setTimeout(() => old.forEach((o) => o.remove()), 720); else old.forEach((o) => o.remove());
+  const prevS = show.shownIdx != null ? deck.slides[show.shownIdx] : null; show.shownIdx = idx;
+  const morph = withTransition && s.transition === 'morph' && prevS && old.length;
+  if (withTransition && s.transition && s.transition !== 'none' && !morph) layer.style.animationName = 'tr-' + s.transition;
+  host.insertBefore(layer, $('#show-ink'));
+  if (morph) morphIn(root, prevS, s, old);
+  else if (withTransition && s.transition && s.transition !== 'none') setTimeout(() => old.forEach((o) => o.remove()), 720); else old.forEach((o) => o.remove());
+  showLive(root);
+  clearInk();
   $('#show-count').textContent = `${show.pos + 1} / ${show.order.length}`;
   updatePresenter();
+}
+/* Morph: elements that exist on both slides glide from the old position/size/colour to the new one */
+function morphIn(root, prevS, s, oldLayers) {
+  const key = (e) => e.mid || e.id;
+  const pm = new Map(prevS.els.map((e) => [key(e), e]));
+  const used = new Set();
+  const D = '1s cubic-bezier(.65,0,.25,1)';
+  s.els.forEach((e) => {
+    const n = $(`.el[data-id="${e.id}"]`, root); if (!n) return;
+    let o = pm.get(key(e));
+    if (!o) o = prevS.els.find((p) => !used.has(p.id) && p.type === e.type && ((p.html && p.html === e.html) || (p.asset && p.asset === e.asset) || (p.icon && p.icon === e.icon)));
+    if (!o) { n.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { n.style.transition = 'opacity .6s .45s'; n.style.opacity = e.opacity ?? 1; })); return; }
+    used.add(o.id);
+    const tx = $('.tx', n), oldNode = elNode(o);
+    n.style.transition = 'none'; n.style.left = o.x + 'px'; n.style.top = o.y + 'px'; n.style.width = o.w + 'px'; n.style.height = o.h + 'px'; n.style.transform = `rotate(${o.rot || 0}deg)`; n.style.opacity = o.opacity ?? 1;
+    if (tx && o.size) { tx.style.transition = 'none'; tx.style.fontSize = o.size + 'px'; if (o.color) tx.style.color = o.color; }
+    if (e.type === 'shape') { const svgOld = $('svg', oldNode), svgNew = $('svg', n); if (svgOld && svgNew && o.fill !== e.fill) { svgOld.style.cssText += ';transition:opacity 1s'; n.insertBefore(svgOld, svgNew); svgNew.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { svgNew.style.transition = 'opacity 1s'; svgNew.style.opacity = 1; svgOld.style.opacity = 0; })); } }
+    void n.offsetWidth;
+    requestAnimationFrame(() => {
+      n.style.transition = ['left', 'top', 'width', 'height', 'transform', 'opacity', 'filter'].map((p) => `${p} ${D}`).join(',');
+      n.style.left = e.x + 'px'; n.style.top = e.y + 'px'; n.style.width = e.w + 'px'; n.style.height = e.h + 'px'; n.style.transform = `rotate(${e.rot || 0}deg)`; n.style.opacity = e.opacity ?? 1;
+      if (tx) { tx.style.transition = `font-size ${D}, color ${D}`; tx.style.fontSize = e.size + 'px'; tx.style.color = e.color; }
+    });
+  });
+  // the old slide: hide what moved, fade out the rest on top of the new slide
+  oldLayers.forEach((l) => { const r = $('.slide-root', l); if (!r) return l.remove(); r.style.background = 'transparent'; $$('.el', r).forEach((x) => { const pe = prevS.els.find((p) => p.id === x.dataset.id); if (pe && used.has(pe.id)) x.style.visibility = 'hidden'; }); l.style.animation = 'none'; l.style.zIndex = 2; l.style.transition = 'opacity .5s'; requestAnimationFrame(() => (l.style.opacity = 0)); setTimeout(() => l.remove(), 600); });
+  // background crossfade
+  root.style.transition = 'none';
+}
+/* live elements inside the show: webcam cameo, video/audio */
+async function showLive(root) {
+  $$('.t-media video, .t-media audio', root).forEach((m) => { const e = deck.slides[show.order[show.pos]].els.find((x) => x.id === m.closest('.el').dataset.id); if (!e) return; m.muted = !!e.muted; m.loop = !!e.loop; m.controls = e.controls !== false; if (e.autoplay !== false) m.play().catch(() => {}); });
+  const cams = $$('.t-camera', root); if (!cams.length) return;
+  try { if (!camStream) camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false }); show && (show.usedCam = true); }
+  catch { toast('Camera blocked — allow camera access to show your Cameo'); return; }
+  cams.forEach((c) => { if ($('video', c)) return; const e = deck.slides[show.order[show.pos]].els.find((x) => x.id === c.dataset.id); const v = document.createElement('video'); v.autoplay = true; v.muted = true; v.playsInline = true; v.srcObject = camStream; v.className = 'cam-v'; if (!e || e.mirror !== false) v.style.transform = 'scaleX(-1)'; c.appendChild(v); });
+}
+function stopCam() { if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; } }
+/* ---------- pen, highlighter, laser ---------- */
+function inkCanvas() { const c = $('#show-ink'); if (c.width !== innerWidth || c.height !== innerHeight) { const img = c.width ? c.getContext('2d').getImageData(0, 0, c.width, c.height) : null; c.width = innerWidth; c.height = innerHeight; if (img) c.getContext('2d').putImageData(img, 0, 0); } return c; }
+function clearInk() { const c = $('#show-ink'); if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); }
+function setTool(t) {
+  if (!show) return; show.tool = show.tool === t ? 'none' : t;
+  const host = $('#show'); host.dataset.mode = show.tool;
+  $$('#show-hud [data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === show.tool));
+  if (show.tool === 'erase') { clearInk(); show.tool = 'none'; host.dataset.mode = 'none'; $$('#show-hud [data-tool]').forEach((b) => b.classList.remove('on')); }
+}
+function bindInk() {
+  const host = $('#show'); const laser = $('#laser'); let drawing = null;
+  host.addEventListener('pointermove', (e) => {
+    if (!show) return;
+    if (show.tool === 'laser') { laser.hidden = false; laser.style.left = e.clientX + 'px'; laser.style.top = e.clientY + 'px'; } else laser.hidden = true;
+    if (drawing) { const g = inkCanvas().getContext('2d'); g.lineTo(e.clientX, e.clientY); g.stroke(); }
+  });
+  host.addEventListener('pointerdown', (e) => {
+    if (!show || !['pen', 'hl'].includes(show.tool) || e.target.closest('#show-hud')) return;
+    e.preventDefault(); const g = inkCanvas().getContext('2d'); g.lineCap = g.lineJoin = 'round';
+    g.strokeStyle = show.tool === 'hl' ? 'rgba(250,204,21,.38)' : show.penColor || '#ef4444'; g.lineWidth = show.tool === 'hl' ? 26 : 5; g.globalCompositeOperation = show.tool === 'hl' ? 'multiply' : 'source-over';
+    g.beginPath(); g.moveTo(e.clientX, e.clientY); drawing = true;
+  });
+  addEventListener('pointerup', () => { drawing = null; });
+}
+/* ---------- live captions + speaker coach (Chrome / Edge speech recognition) ---------- */
+const FILLERS = ['um', 'uh', 'umm', 'hmm', 'like', 'basically', 'actually', 'literally', 'you know', 'so yeah', 'i mean', 'matlab', 'toh', 'na', 'yaani', 'kind of', 'sort of'];
+function toggleCaptions(force) {
+  if (!show) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return toast('Live captions need Chrome or Edge');
+  const on = force ?? !show.cap;
+  $$('#show-hud [data-s="cc"]').forEach((b) => b.classList.toggle('on', on));
+  const box = $('#captions');
+  if (!on) { if (show.cap) { show.cap.stop = true; try { show.cap.rec.stop(); } catch {} } show.cap = null; box.hidden = true; return; }
+  const rec = new SR(); rec.lang = deck.capLang || 'en-IN'; rec.continuous = true; rec.interimResults = true;
+  show.cap = { rec, stop: false }; show.coach = show.coach || { words: 0, fillers: {}, start: Date.now(), long: 0, segments: 0 };
+  box.hidden = false; box.textContent = 'Listening…';
+  rec.onresult = (ev) => {
+    let interim = '', fin = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) fin += r[0].transcript + ' '; else interim += r[0].transcript; }
+    box.textContent = (fin || interim).trim().split(/\s+/).slice(-18).join(' ');
+    if (fin) { const c = show.coach; const words = fin.toLowerCase().match(/[\p{L}']+/gu) || []; c.words += words.length; c.segments++; const txt = ' ' + words.join(' ') + ' '; FILLERS.forEach((f) => { const m = txt.split(' ' + f + ' ').length - 1; if (m) c.fillers[f] = (c.fillers[f] || 0) + m; }); updatePresenter(); }
+  };
+  rec.onerror = (e) => { if (e.error === 'not-allowed') { toast('Microphone blocked — allow it for live captions'); toggleCaptions(false); } };
+  rec.onend = () => { if (show && show.cap && !show.cap.stop) try { rec.start(); } catch {} };
+  try { rec.start(); } catch {}
+}
+function coachStats() { const c = show && show.coach; if (!c || !c.words) return null; const mins = Math.max(0.1, (Date.now() - c.start) / 60000); const wpm = Math.round(c.words / mins); const fill = Object.entries(c.fillers).sort((a, b) => b[1] - a[1]); const total = fill.reduce((a, [, n]) => a + n, 0); return { wpm, words: c.words, mins, fill, total }; }
+function coachReport(st) {
+  if (!st) return;
+  const pace = st.wpm < 110 ? 'a little slow — add energy' : st.wpm > 170 ? 'fast — slow down and pause between points' : 'great — easy to follow';
+  modal('Speaker Coach report', `<div class="coach"><div><b>${st.wpm}</b><span>words / minute</span><em>${pace}</em></div><div><b>${st.total}</b><span>filler words</span><em>${st.fill.slice(0, 5).map(([f, n]) => `“${esc(f)}” × ${n}`).join(', ') || 'none — excellent!'}</em></div><div><b>${Math.round(st.mins * 10) / 10}</b><span>minutes</span><em>${st.words} words spoken</em></div></div><p class="muted small">Tip: 130–160 words per minute is ideal for a pitch. Replace fillers with a short pause.</p>`);
 }
 function runStep() {
   const group = show.steps[show.step]; if (!group) return false;
@@ -1076,17 +1300,28 @@ function runStep() {
   });
   show.step++; updatePresenter(); return true;
 }
-function next() { if (!show) return; if ($('#show .end')) return exitShow(); if (runStep()) return; if (show.pos < show.order.length - 1) { show.pos++; showSlide(true); } else endScreen(); }
+function next() { if (!show) return; if ($('#show .end')) return exitShow(); if (runStep()) return; if (show.zoomReturn != null) { show.pos = show.zoomReturn; show.zoomReturn = null; showSlide(true); const l = $$('#show .tr-layer').pop(); if (l) l.style.animationName = 'tr-zoomout'; return; } if (show.pos < show.order.length - 1) { show.pos++; showSlide(true); } else endScreen(); }
+function zoomTo(id) { const i = deck.slides.findIndex((x) => x.id === id); const pos = show.order.indexOf(i); if (pos < 0) return toast('That slide is hidden'); show.zoomReturn = show.pos; show.pos = pos; showSlide(false); const l = $$('#show .tr-layer').pop(); if (l) l.style.animationName = 'tr-zoomin'; }
 function prev() { if (!show) return; if ($('#show .end')) { $$('#show .end').forEach((n) => n.remove()); return; } if (show.pos > 0) { show.pos--; showSlide(false); const root = showRoot(); if (root) $$('.an-wait', root).forEach((n) => n.classList.remove('an-wait')); show.step = show.steps.length; updatePresenter(); } }
 function endScreen() { const host = $('#show'); const d = mk('div', 'tr-layer end'); d.style.cssText = 'display:grid;place-items:center;color:#aaa;font:16px Inter,sans-serif;background:#000;animation-name:tr-fade'; d.textContent = 'End of slide show — click or press Esc to exit'; host.insertBefore(d, $('#show-hud')); updatePresenter(); }
 function exitShow() {
   if (!show) return; const host = $('#show'); host.hidden = true; $$('.tr-layer', host).forEach((n) => n.remove());
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  const idx = show.order[show.pos]; if (show.pw && !show.pw.closed) show.pw.close(); show = null; goSlide(idx);
+  const idx = show.order[show.pos]; if (show.pw && !show.pw.closed) show.pw.close();
+  toggleCaptions(false); const st = coachStats(); stopCam(); $('#laser').hidden = true; clearInk();
+  show = null; goSlide(idx); if (st) coachReport(st);
 }
 function bindShow() {
   const host = $('#show');
-  host.addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) { e.stopPropagation(); ({ prev, next, exit: exitShow })[b.dataset.s](); return; } next(); });
+  bindInk();
+  host.addEventListener('click', (e) => {
+    const tb = e.target.closest('#show-hud [data-tool]'); if (tb) { e.stopPropagation(); setTool(tb.dataset.tool); return; }
+    const b = e.target.closest('[data-s]'); if (b) { e.stopPropagation(); ({ prev, next, exit: exitShow, cc: () => toggleCaptions() })[b.dataset.s](); return; }
+    if (show && ['pen', 'hl'].includes(show.tool)) return;
+    const z = e.target.closest('.t-zoom'); if (z && show) { const el = deck.slides[show.order[show.pos]].els.find((x) => x.id === z.dataset.id); if (el) return zoomTo(el.target); }
+    if (e.target.closest('.t-media')) return;
+    next();
+  });
   host.addEventListener('contextmenu', (e) => { e.preventDefault(); prev(); });
   addEventListener('keydown', (e) => {
     if (host.hidden || !show) return;
@@ -1096,6 +1331,12 @@ function bindShow() {
     else if (e.key === 'Home') { show.pos = 0; showSlide(false); } else if (e.key === 'End') { show.pos = show.order.length - 1; showSlide(false); }
     else if (e.key === 'b' || e.key === 'B' || e.key === '.') { const l = $$('.tr-layer', host).pop(); if (l) l.style.visibility = l.style.visibility === 'hidden' ? '' : 'hidden'; }
     else if (e.key === 'f' || e.key === 'F') { if (!document.fullscreenElement) host.requestFullscreen().catch(() => {}); }
+    else if (e.key === 'l' || e.key === 'L') setTool('laser');
+    else if (e.key === 'd' || e.key === 'D') setTool('pen');
+    else if (e.key === 'h' || e.key === 'H') setTool('hl');
+    else if (e.key === 'e' || e.key === 'E') setTool('erase');
+    else if (e.key === 'c' || e.key === 'C') toggleCaptions();
+    else if (e.key === 'z' || e.key === 'Z') { if (show.zoomReturn != null) { show.pos = show.zoomReturn; show.zoomReturn = null; showSlide(true); } }
   });
   addEventListener('resize', () => { if (show && !host.hidden) { const st = show.step; showSlide(false); for (let i = 0; i < st; i++) runStep(); } });
 }
@@ -1122,9 +1363,115 @@ function updatePresenter() {
   const put = (id, s) => { const box = d.getElementById(id); if (!box) return; box.textContent = ''; if (!s) { box.innerHTML = '<p style="padding:20px;color:#777">End of show</p>'; return; } const r = d.createElement('div'); r.className = 'slide-root'; box.appendChild(r); const sc = Math.min(box.clientWidth / W(), box.clientHeight / H()); renderSlide(s, r, sc); r.style.left = Math.max(0, (box.clientWidth - W() * sc) / 2) + 'px'; r.style.top = Math.max(0, (box.clientHeight - H() * sc) / 2) + 'px'; };
   put('pv-cur', deck.slides[idx]); put('pv-next', nidx != null ? deck.slides[nidx] : null);
   d.getElementById('pv-notes').textContent = deck.slides[idx].notes || 'No notes for this slide.';
-  d.getElementById('pv-count').textContent = `Slide ${show.pos + 1} of ${show.order.length}` + (show.steps.length ? ` · animation ${show.step}/${show.steps.length}` : '');
+  const cs = coachStats(); d.getElementById('pv-count').textContent = `Slide ${show.pos + 1} of ${show.order.length}` + (show.steps.length ? ` · animation ${show.step}/${show.steps.length}` : '') + (cs ? ` · ${cs.wpm} wpm · ${cs.total} fillers` : '');
 }
 
+/* ============================ modal ============================ */
+function modal(title, html, actions = []) {
+  const m = mk('div', 'am-modal'); m.innerHTML = `<div class="am-box"><div class="am-head"><h3>${esc(title)}</h3><button class="btn ghost icon" data-x><i class="fa-solid fa-xmark"></i></button></div><div class="am-body"></div><div class="am-acts"></div></div>`;
+  const body = $('.am-body', m); if (typeof html === 'string') body.innerHTML = html; else body.append(html);
+  actions.forEach(([l, fn, cls]) => { const b = mk('button', 'btn ' + (cls || ''), l); b.onclick = () => { if (fn() !== false) m.remove(); }; $('.am-acts', m).append(b); });
+  const close = () => m.remove(); $('[data-x]', m).onclick = close; m.addEventListener('pointerdown', (e) => { if (e.target === m) close(); });
+  document.body.appendChild(m); return m;
+}
+/* ============================ design ideas (auto layout) ============================ */
+function designVariants(s) {
+  const els = s.els; const texts = els.filter((e) => e.type === 'text'); const title = texts.find((e) => e.role === 'title') || texts.slice().sort((a, b) => b.size - a.size)[0];
+  const body = texts.filter((e) => e !== title); const imgs = els.filter((e) => e.type === 'image'); const rest = els.filter((e) => e !== title && !body.includes(e) && !imgs.includes(e) && e.type !== 'shape');
+  const w = W(), h = H(), th = theme(); const V = [];
+  const place = (e, x, y, ww, hh, extra = {}) => Object.assign(clone(e), { x: Math.round(x), y: Math.round(y), w: Math.round(ww), h: Math.round(hh), rot: 0 }, extra);
+  const stackText = (x, y, ww, hh, align) => body.map((b, i) => place(b, x, y + (hh / Math.max(1, body.length)) * i, ww, hh / Math.max(1, body.length) - 10, { align: align || b.align }));
+  if (imgs.length) {
+    V.push(['Photo left', [place(imgs[0], 0, 0, w * 0.46, h, { radius: 0 }), ...(title ? [place(title, w * 0.52, h * 0.12, w * 0.42, h * 0.24, { align: 'left', valign: 'bottom' })] : []), ...stackText(w * 0.52, h * 0.4, w * 0.42, h * 0.5), ...imgs.slice(1).map((im, i) => place(im, w * 0.52 + i * w * 0.15, h * 0.72, w * 0.13, h * 0.2, { radius: 12 }))]]);
+    V.push(['Photo right', [place(imgs[0], w * 0.54, 0, w * 0.46, h, { radius: 0 }), ...(title ? [place(title, w * 0.06, h * 0.12, w * 0.42, h * 0.24, { align: 'left', valign: 'bottom' })] : []), ...stackText(w * 0.06, h * 0.4, w * 0.42, h * 0.5)]]);
+    V.push(['Full-bleed photo', [place(imgs[0], 0, 0, w, h, { radius: 0, fit: 'cover' }), shapeEl('rect', 0, 0, w, h, { fill: '#000000', fillA: 0.5 }), ...(title ? [place(title, w * 0.1, h * 0.3, w * 0.8, h * 0.24, { align: 'center', valign: 'middle', color: '#ffffff' })] : []), ...stackText(w * 0.15, h * 0.58, w * 0.7, h * 0.28, 'center').map((b) => ({ ...b, color: '#f1f5f9' }))]]);
+    V.push(['Framed card', [shapeEl('round', w * 0.05, h * 0.1, w * 0.5, h * 0.8, { fill: th.card, radius: 32 }), ...(title ? [place(title, w * 0.09, h * 0.16, w * 0.42, h * 0.22, { align: 'left' })] : []), ...stackText(w * 0.09, h * 0.42, w * 0.42, h * 0.42), place(imgs[0], w * 0.6, h * 0.16, w * 0.34, h * 0.68, { radius: 28 })]]);
+  } else {
+    V.push(['Centred', [...(title ? [place(title, w * 0.1, h * 0.14, w * 0.8, h * 0.22, { align: 'center', valign: 'middle' })] : []), shapeEl('rect', w * 0.46, h * 0.4, w * 0.08, Math.max(6, h / 120), { fill: th.accent }), ...stackText(w * 0.15, h * 0.46, w * 0.7, h * 0.44, 'center')]]);
+    V.push(['Accent bar', [shapeEl('rect', 0, 0, w * 0.018, h, { fill: th.accent }), ...(title ? [place(title, w * 0.07, h * 0.08, w * 0.86, h * 0.18, { align: 'left' })] : []), ...stackText(w * 0.07, h * 0.3, w * 0.6, h * 0.6)]]);
+    V.push(['Split panel', [shapeEl('rect', 0, 0, w * 0.38, h, { fill: th.accent }), ...(title ? [place(title, w * 0.04, h * 0.3, w * 0.3, h * 0.4, { align: 'left', valign: 'middle', color: '#ffffff' })] : []), ...stackText(w * 0.44, h * 0.14, w * 0.5, h * 0.74)]]);
+    V.push(['Big title', [...(title ? [place(title, w * 0.06, h * 0.1, w * 0.88, h * 0.46, { align: 'left', valign: 'bottom', size: Math.round(Math.min(title.size * 1.4, w / 12)) })] : []), shapeEl('rect', w * 0.06, h * 0.6, w * 0.88, 3, { fill: th.accent }), ...stackText(w * 0.06, h * 0.66, w * 0.88, h * 0.26)]]);
+  }
+  return V.map(([n, list]) => [n, [...list, ...rest.map(clone)]]);
+}
+function designIdeas() {
+  const s = slide(); if (!s.els.length) return toast('Add a title, some text or a photo first — then ask for design ideas');
+  const vars = designVariants(s); const grid = mk('div', 'idea-grid');
+  const m = modal('Design ideas', grid);
+  vars.forEach(([name, els]) => {
+    const b = mk('button', 'idea'); const box = mk('div', 'th'); box.style.aspectRatio = `${W()}/${H()}`; const r = mk('div', 'slide-root'); box.append(r); b.append(box, mk('span', '', esc(name))); grid.append(b);
+    requestAnimationFrame(() => renderSlide({ ...s, els }, r, box.clientWidth / W()));
+    b.onclick = () => { commit(() => { s.els = els.map((e) => ({ ...e, id: e.id || uid() })); sel.clear(); }); m.remove(); toast('Design applied — Ctrl+Z to undo'); };
+  });
+}
+/* ============================ accessibility checker ============================ */
+function lum(hex) { const h = String(hex || '#000').replace('#', ''); if (!/^[0-9a-f]{6}/i.test(h)) return null; const c = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function contrast(a, b) { const x = lum(a), y = lum(b); if (x == null || y == null) return null; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function checkA11y() {
+  const issues = [];
+  deck.slides.forEach((s, i) => {
+    const bgc = s.bg.type === 'color' ? s.bg.color : s.bg.type === 'gradient' ? s.bg.color : null;
+    if (!s.els.some((e) => e.type === 'text' && plain(e.html).trim())) issues.push([i, 'No text on this slide — add a title so screen readers can name it']);
+    s.els.forEach((e) => {
+      if (e.type === 'image' && !e.alt) issues.push([i, 'Image without alt text (select it → Image → Alt text)']);
+      if (e.type === 'text' && plain(e.html).trim()) {
+        const back = e.bg && (e.bgA ?? 1) > 0.6 ? e.bg : bgc; const cr = back && /^#/.test(e.color || '') ? contrast(e.color, back) : null; const big = e.size >= W() / 40;
+        if (cr != null && cr < (big ? 3 : 4.5)) issues.push([i, `Low contrast ${cr.toFixed(1)}:1 for “${plain(e.html).slice(0, 30)}” — needs ${big ? 3 : 4.5}:1`]);
+        if (e.size < W() / 80) issues.push([i, `Very small text (${e.size}px) “${plain(e.html).slice(0, 24)}” — hard to read on a projector`]);
+      }
+    });
+  });
+  const html = issues.length ? `<p>${issues.length} thing${issues.length > 1 ? 's' : ''} to fix:</p><div class="a11y-list">${issues.map(([i, t]) => `<div><button class="btn" data-go="${i}">Slide ${i + 1}</button><span>${esc(t)}</span></div>`).join('')}</div>` : '<p>✅ No problems found — good contrast, readable sizes and every image described.</p>';
+  const m = modal('Accessibility check', html); $$('[data-go]', m).forEach((b) => (b.onclick = () => { m.remove(); goSlide(+b.dataset.go); }));
+}
+/* ============================ outline → presentation ============================ */
+function deckFromOutline(text, themeKey, size) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  const slides = []; let curS = null;
+  lines.forEach((raw) => {
+    const l = raw.replace(/\s+$/, ''); if (!l.trim()) return;
+    const bullet = /^\s*([-*•·]|\d+[.)])\s+/.test(l) || /^\s{2,}\S/.test(l);
+    const clean = l.replace(/^\s*([-*•·]|\d+[.)]|#+)\s*/, '').trim();
+    if (!bullet) { curS = { title: clean, items: [] }; slides.push(curS); } else { if (!curS) { curS = { title: 'Overview', items: [] }; slides.push(curS); } curS.items.push(clean); }
+  });
+  if (!slides.length) return null;
+  const tpl = { id: 'outline', name: slides[0].title.slice(0, 80), size: size || '16:9', theme: themeKey || 'ashtavakra', slides: [] };
+  slides.forEach((sl, i) => {
+    if (i === 0) tpl.slides.push(['title', { title: esc(sl.title), sub: esc(sl.items[0] || 'Ashtavakra Media · ' + monthYear()) }]);
+    else if (!sl.items.length) tpl.slides.push(['section', { num: String(i).padStart(2, '0'), title: esc(sl.title) }]);
+    else if (sl.items.length <= 4 && sl.items.every((it) => /^[-+−]?[₹$]?[\d.,/]+\s*[%x×+kKmMLcr]*\s*[|:–]\s*\S/.test(it))) tpl.slides.push(['stats', { title: esc(sl.title), stats: sl.items.slice(0, 3).map((it) => it.split(/\s*[|:–]\s*/)).map(([a, ...b]) => [esc(a), esc(b.join(' '))]) }]);
+    else if (sl.items.length >= 3 && sl.items.length <= 5 && /process|steps|how|plan|roadmap/i.test(sl.title)) tpl.slides.push(['process', { title: esc(sl.title), steps: sl.items.map((x) => x.slice(0, 24)) }]);
+    else if (sl.items.length > 6) { const half = Math.ceil(sl.items.length / 2); tpl.slides.push(['two', { title: esc(sl.title), left: '<ul>' + sl.items.slice(0, half).map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>', right: '<ul>' + sl.items.slice(half).map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' }]); }
+    else tpl.slides.push(['content', { title: esc(sl.title), body: '<ul>' + sl.items.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' }]);
+  });
+  tpl.slides.push(['thanks', {}]);
+  return makeDeck(tpl);
+}
+function outlineDialog() {
+  const wrap = mk('div'); wrap.innerHTML = `<p class="muted small">Paste notes, a script or an outline. Each normal line becomes a slide title; lines starting with “-” become bullet points. Lines like “3× | More leads” become a stats slide; titles with “steps / process / plan” become a process diagram.</p>
+    <textarea id="ol-text" class="inp" rows="12" placeholder="Growth plan for Sharma Sweets\n- Prepared by Ashtavakra Media\nWhere you are today\n- Great product, low visibility\n- No ad tracking\nOur 4-step plan\n- Audit\n- Build\n- Launch\n- Scale\nExpected results\n- 3× | More enquiries\n- -40% | Cost per lead\n- 24/7 | Live dashboard"></textarea>
+    <div class="f-row"><span class="f-lbl">Theme</span><select id="ol-theme" class="inp">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join('')}</select></div>
+    <div class="f-row"><span class="f-lbl">Size</span><select id="ol-size" class="inp">${Object.entries(SIZES).map(([k, v]) => `<option value="${k}">${esc(v[2])}</option>`).join('')}</select></div>`;
+  modal('Create presentation from outline', wrap, [['<i class="fa-solid fa-wand-magic-sparkles"></i> Create slides', () => { const d = deckFromOutline($('#ol-text').value || $('#ol-text').placeholder, $('#ol-theme').value, $('#ol-size').value); if (!d) { toast('Write at least one line'); return false; } DB.put(d).catch(() => {}).then(() => openDeck(d)); }, 'primary']]);
+}
+/* ============================ video export (MP4 / WebM) ============================ */
+async function exportVideo() {
+  stopEdit();
+  const per = Math.max(1, Math.min(30, +prompt('Seconds per slide?', '4') || 0)); if (!per) return;
+  const fmts = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const mime = fmts.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)); if (!mime) return toast('Video export needs Chrome or Edge');
+  const list = deck.slides.filter((x) => !x.hidden); toast('Preparing slides… (1/' + list.length + ')', 60000);
+  const frames = [];
+  try { for (let i = 0; i < list.length; i++) { toast(`Preparing slides… (${i + 1}/${list.length})`, 60000); const b = await slidePng(list[i]); frames.push(await createImageBitmap(b)); } }
+  catch (e) { return toast('Could not render slides: ' + e.message, 5000); }
+  const r = Math.min(1, 1920 / Math.max(W(), H())); const c = document.createElement('canvas'); c.width = Math.round((W() * r) / 2) * 2; c.height = Math.round((H() * r) / 2) * 2; const g = c.getContext('2d');
+  const stream = c.captureStream(30); const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 }); const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise((res) => (rec.onstop = res)); rec.start(500);
+  const total = per * frames.length, fade = 0.6, t0 = performance.now();
+  await new Promise((res) => { const tick = () => { const t = (performance.now() - t0) / 1000; if (t >= total) return res(); const i = Math.min(frames.length - 1, Math.floor(t / per)), lt = t - i * per; g.globalAlpha = 1; g.drawImage(frames[i], 0, 0, c.width, c.height); if (lt > per - fade && frames[i + 1]) { g.globalAlpha = (lt - (per - fade)) / fade; g.drawImage(frames[i + 1], 0, 0, c.width, c.height); } toast(`Recording video… ${Math.round((t / total) * 100)}%`, 2000); requestAnimationFrame(tick); }; tick(); });
+  rec.stop(); await done;
+  const blob = new Blob(chunks, { type: mime.split(';')[0] }); download(blob, `${slug(deck.name)}.${mime.includes('mp4') ? 'mp4' : 'webm'}`); toast('Video downloaded');
+}
 /* ============================ export ============================ */
 async function fontsReady() { try { await document.fonts.ready; } catch {} }
 function offscreen(s) { const holder = mk('div'); holder.style.cssText = `position:fixed;left:-${W() + 200}px;top:0;width:${W()}px;height:${H()}px;overflow:hidden;z-index:-1`; const r = mk('div', 'slide-root'); r.style.boxShadow = 'none'; holder.appendChild(r); document.body.appendChild(holder); renderSlide(s, r, 1); return holder; }
@@ -1206,8 +1553,9 @@ async function exportPptx() {
     P.defineLayout({ name: 'AM', width: W() / IN, height: H() / IN }); P.layout = 'AM';
     P.author = 'Ashtavakra Media'; P.company = 'Ashtavakra Media'; P.title = deck.name;
     const SH = { rect: 'rect', round: 'roundRect', ellipse: 'ellipse', triangle: 'triangle', rtriangle: 'rtTriangle', diamond: 'diamond', pentagon: 'pentagon', hexagon: 'hexagon', star: 'star5', arrow: 'rightArrow', larrow: 'leftArrow', chevron: 'chevron', line: 'line', arrowline: 'line', plus: 'plus', callout: 'wedgeRoundRectCallout', parallelogram: 'parallelogram', heart: 'heart' };
+    const psList = [];
     for (const s of deck.slides) {
-      const ps = P.addSlide();
+      const ps = P.addSlide(); psList.push(ps);
       if (s.hidden) ps.hidden = true;
       if (s.bg.type === 'color') ps.background = { color: hx(s.bg.color) };
       else if (s.bg.type === 'gradient') ps.background = { data: gradientPng(s.bg) };
@@ -1247,8 +1595,16 @@ async function exportPptx() {
           if (e.fit !== 'fill') o.sizing = { type: e.fit === 'contain' ? 'contain' : 'cover', w: pos.w, h: pos.h };
           if (e.radius >= Math.min(e.w, e.h) / 2) o.rounding = true;
           if (e.flipH) o.flipH = true; if (e.flipV) o.flipV = true;
+          if (e.alt) o.altText = e.alt;
           ps.addImage(o);
           if (e.border && e.borderW) ps.addShape(e.radius >= Math.min(e.w, e.h) / 2 ? P.ShapeType.ellipse : e.radius ? P.ShapeType.roundRect : P.ShapeType.rect, { ...pos, fill: { type: 'none' }, line: { color: hx(e.border), width: e.borderW * 0.5, dashType: dashOf(e.borderS) }, rectRadius: Math.min(0.5, (e.radius || 0) / Math.min(e.w, e.h)) });
+        } else if (e.type === 'camera') {
+          ps.addText('Live camera (Cameo)', { ...pos, shape: e.shape === 'circle' ? P.ShapeType.ellipse : P.ShapeType.roundRect, fill: { color: '111111' }, color: 'AAAAAA', fontSize: 12, align: 'center', valign: 'middle', line: e.border && e.borderW ? { color: hx(e.border), width: e.borderW * 0.5 } : { type: 'none' } });
+        } else if (e.type === 'media' && deck.assets[e.asset]) {
+          try { ps.addMedia({ ...pos, type: e.kind === 'audio' ? 'audio' : 'video', data: deck.assets[e.asset].replace(/^data:/, '') }); } catch { ps.addText((e.kind === 'audio' ? 'Audio: ' : 'Video: ') + (e.name || ''), { ...pos, fontSize: 12, color: '888888' }); }
+        } else if (e.type === 'zoom') {
+          const ti = deck.slides.findIndex((x) => x.id === e.target);
+          if (ti >= 0) { try { const b = await slidePng(deck.slides[ti]); const data = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); ps.addImage({ ...pos, data, hyperlink: { slide: ti + 1, tooltip: 'Go to slide ' + (ti + 1) } }); } catch {} }
         } else if (e.type === 'icon') {
           if (e.bg || (e.border && e.borderW)) ps.addShape(P.ShapeType.roundRect, { ...pos, fill: e.bg ? { color: hx(e.bg), transparency: Math.round((1 - (e.bgA ?? 1)) * 100) } : { type: 'none' }, line: e.border && e.borderW ? { color: hx(e.border), width: e.borderW * 0.5, dashType: dashOf(e.borderS) } : { type: 'none' }, rectRadius: Math.min(0.5, (e.radius ?? 999) / Math.min(e.w, e.h)) });
           ps.addImage({ ...pos, data: await iconPng(e) });
@@ -1262,6 +1618,17 @@ async function exportPptx() {
           if (e.bg || (e.border && e.borderW)) ps.addShape(e.radius ? P.ShapeType.roundRect : P.ShapeType.rect, { ...pos, fill: e.bg ? { color: hx(e.bg) } : { type: 'none' }, line: e.border && e.borderW ? { color: hx(e.border), width: e.borderW * 0.5, dashType: dashOf(e.borderS) } : { type: 'none' }, rectRadius: Math.min(0.5, (e.radius || 0) / Math.min(e.w, e.h)) });
           ps.addChart(type, data, { ...pos, barDir: e.kind === 'hbar' ? 'bar' : 'col', chartColors: pie ? CHART_COLORS.map(hx) : e.series.map((s2, i) => hx(s2.color || CHART_COLORS[i])), showLegend: !!e.legend, legendPos: pie ? 'r' : 't', legendColor: hx(e.textColor), legendFontSize: e.size * 0.5, showValue: !!e.values && !pie, showPercent: !!e.values && pie, dataLabelColor: pie ? 'FFFFFF' : hx(e.textColor), dataLabelFontSize: e.size * 0.45, catAxisLabelColor: hx(e.textColor), valAxisLabelColor: hx(e.textColor), catAxisLabelFontSize: e.size * 0.5, valAxisLabelFontSize: e.size * 0.45, valGridLine: e.grid ? { color: 'CCCCCC', size: 0.5 } : { style: 'none' }, catGridLine: { style: 'none' }, lineSize: 3, lineDataSymbolSize: 8, holeSize: 55 });
         }
+      }
+    }
+    // slide master items (logo, footer, numbers) on every slide
+    if (deck.master) {
+      const M = deck.master; const slidesP = psList;
+      for (let i = 0; i < deck.slides.length; i++) {
+        const s = deck.slides[i], ps = slidesP[i]; if (!ps || s.noMaster) continue; const pad = (W() * 0.03) / IN, fs = (W() / 90) * 0.5, col = hx(M.color || theme().body.color);
+        if (M.logo && deck.assets[M.logo]) { const im = await new Promise((r) => { const x = new Image(); x.onload = () => r(x); x.onerror = () => r(null); x.src = deck.assets[M.logo]; }); if (im) { const hh = (M.size || 90) / IN, ww = (hh * im.naturalWidth) / im.naturalHeight; ps.addImage({ data: deck.assets[M.logo], x: M.pos[1] === 'l' ? pad : W() / IN - pad - ww, y: M.pos[0] === 'b' ? H() / IN - pad - hh : pad, w: ww, h: hh }); } }
+        if (M.footer) ps.addText(M.footer, { x: 0, y: H() / IN - pad * 1.6, w: W() / IN, h: pad, align: 'center', fontSize: fs, color: col, fontFace: theme().body.font });
+        if (M.numbers && !(i === 0 && M.skipFirst)) ps.addText(String(i + 1), { x: M.pos === 'br' ? pad : W() / IN - pad - 1, y: H() / IN - pad * 1.6, w: 1, h: pad, align: M.pos === 'br' ? 'left' : 'right', fontSize: fs, color: col });
+        if (M.bar) ps.addShape(P.ShapeType.rect, { x: 0, y: H() / IN - Math.max(6, H() / 120) / IN, w: W() / IN, h: Math.max(6, H() / 120) / IN, fill: { color: hx(theme().accent) }, line: { type: 'none' } });
       }
     }
     const blob = await P.write({ outputType: 'blob' });
@@ -1310,10 +1677,10 @@ async function importDeck(file) {
     const d = JSON.parse(await file.text());
     if (!d || !Array.isArray(d.slides) || !d.w || !d.h) throw new Error('bad');
     d.id = uid(); d.updatedAt = Date.now(); d.name = String(d.name || 'Imported presentation').slice(0, 100);
-    d.assets = d.assets && typeof d.assets === 'object' ? Object.fromEntries(Object.entries(d.assets).filter(([, v]) => typeof v === 'string' && /^data:image\/(png|jpe?g|gif|webp);base64,/.test(v))) : {};
+    d.assets = d.assets && typeof d.assets === 'object' ? Object.fromEntries(Object.entries(d.assets).filter(([, v]) => typeof v === 'string' && /^data:(image\/(png|jpe?g|gif|webp)|video\/(mp4|webm|quicktime)|audio\/(mpeg|mp3|wav|x-wav|ogg|webm|mp4|aac|x-m4a));base64,/.test(v))) : {};
     d.slides.forEach((s) => {
       s.id = s.id || uid(); s.bg = s.bg && typeof s.bg === 'object' ? s.bg : { type: 'color', color: '#ffffff' };
-      s.els = (s.els || []).filter((e) => ['text', 'shape', 'image', 'table', 'chart', 'icon'].includes(e.type));
+      s.els = (s.els || []).filter((e) => ['text', 'shape', 'image', 'table', 'chart', 'icon', 'camera', 'media', 'zoom'].includes(e.type));
       s.els.forEach((e) => { e.id = e.id || uid(); if (e.html) e.html = sanitize(e.html); if (e.rows) e.rows = e.rows.map((r) => r.map(sanitize)); if (e.icon && !/^fa-(solid|regular|brands) fa-[a-z0-9-]+$/.test(e.icon)) e.icon = 'fa-solid fa-star'; e.anim = { ...NO_ANIM(), ...(e.anim || {}) }; });
     });
     await DB.put(d); openDeck(d); toast('Presentation imported');
@@ -1330,7 +1697,14 @@ function bindApp() {
   $('#notes').oninput = (e) => { slide().notes = e.target.value.slice(0, 5000); save(); };
   $('#present').onclick = () => present(cur);
   $('#presenter').onclick = openPresenter;
-  $$('[data-export]').forEach((b) => (b.onclick = () => { closeDD(); ({ pptx: exportPptx, pdf: exportPdf, png: () => exportPng(false), pngall: () => exportPng(true), backup: exportBackup })[b.dataset.export](); }));
+  $$('[data-export]').forEach((b) => (b.onclick = () => { closeDD(); ({ pptx: exportPptx, pdf: exportPdf, video: exportVideo, png: () => exportPng(false), pngall: () => exportPng(true), backup: exportBackup })[b.dataset.export](); }));
+  $('#rehearse').onclick = () => present(cur, null, { coach: true });
+  $('#add-camera').onclick = addCamera;
+  $('#media-in').onchange = (e) => { addMediaFile(e.target.files[0]); e.target.value = ''; };
+  $('#design-ideas').onclick = designIdeas;
+  $('#from-outline').onclick = outlineDialog;
+  const sa = $('#dd-smart'); Object.entries(LAYOUTS).filter(([, l]) => l.smart).forEach(([k, l]) => { const b = mk('button', '', `<div class="lt">${layoutPreview(k)}</div>${l.name}`); b.onclick = () => { closeDD(); addSmartArt(k); }; sa.appendChild(b); });
+  $('#add-zoom').onclick = () => { closeDD(); addSummaryZoom(); };
   $('#import-deck').onchange = (e) => { if (e.target.files[0]) importDeck(e.target.files[0]); e.target.value = ''; };
   addEventListener('beforeunload', () => { if (deck) DB.put(deck); });
 }

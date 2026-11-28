@@ -22,6 +22,7 @@
       <a href="/admin" class="btn ghost"><i class="fa-solid fa-arrow-left"></i><span class="hide-sm">Admin</span></a>
       <div class="brand"><span class="logo"><img src="/assets/img/icon-96.webp" alt="" /></span><b>Slides</b></div>
       <div class="spacer"></div>
+      <button class="btn primary" id="from-outline" title="Turn notes or an outline into slides"><i class="fa-solid fa-wand-magic-sparkles"></i><span class="hide-sm">From outline</span></button>
       <label class="btn ghost" title="Import a .amdeck backup"><i class="fa-solid fa-file-import"></i><span class="hide-sm">Import</span><input type="file" id="import-deck" accept=".amdeck,.json,application/json" hidden /></label>
     </header>
     <main class="home-main">
@@ -48,11 +49,13 @@
         <div class="dd-menu" id="dd-export" hidden>
           <button data-export="pptx"><i class="fa-solid fa-file-powerpoint"></i> PowerPoint (.pptx)</button>
           <button data-export="pdf"><i class="fa-solid fa-file-pdf"></i> PDF (print / save)</button>
+          <button data-export="video"><i class="fa-solid fa-film"></i> Video (MP4)</button>
           <button data-export="png"><i class="fa-solid fa-image"></i> Current slide as PNG</button>
           <button data-export="pngall"><i class="fa-solid fa-images"></i> All slides as PNG</button>
           <button data-export="backup"><i class="fa-solid fa-box-archive"></i> Backup (.amdeck)</button>
         </div>
       </div>
+      <button class="btn ghost" id="rehearse" title="Rehearse with Speaker Coach (pace + filler words, needs microphone)"><i class="fa-solid fa-microphone-lines"></i><span class="hide-sm">Rehearse</span></button>
       <button class="btn ghost" id="presenter" title="Presenter view (notes + timer)"><i class="fa-solid fa-person-chalkboard"></i><span class="hide-sm">Presenter</span></button>
       <button class="btn primary" id="present" title="Present from current slide (F5)"><i class="fa-solid fa-play"></i>Present</button>
     </header>
@@ -71,6 +74,12 @@
             <button data-chart="line"><i class="fa-solid fa-chart-line"></i> Line</button><button data-chart="pie"><i class="fa-solid fa-chart-pie"></i> Pie</button><button data-chart="doughnut"><i class="fa-regular fa-circle"></i> Doughnut</button></div></div>
         <div class="dd"><button class="tb" data-dd="icons" title="Icons"><i class="fa-regular fa-face-smile"></i><span>Icon</span></button>
           <div class="dd-menu grid6" id="dd-icons" hidden></div></div>
+        <div class="dd"><button class="tb" data-dd="smart" title="SmartArt diagrams"><i class="fa-solid fa-diagram-project"></i><span>SmartArt</span></button>
+          <div class="dd-menu layouts" id="dd-smart" hidden></div></div>
+        <label class="tb" title="Video or audio"><i class="fa-solid fa-photo-film"></i><span>Media</span><input type="file" id="media-in" accept="video/*,audio/*" hidden /></label>
+        <button class="tb" id="add-camera" title="Cameo — live webcam on the slide"><i class="fa-solid fa-camera"></i><span>Cameo</span></button>
+        <button class="tb" id="add-zoom" title="Summary zoom (clickable slide thumbnails)"><i class="fa-solid fa-magnifying-glass-plus"></i><span>Zoom</span></button>
+        <button class="tb" id="design-ideas" title="Design ideas for this slide"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Designer</span></button>
       </div>
       <div class="tb-sep"></div>
       <div class="tb-group" id="tb-text">
@@ -119,7 +128,12 @@
   <!-- ================= PRESENT ================= -->
   <div id="show" hidden>
     <div id="show-stage" class="slide-root"></div>
-    <div id="show-hud"><button data-s="prev" title="Previous (←)"><i class="fa-solid fa-chevron-left"></i></button><span id="show-count"></span><button data-s="next" title="Next (→ / Space / click)"><i class="fa-solid fa-chevron-right"></i></button><button data-s="exit" title="Exit (Esc)"><i class="fa-solid fa-xmark"></i></button></div>
+    <canvas id="show-ink"></canvas>
+    <div id="laser" hidden></div>
+    <div id="captions" hidden></div>
+    <div id="show-hud"><button data-s="prev" title="Previous (←)"><i class="fa-solid fa-chevron-left"></i></button><span id="show-count"></span><button data-s="next" title="Next (→ / Space / click)"><i class="fa-solid fa-chevron-right"></i></button>
+      <button data-tool="laser" title="Laser pointer (L)"><i class="fa-solid fa-circle-dot"></i></button><button data-tool="pen" title="Pen (D)"><i class="fa-solid fa-pen"></i></button><button data-tool="hl" title="Highlighter (H)"><i class="fa-solid fa-highlighter"></i></button><button data-tool="erase" title="Erase ink (E)"><i class="fa-solid fa-eraser"></i></button>
+      <button data-s="cc" title="Live captions (C)"><i class="fa-solid fa-closed-captioning"></i></button><button data-s="exit" title="Exit (Esc)"><i class="fa-solid fa-xmark"></i></button></div>
   </div>
 
   <div id="print-root" aria-hidden="true"></div>
