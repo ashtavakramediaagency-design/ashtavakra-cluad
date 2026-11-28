@@ -24,12 +24,16 @@ function toast(msg, ms = 2600) {
 /* ======================= constants ======================= */
 const ASPECTS = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080], '4:5': [1080, 1350], '4:3': [1440, 1080], '21:9': [2560, 1080] };
 const ASPECT_LABEL = { '16:9': '16:9 · YouTube / landscape', '9:16': '9:16 · Reels / Shorts / Stories', '1:1': '1:1 · Square post', '4:5': '4:5 · Instagram portrait', '4:3': '4:3 · Classic', '21:9': '21:9 · Cinematic' };
-const FONTS = ['Montserrat', 'Poppins', 'Plus Jakarta Sans', 'Space Grotesk', 'Bebas Neue', 'Anton', 'Oswald', 'Playfair Display', 'Pacifico', 'Arial', 'Georgia', 'Courier New'];
-const TRANSITIONS = [['none', 'None'], ['fade', 'Fade'], ['slide-left', 'Slide left'], ['slide-right', 'Slide right'], ['slide-up', 'Slide up'], ['slide-down', 'Slide down'], ['zoom', 'Zoom'], ['wipe', 'Wipe'], ['blur', 'Blur'], ['spin', 'Spin']];
-const TEXT_ANIMS = TRANSITIONS.concat([['typewriter', 'Typewriter']]);
-const MOTIONS = [['none', 'None'], ['zoom-in', 'Zoom in (Ken Burns)'], ['zoom-out', 'Zoom out'], ['pan-left', 'Pan left'], ['pan-right', 'Pan right'], ['pan-up', 'Pan up'], ['pan-down', 'Pan down']];
+const FONTS = ['Montserrat', 'Poppins', 'Plus Jakarta Sans', 'Space Grotesk', 'Inter', 'Roboto', 'Open Sans', 'Lato', 'Nunito', 'Raleway', 'Rubik', 'DM Sans', 'Outfit', 'Urbanist', 'Kanit', 'Bebas Neue', 'Anton', 'Oswald', 'Archivo Black', 'Bungee', 'Righteous', 'Russo One', 'Teko', 'Orbitron', 'Abril Fatface', 'Playfair Display', 'Merriweather', 'Cinzel', 'DM Serif Display', 'Pacifico', 'Dancing Script', 'Great Vibes', 'Lobster', 'Caveat', 'Permanent Marker', 'Kaushan Script', 'Noto Sans Devanagari', 'Hind', 'Mukta', 'Baloo 2', 'Yatra One', 'Rozha One', 'Kalam', 'Arial', 'Georgia', 'Impact', 'Courier New'];
+const SYS_FONTS = new Set(['Arial', 'Georgia', 'Impact', 'Courier New']);
+const KF_PROPS = ['x', 'y', 'scale', 'rot', 'opacity'];
+const SHAPES = [['rect', 'Rectangle', 'fa-solid fa-square'], ['round', 'Rounded', 'fa-regular fa-square'], ['circle', 'Circle', 'fa-solid fa-circle'], ['triangle', 'Triangle', 'fa-solid fa-play fa-rotate-270'], ['star', 'Star', 'fa-solid fa-star'], ['heart', 'Heart', 'fa-solid fa-heart'], ['arrow', 'Arrow', 'fa-solid fa-arrow-right'], ['line', 'Line', 'fa-solid fa-minus'], ['ring', 'Ring', 'fa-regular fa-circle'], ['bar', 'Progress bar', 'fa-solid fa-bars-progress']];
+const STICKERS = ['🔥', '⭐', '❤️', '👍', '👉', '✅', '❌', '💯', '🎉', '🚀', '💰', '📈', '📣', '😂', '😍', '😮', '🤔', '👏', '🙏', '💥', '⚡', '🎯', '🛒', '📞', '📍', '🕒', '🎁', '✨', '👀', '🆕'];
+const TRANSITIONS = [['none', 'None'], ['fade', 'Fade'], ['slide-left', 'Slide left'], ['slide-right', 'Slide right'], ['slide-up', 'Slide up'], ['slide-down', 'Slide down'], ['zoom', 'Zoom'], ['wipe', 'Wipe'], ['wipe-up', 'Wipe up'], ['circle', 'Circle reveal'], ['blur', 'Blur'], ['spin', 'Spin'], ['flash', 'Flash (white)'], ['glitch', 'Glitch'], ['shake', 'Shake'], ['flip3d', '3D flip'], ['cube', '3D turn'], ['zoom-blur', 'Zoom blur'], ['light-leak', 'Light leak']];
+const TEXT_ANIMS = TRANSITIONS.concat([['typewriter', 'Typewriter'], ['words', 'Word by word'], ['pop', 'Pop (bounce scale)'], ['bounce', 'Drop & bounce']]);
+const MOTIONS = [['none', 'None'], ['zoom-in', 'Zoom in (Ken Burns)'], ['zoom-out', 'Zoom out'], ['pan-left', 'Pan left'], ['pan-right', 'Pan right'], ['pan-up', 'Pan up'], ['pan-down', 'Pan down'], ['pulse', 'Pulse (beat)'], ['shake', 'Camera shake'], ['float', 'Float'], ['spin-slow', 'Slow spin'], ['vhs', 'VHS / retro'], ['leaks', 'Light leaks (loop)'], ['tilt3d', '3D tilt']];
 const BLENDS = [['source-over', 'Normal'], ['screen', 'Screen'], ['multiply', 'Multiply'], ['overlay', 'Overlay'], ['lighten', 'Lighten'], ['darken', 'Darken'], ['color-dodge', 'Color dodge'], ['difference', 'Difference']];
-const DEFAULT_FILTERS = { brightness: 100, contrast: 100, saturate: 100, hue: 0, blur: 0, grayscale: 0, sepia: 0, invert: 0, vignette: 0 };
+const DEFAULT_FILTERS = { brightness: 100, contrast: 100, saturate: 100, hue: 0, blur: 0, grayscale: 0, sepia: 0, invert: 0, vignette: 0, exposure: 0, temp: 0, tint: 0, lift: 0 };
 const PRESETS = {
   none: ['Original', {}],
   vivid: ['Vivid', { contrast: 115, saturate: 145 }],
@@ -41,6 +45,12 @@ const PRESETS = {
   faded: ['Faded', { contrast: 85, brightness: 110, saturate: 75 }],
   dramatic: ['Dramatic', { contrast: 140, saturate: 70, brightness: 90, vignette: 60 }],
   dreamy: ['Dreamy', { brightness: 110, saturate: 120, blur: 1, contrast: 92 }],
+  teal: ['Teal & orange', { contrast: 118, saturate: 125, hue: -8, sepia: 12, vignette: 30 }],
+  moody: ['Moody', { brightness: 88, contrast: 125, saturate: 70, vignette: 50 }],
+  bright: ['Bright & clean', { brightness: 112, contrast: 105, saturate: 112 }],
+  noir: ['Noir', { grayscale: 100, contrast: 150, brightness: 90, vignette: 65 }],
+  sunset: ['Golden hour', { sepia: 30, saturate: 140, brightness: 106, hue: -12 }],
+  matte: ['Matte film', { contrast: 82, brightness: 108, saturate: 90, sepia: 10 }],
 };
 const TEXT_PRESETS = [
   { name: 'Title', style: { font: 'Bebas Neue', size: 190, bold: false, color: '#ffffff', tIn: { type: 'zoom', dur: 0.6 }, tOut: { type: 'fade', dur: 0.4 } }, text: 'BIG TITLE' },
@@ -53,6 +63,12 @@ const TEXT_PRESETS = [
   { name: 'Typewriter', style: { font: 'Courier New', size: 64, bold: true, color: '#e2e8f0', tIn: { type: 'typewriter', dur: 1.5 } }, text: 'Typing effect…' },
   { name: 'Call to action', style: { font: 'Poppins', size: 64, bold: true, color: '#ffffff', bgColor: '#16a34a', bgOpacity: 100, y: 0.8, shadow: false, tIn: { type: 'slide-up', dur: 0.45 } }, text: 'DM us on WhatsApp' },
   { name: 'Brand', style: { font: 'Space Grotesk', size: 96, bold: true, color: '#ffffff', spacing: 8, tIn: { type: 'blur', dur: 0.8 } }, text: 'ASHTAVAKRA MEDIA' },
+  { name: 'Reel caption', style: { font: 'Montserrat', size: 78, bold: true, color: '#ffffff', strokeColor: '#000000', strokeW: 6, y: 0.7, shadow: false, tIn: { type: 'words', dur: 1.2 } }, text: 'Watch till the end' },
+  { name: 'Gold gradient', style: { font: 'Cinzel', size: 110, bold: true, color: '#fde68a', grad: true, color2: '#f97316', tIn: { type: 'pop', dur: 0.6 } }, text: 'PREMIUM' },
+  { name: 'Hindi title', style: { font: 'Baloo 2', size: 120, bold: true, color: '#ffffff', strokeColor: '#ea580c', strokeW: 5, tIn: { type: 'bounce', dur: 0.8 } }, text: 'नमस्ते!' },
+  { name: 'Price tag', style: { font: 'Archivo Black', size: 96, bold: false, color: '#111827', bgColor: '#facc15', bgOpacity: 100, shadow: false, tIn: { type: 'pop', dur: 0.5 } }, text: '₹999 ONLY' },
+  { name: 'Handwritten', style: { font: 'Caveat', size: 110, bold: true, color: '#ffffff' }, text: 'thank you ♥' },
+  { name: 'Glitch', style: { font: 'Orbitron', size: 110, bold: true, color: '#67e8f9', strokeColor: '#f43f5e', strokeW: 2, tIn: { type: 'glitch', dur: 0.6 } }, text: 'SALE LIVE' },
 ];
 const CARD_PRESETS = [
   { name: 'Intro card', bg: '#0b0b18', text: 'ASHTAVAKRA MEDIA', font: 'Space Grotesk', color: '#ffffff', size: 110 },
@@ -116,12 +132,34 @@ function newClip(type, trackId, start, dur, extra = {}) {
     bgColor: '#000000', bgOpacity: 0, strokeColor: '#000000', strokeW: 0, shadow: true, spacing: 0, tIn: { type: 'fade', dur: 0.5 },
   });
   if (type === 'color') base.color = '#7c3aed';
+  if (type === 'shape') Object.assign(base, { shape: 'round', color: '#f97316', color2: '', sw: 600, sh: 360, strokeColor: '#ffffff', strokeW: 0, radius: 40 });
+  if (type === 'adjust') Object.assign(base, { tIn: { type: 'fade', dur: 0.3 }, tOut: { type: 'fade', dur: 0.3 } });
+  // shared extras: keyframes, chroma key, mask, border, shadow
+  Object.assign(base, { kf: {}, key: { on: false, color: '#00ff00', sim: 32, smooth: 10 }, mask: 'none', radius: base.radius ?? 0, borderColor: '#ffffff', borderW: 0, dshadow: false });
   return Object.assign(base, clone(extra));
 }
 
 function normaliseClip(c) {
   const d = newClip(c.type, c.trackId, c.start, c.dur);
-  return { ...d, ...c, crop: { ...d.crop, ...(c.crop || {}) }, filters: { ...DEFAULT_FILTERS, ...(c.filters || {}) }, tIn: { ...d.tIn, ...(c.tIn || {}) }, tOut: { ...d.tOut, ...(c.tOut || {}) } };
+  return { ...d, ...c, crop: { ...d.crop, ...(c.crop || {}) }, filters: { ...DEFAULT_FILTERS, ...(c.filters || {}) }, tIn: { ...d.tIn, ...(c.tIn || {}) }, tOut: { ...d.tOut, ...(c.tOut || {}) }, key: { ...d.key, ...(c.key || {}) }, kf: c.kf || {} };
+}
+/* ---------- keyframes ---------- */
+function kfVal(c, k, local) {
+  const a = c.kf && c.kf[k]; if (!a || !a.length) return c[k];
+  if (local <= a[0][0]) return a[0][1];
+  const last = a[a.length - 1]; if (local >= last[0]) return last[1];
+  for (let i = 1; i < a.length; i++) if (local <= a[i][0]) { const [t0, v0] = a[i - 1], [t1, v1] = a[i]; return v0 + (v1 - v0) * ease(clamp((local - t0) / ((t1 - t0) || 1), 0, 1)); }
+  return c[k];
+}
+const hasKf = (c) => !!(c && c.kf && KF_PROPS.some((k) => c.kf[k] && c.kf[k].length));
+const kfTimes = (c) => [...new Set(KF_PROPS.flatMap((k) => (c.kf && c.kf[k] ? c.kf[k].map((p) => p[0]) : [])))].sort((a, b) => a - b);
+function localT(c) { return clamp(t - c.start, 0, c.dur); }
+function upsertKf(c, k, local, v) { c.kf = c.kf || {}; const a = (c.kf[k] = (c.kf[k] || []).filter((p) => Math.abs(p[0] - local) > 0.02)); a.push([+local.toFixed(3), v]); a.sort((x, y) => x[0] - y[0]); }
+function addKeyframe(c) { const local = localT(c); KF_PROPS.forEach((k) => upsertKf(c, k, local, kfVal(c, k, local))); }
+function delKeyframe(c, time) { KF_PROPS.forEach((k) => { if (c.kf[k]) c.kf[k] = c.kf[k].filter((p) => Math.abs(p[0] - time) > 0.02); }); }
+/* read/write a transform value: with keyframes the value at the playhead is edited (auto-key) */
+function tGet(c, k) { return hasKf(c) ? kfVal(c, k, localT(c)) : c[k]; }
+function tSet(c, k, v) { if (hasKf(c)) upsertKf(c, k, localT(c), v); else c[k] = v;
 }
 
 /* ======================= history ======================= */
@@ -201,8 +239,15 @@ function getEl(c) {
   const ac = audioCtx();
   const src = ac.createMediaElementSource(el);
   const gain = ac.createGain(); gain.gain.value = 0;
-  src.connect(gain); gain.connect(masterGain); gain.connect(recDest);
-  r = { el, gain, mediaId: c.mediaId };
+  // voice-cleanup + EQ chain (neutral until switched on in the inspector)
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 10;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 22000;
+  const bass = ac.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 200;
+  const treble = ac.createBiquadFilter(); treble.type = 'highshelf'; treble.frequency.value = 4000;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = 0; comp.ratio.value = 1;
+  src.connect(hp); hp.connect(lp); lp.connect(bass); bass.connect(treble); treble.connect(comp); comp.connect(gain);
+  gain.connect(masterGain); gain.connect(recDest);
+  r = { el, gain, hp, lp, bass, treble, comp, mediaId: c.mediaId };
   els.set(c.id, r);
   return r;
 }
@@ -352,6 +397,74 @@ function addTextClip(preset) {
   });
   loadFont(selClip().font);
 }
+function addShapeClip(shape) {
+  commit(() => {
+    const k = freeTrack('visual', t, 5, true);
+    const isBar = shape === 'bar', isLine = shape === 'line';
+    const W = S.project.w, H = S.project.h;
+    const c = newClip('shape', k.id, t, isBar ? Math.max(5, projectEnd() - t || 5) : 5, { shape, sw: isBar ? W * 0.9 : isLine ? W * 0.4 : Math.round(Math.min(W, H) * 0.35), sh: isBar ? Math.max(10, H * 0.012) : Math.round(Math.min(W, H) * 0.35), strokeW: isLine ? 12 : shape === 'ring' ? 24 : 0, color: isBar ? '#f97316' : '#f97316', color2: isBar ? 'rgba(255,255,255,0.25)' : '', y: isBar ? 0.97 : 0.5, radius: shape === 'round' ? 40 : 0, tIn: { type: isBar ? 'none' : 'pop', dur: 0.5 } });
+    S.clips.push(c); sel = c.id;
+  });
+}
+function addSticker(emo) {
+  commit(() => { const k = freeTrack('visual', t, 3, true); const c = newClip('text', k.id, t, 3, { text: emo, font: 'Arial', size: 220, bold: false, shadow: false, tIn: { type: 'pop', dur: 0.45 }, tOut: { type: 'zoom', dur: 0.3 }, motion: 'float' }); S.clips.push(c); sel = c.id; });
+}
+function addAdjustLayer() {
+  commit(() => { const k = freeTrack('visual', t, 5, true); const c = newClip('adjust', k.id, t, Math.max(5, projectEnd() - t || 5), { filters: { ...DEFAULT_FILTERS, ...PRESETS.cinematic[1] } }); S.clips.push(c); sel = c.id; });
+  toast('Adjustment layer added — it colours everything below it');
+}
+function parseSrt(txt) {
+  const toS = (x) => { const m = x.trim().replace(',', '.').match(/(\d+):(\d+):(\d+(?:\.\d+)?)/); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : NaN; };
+  return txt.replace(/\r/g, '').split(/\n\s*\n/).map((b) => { const lines = b.trim().split('\n'); const i = lines.findIndex((l) => l.includes('-->')); if (i < 0) return null; const [a, z] = lines[i].split('-->'); const text = lines.slice(i + 1).join('\n').replace(/<[^>]+>/g, '').trim(); const s0 = toS(a), s1 = toS(z); return text && s1 > s0 ? { s0, s1, text } : null; }).filter(Boolean);
+}
+async function importSrt(file) {
+  const cues = parseSrt(await file.text()); if (!cues.length) return toast('No subtitles found in that file');
+  commit(() => { const k = addTrack('visual'); cues.forEach((q) => S.clips.push(newClip('text', k.id, q.s0, Math.max(0.2, q.s1 - q.s0), { text: q.text, font: 'Plus Jakarta Sans', size: Math.round(S.project.h / 22), bold: true, color: '#ffffff', bgColor: '#000000', bgOpacity: 60, y: 0.86, shadow: false, tIn: { type: 'fade', dur: 0.15 }, tOut: { type: 'fade', dur: 0.15 } }))); });
+  toast(`Added ${cues.length} subtitles`);
+}
+function singleWords(c) {
+  const words = String(c.text || '').split(/\s+/).filter(Boolean); if (words.length < 2) return toast('Add a sentence with more than one word first');
+  const per = c.dur / words.length;
+  commit(() => {
+    S.clips = S.clips.filter((x) => x.id !== c.id);
+    words.forEach((w, i) => S.clips.push(newClip('text', c.trackId, +(c.start + i * per).toFixed(3), +Math.max(0.15, per).toFixed(3), { ...clone(c), id: uid(), start: +(c.start + i * per).toFixed(3), dur: +Math.max(0.15, per).toFixed(3), text: w.toUpperCase(), kf: {}, tIn: { type: 'pop', dur: Math.min(0.25, per * 0.6) }, tOut: { type: 'none', dur: 0.1 } })));
+    sel = null;
+  });
+  toast(`Split into ${words.length} word captions`);
+}
+function audioCategory(c) {
+  const m = getMedia(c.mediaId); const n = (m && m.name || '').toLowerCase(); const d = m ? m.duration : c.dur;
+  if (/voice|vo|record|mic|narrat|podcast|interview/.test(n) || c.type === 'video') return 'Dialogue';
+  if (/sfx|whoosh|click|pop|swoosh|ding|effect/.test(n) || d < 6) return 'Sound effect';
+  if (/music|song|beat|bgm|track|lofi/.test(n) || d > 45) return 'Music';
+  return 'Ambience';
+}
+function frameStats(c) {
+  const g = document.createElement('canvas'); g.width = g.height = 48; const x = g.getContext('2d', { willReadFrequently: true });
+  let src = null;
+  if (c.type === 'video') { const r = getEl(c); if (r && r.el.videoWidth) src = r.el; } else if (c.type === 'image') { const m = getMedia(c.mediaId); if (m) { const im = getImg(m); if (im.complete && im.naturalWidth) src = im; } }
+  if (!src) return null;
+  x.drawImage(src, 0, 0, 48, 48); const d = x.getImageData(0, 0, 48, 48).data; let r = 0, gg = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
+  r /= n; gg /= n; b /= n; return { r, g: gg, b, l: 0.2126 * r + 0.7152 * gg + 0.0722 * b };
+}
+function autoColour(c) {
+  const st = frameStats(c); if (!st) return toast('Move the playhead over this clip so a frame is visible');
+  commit(() => { const F = c.filters; F.exposure = Math.round(clamp(Math.log2(118 / Math.max(8, st.l)) * 50, -60, 60)); F.temp = Math.round(clamp(((st.b - st.r) / 255) * 220, -60, 60)); F.tint = Math.round(clamp(((st.g - (st.r + st.b) / 2) / 255) * 260, -50, 50)); F.contrast = Math.max(F.contrast, 106); F.saturate = Math.max(F.saturate, 108); });
+  toast('Auto colour applied');
+}
+function matchColour(c) {
+  const ref = S.clips.find((x) => x.id !== c.id && (x.type === 'video' || x.type === 'image') && t >= x.start && t < x.start + x.dur && S.tracks.indexOf(getTrack(x.trackId)) > S.tracks.indexOf(getTrack(c.trackId)))
+    || S.clips.find((x) => x.id !== c.id && (x.type === 'video' || x.type === 'image'));
+  if (!ref) return toast('Add another video or photo to match against');
+  const a = frameStats(c), b = frameStats(ref); if (!a || !b) return toast('Put the playhead where both clips have a frame loaded');
+  commit(() => { const F = c.filters; F.exposure = Math.round(clamp(Math.log2(Math.max(8, b.l) / Math.max(8, a.l)) * 50, -80, 80)); F.temp = Math.round(clamp((((b.r - b.b) - (a.r - a.b)) / 255) * 220, -80, 80)); F.tint = Math.round(clamp((((a.g - (a.r + a.b) / 2) - (b.g - (b.r + b.b) / 2)) / 255) * 260, -60, 60)); });
+  toast('Colours matched to “' + (ref.type === 'image' || ref.type === 'video' ? (getMedia(ref.mediaId) || {}).name || 'clip' : 'clip') + '”');
+}
+function autoReframe(aspect, fit) {
+  commit(() => { S.project.aspect = aspect; applyAspect(); S.clips.forEach((c) => { if (c.type === 'video' || c.type === 'image') { c.fit = fit; c.x = 0.5; c.y = 0.5; c.scale = 1; c.kf = {}; } }); });
+  toast('Reframed to ' + aspect);
+}
 function addColorClip(color, card) {
   commit(() => {
     const k = freeTrack('visual', t, 5, false);
@@ -368,6 +481,7 @@ function addColorClip(color, card) {
 function splitClip(c, at) {
   const off = at - c.start;
   const right = { ...clone(c), id: uid(), start: at, dur: c.dur - off };
+  if (hasKf(c)) KF_PROPS.forEach((k) => { if (!c.kf[k] || !c.kf[k].length) return; const v = kfVal(c, k, off); right.kf[k] = [[0, v], ...c.kf[k].filter((p) => p[0] > off).map(([tt, vv]) => [+(tt - off).toFixed(3), vv])]; c.kf[k] = [...c.kf[k].filter((p) => p[0] < off), [+off.toFixed(3), v]]; });
   if (isAV(c)) right.in = c.in + off * c.speed;
   right.tIn = { ...right.tIn, type: c.type === 'text' ? c.tIn.type : 'none' };
   c.tOut = { ...c.tOut, type: 'none' };
@@ -512,7 +626,8 @@ function syncMedia() {
         if (!el.seeking && Math.abs(el.currentTime - target) > 0.03) el.currentTime = target;
       }
       const audible = !(k && (k.muted || (k.kind === 'visual' && k.hidden)));
-      r.gain.gain.value = audible ? (c.volume ?? 1) * clipFade(c, t - c.start) : 0;
+      r.gain.gain.value = audible && !S.project.mute ? (c.volume ?? 1) * clipFade(c, t - c.start) : 0;
+      if (r.hp) { const cl = !!c.clean; r.hp.frequency.value = cl ? 90 : 10; r.lp.frequency.value = cl ? 9000 : 22000; r.comp.threshold.value = cl || c.loud ? -26 : 0; r.comp.ratio.value = cl || c.loud ? 4 : 1; r.bass.gain.value = c.bass || 0; r.treble.gain.value = (c.treble || 0) + (cl ? 2 : 0); }
     } else {
       if (!el.paused) el.pause();
       r.gain.gain.value = 0;
@@ -539,6 +654,18 @@ function tick(ts) {
 }
 
 /* ======================= rendering ======================= */
+function gradeFilter(id, f) {
+  if (!f.exposure && !f.temp && !f.tint && !f.lift) return '';
+  let svg = document.getElementById('grade-defs');
+  if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'grade-defs'; svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute'; document.body.appendChild(svg); }
+  const fid = 'cg-' + id; let fe = document.getElementById(fid);
+  if (!fe) { fe = document.createElementNS('http://www.w3.org/2000/svg', 'filter'); fe.id = fid; fe.setAttribute('color-interpolation-filters', 'sRGB'); const m = document.createElementNS('http://www.w3.org/2000/svg', 'feColorMatrix'); m.setAttribute('type', 'matrix'); fe.appendChild(m); svg.appendChild(fe); }
+  const ex = Math.pow(2, (f.exposure || 0) / 50), T = (f.temp || 0) / 100, G = (f.tint || 0) / 100, L = (f.lift || 0) / 400;
+  const r = ex * (1 + 0.18 * T) * (1 + 0.06 * G), g = ex * (1 - 0.12 * G), b = ex * (1 - 0.18 * T) * (1 + 0.06 * G);
+  const vals = `${r * (1 - L)} 0 0 0 ${L} 0 ${g * (1 - L)} 0 0 ${L} 0 0 ${b * (1 - L)} 0 ${L} 0 0 0 1 0`;
+  const m = fe.firstChild; if (m.getAttribute('values') !== vals) m.setAttribute('values', vals);
+  return `url(#${fid}) `;
+}
 function filterStr(f, extraBlur) {
   const b = (f.blur || 0) + (extraBlur || 0);
   if (f.brightness === 100 && f.contrast === 100 && f.saturate === 100 && !f.hue && !f.grayscale && !f.sepia && !f.invert && !b) return 'none';
@@ -559,7 +686,53 @@ function draw() {
   $('#stage-empty').hidden = S.clips.length > 0;
   if (exportCv) exportCtx.drawImage(cv, 0, 0, exportCv.width, exportCv.height);
 }
+const keyCache = new Map();
+function keyedSource(c, src, sx, sy, sW, sH) {
+  // green-screen: copy the frame to a small canvas and make pixels near the key colour transparent
+  const r = Math.min(1, 960 / Math.max(sW, sH));
+  const w = Math.max(2, Math.round(sW * r)), h = Math.max(2, Math.round(sH * r));
+  let cv2 = keyCache.get(c.id); if (!cv2) { cv2 = document.createElement('canvas'); keyCache.set(c.id, cv2); }
+  if (cv2.width !== w || cv2.height !== h) { cv2.width = w; cv2.height = h; }
+  const g = cv2.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, w, h); g.drawImage(src, sx, sy, sW, sH, 0, 0, w, h);
+  const im = g.getImageData(0, 0, w, h), d = im.data;
+  const hx = (c.key.color || '#00ff00').replace('#', ''); const kr = parseInt(hx.slice(0, 2), 16), kg = parseInt(hx.slice(2, 4), 16), kb = parseInt(hx.slice(4, 6), 16);
+  const sim = (c.key.sim / 100) * 442, sm = Math.max(1, (c.key.smooth / 100) * 442);
+  const gDom = kg > kr && kg > kb, bDom = kb > kr && kb > kg;
+  for (let i = 0; i < d.length; i += 4) {
+    const dist = Math.hypot(d[i] - kr, d[i + 1] - kg, d[i + 2] - kb);
+    if (dist < sim) d[i + 3] = 0;
+    else if (dist < sim + sm) { d[i + 3] = Math.round(d[i + 3] * ((dist - sim) / sm)); if (gDom) d[i + 1] = Math.min(d[i + 1], (d[i] + d[i + 2]) / 2 + 10); else if (bDom) d[i + 2] = Math.min(d[i + 2], (d[i] + d[i + 1]) / 2 + 10); }
+  }
+  g.putImageData(im, 0, 0); return cv2;
+}
+function shapePath(kind, w, h, radius) {
+  const P = new Path2D(), x = -w / 2, y = -h / 2;
+  switch (kind) {
+    case 'circle': case 'ring': P.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2); break;
+    case 'round': if (P.roundRect) P.roundRect(x, y, w, h, Math.min(radius, w / 2, h / 2)); else P.rect(x, y, w, h); break;
+    case 'triangle': P.moveTo(0, y); P.lineTo(w / 2, h / 2); P.lineTo(x, h / 2); P.closePath(); break;
+    case 'star': for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.42 : 1; P[i ? 'lineTo' : 'moveTo']((w / 2) * r * Math.cos(a), (h / 2) * r * Math.sin(a)); } P.closePath(); break;
+    case 'heart': P.moveTo(0, h / 2); P.bezierCurveTo(-w * 0.4, h * 0.2, x, -h * 0.05, x, -h * 0.22); P.bezierCurveTo(x, -h * 0.42, -w * 0.2, y, -w * 0.2, y); P.bezierCurveTo(-w * 0.1, y, 0, -h * 0.44, 0, -h * 0.34); P.bezierCurveTo(0, -h * 0.44, w * 0.1, y, w * 0.2, y); P.bezierCurveTo(w * 0.42, y, w / 2, -h * 0.42, w / 2, -h * 0.22); P.bezierCurveTo(w / 2, -h * 0.05, w * 0.4, h * 0.2, 0, h / 2); break;
+    case 'arrow': P.moveTo(x, -h * 0.2); P.lineTo(w * 0.12, -h * 0.2); P.lineTo(w * 0.12, y); P.lineTo(w / 2, 0); P.lineTo(w * 0.12, h / 2); P.lineTo(w * 0.12, h * 0.2); P.lineTo(x, h * 0.2); P.closePath(); break;
+    case 'line': case 'bar': P.rect(x, y, w, h); break;
+    default: P.rect(x, y, w, h);
+  }
+  return P;
+}
+function drawAdjust(c, local, W, H) {
+  let alpha = c.opacity;
+  if (c.tIn.dur > 0 && local < c.tIn.dur) alpha *= clamp(local / c.tIn.dur, 0, 1);
+  if (c.tOut.dur > 0 && c.dur - local < c.tOut.dur) alpha *= clamp((c.dur - local) / c.tOut.dur, 0, 1);
+  if (alpha <= 0.002) return;
+  let tmp = keyCache.get('adj'); if (!tmp) { tmp = document.createElement('canvas'); keyCache.set('adj', tmp); }
+  if (tmp.width !== W || tmp.height !== H) { tmp.width = W; tmp.height = H; }
+  const g = tmp.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(cv, 0, 0);
+  cx.save(); cx.globalAlpha = alpha; { const fs = filterStr(c.filters), gf = gradeFilter(c.id, c.filters); cx.filter = gf ? gf + (fs === 'none' ? '' : fs) : fs; } cx.drawImage(tmp, 0, 0); cx.filter = 'none';
+  if (c.filters.vignette > 0) { const gr = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.hypot(W, H) / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${c.filters.vignette / 100})`); cx.fillStyle = gr; cx.fillRect(0, 0, W, H); }
+  cx.restore();
+}
 function drawClip(c, local, W, H) {
+  if (c.type === 'adjust') return drawAdjust(c, local, W, H);
   let src = null, sw = 0, sh = 0;
   if (c.type === 'video') {
     const r = getEl(c); if (!r || !r.el.videoWidth || r.el.readyState < 1) return;
@@ -569,7 +742,8 @@ function drawClip(c, local, W, H) {
     const im = getImg(m); if (!im.complete || !im.naturalWidth) return;
     src = im; sw = im.naturalWidth; sh = im.naturalHeight;
   }
-  let alpha = c.opacity, tx = 0, ty = 0, sc = 1, spin = 0, wipe = 1, blur = 0, chars = 1;
+  const K = (k) => kfVal(c, k, local);
+  let alpha = K('opacity'), tx = 0, ty = 0, sc = 1, spin = 0, wipe = 1, blur = 0, chars = 1, wordMode = false, circ = 1, wipeUp = 1, flash = 0, flipX = 1, leak = 0, vhs = false;
   const fx = (type, p, dir) => {
     const inn = dir === 'in';
     switch (type) {
@@ -583,9 +757,21 @@ function drawClip(c, local, W, H) {
       case 'blur': blur += (1 - p) * 30; alpha *= p; break;
       case 'spin': spin += (inn ? -1 : 1) * 180 * (1 - p); sc *= Math.max(0.01, p); break;
       case 'typewriter': chars = Math.min(chars, p); break;
+      case 'words': chars = Math.min(chars, p); wordMode = true; break;
+      case 'pop': { const q2 = p - 1; sc *= Math.max(0.01, 1 + 2.70158 * q2 * q2 * q2 + 1.70158 * q2 * q2); alpha *= Math.min(1, p * 3); break; }
+      case 'bounce': { const b = (x) => { const n = 7.5625, d1 = 2.75; if (x < 1 / d1) return n * x * x; if (x < 2 / d1) return n * (x -= 1.5 / d1) * x + 0.75; if (x < 2.5 / d1) return n * (x -= 2.25 / d1) * x + 0.9375; return n * (x -= 2.625 / d1) * x + 0.984375; }; ty -= (inn ? 1 : -1) * H * 0.5 * (1 - (inn ? b(p) : p)); alpha *= Math.min(1, p * 4); break; }
+      case 'wipe-up': wipeUp = Math.min(wipeUp, p); break;
+      case 'circle': circ = Math.min(circ, p); break;
+      case 'flash': flash = Math.max(flash, 1 - p); break;
+      case 'glitch': if (p < 1) { tx += (Math.random() - 0.5) * W * 0.04 * (1 - p); alpha *= Math.random() > 0.25 * (1 - p) ? 1 : 0.2; } break;
+      case 'shake': if (p < 1) { tx += Math.sin(p * 60) * W * 0.02 * (1 - p); ty += Math.cos(p * 47) * H * 0.02 * (1 - p); } break;
+      case 'flip3d': flipX *= Math.max(0.001, Math.abs(Math.cos((1 - p) * Math.PI / 2))); alpha *= p > 0.02 ? 1 : 0; break;
+      case 'cube': flipX *= Math.max(0.001, p); tx += (inn ? 1 : -1) * W * 0.5 * (1 - p) * 0.6; alpha *= Math.min(1, p * 2); break;
+      case 'zoom-blur': sc *= 1 + (1 - p) * 0.6; blur += (1 - p) * 18; alpha *= p; break;
+      case 'light-leak': leak = Math.max(leak, 1 - p); alpha *= Math.min(1, p * 1.6); break;
     }
   };
-  if (c.tIn.type !== 'none' && c.tIn.dur > 0 && local < c.tIn.dur) fx(c.tIn.type, c.tIn.type === 'typewriter' ? clamp(local / c.tIn.dur, 0, 1) : ease(clamp(local / c.tIn.dur, 0, 1)), 'in');
+  if (c.tIn.type !== 'none' && c.tIn.dur > 0 && local < c.tIn.dur) fx(c.tIn.type, ['typewriter', 'words', 'pop', 'bounce'].includes(c.tIn.type) ? clamp(local / c.tIn.dur, 0, 1) : ease(clamp(local / c.tIn.dur, 0, 1)), 'in');
   const rem = c.dur - local;
   if (c.tOut.type !== 'none' && c.tOut.dur > 0 && rem < c.tOut.dur) fx(c.tOut.type, ease(clamp(rem / c.tOut.dur, 0, 1)), 'out');
   const q = clamp(local / c.dur, 0, 1);
@@ -596,21 +782,47 @@ function drawClip(c, local, W, H) {
     case 'pan-right': sc *= 1.15; tx -= W * 0.06 * (1 - 2 * q); break;
     case 'pan-up': sc *= 1.15; ty += H * 0.06 * (1 - 2 * q); break;
     case 'pan-down': sc *= 1.15; ty -= H * 0.06 * (1 - 2 * q); break;
+    case 'pulse': sc *= 1 + 0.06 * Math.pow(Math.max(0, Math.sin(local * Math.PI * 2)), 8); break;
+    case 'shake': tx += Math.sin(local * 37) * W * 0.006 + Math.sin(local * 23) * W * 0.004; ty += Math.cos(local * 31) * H * 0.006; break;
+    case 'float': ty += Math.sin(local * 1.6) * H * 0.015; spin += Math.sin(local * 1.1) * 1.5; break;
+    case 'spin-slow': spin += local * 20; break;
+    case 'vhs': vhs = true; tx += (Math.random() < 0.08 ? (Math.random() - 0.5) * W * 0.01 : 0); break;
+    case 'leaks': leak = Math.max(leak, 0.35 + 0.25 * Math.sin(local * 1.3)); break;
+    case 'tilt3d': flipX *= 0.85 + 0.15 * Math.cos(local * 1.2); spin += Math.sin(local * 1.2) * 2; break;
   }
   if (alpha <= 0.002) return;
 
   cx.save();
   cx.globalAlpha = clamp(alpha, 0, 1);
   cx.globalCompositeOperation = c.blend || 'source-over';
-  cx.filter = filterStr(c.filters, blur);
-  const px = c.x * W + tx, py = c.y * H + ty;
+  { const fs = filterStr(c.filters, blur), gf = gradeFilter(c.id, c.filters); cx.filter = gf ? gf + (fs === 'none' ? '' : fs) : fs; }
+  const px = K('x') * W + tx, py = K('y') * H + ty, rot = K('rot') || 0;
   cx.translate(px, py);
-  cx.rotate(((c.rot || 0) + spin) * Math.PI / 180);
-  const s = c.scale * sc;
-  cx.scale(s * (c.flipH ? -1 : 1), s * (c.flipV ? -1 : 1));
+  cx.rotate((rot + spin) * Math.PI / 180);
+  const s = K('scale') * sc;
+  cx.scale(s * flipX * (c.flipH ? -1 : 1), s * (c.flipV ? -1 : 1));
   let bw = W, bh = H;
+  const revealClip = (w2, h2) => {
+    if (wipe < 1 || wipeUp < 1 || circ < 1) { cx.beginPath(); if (circ < 1) cx.ellipse(0, 0, (Math.hypot(w2, h2) / 2) * circ, (Math.hypot(w2, h2) / 2) * circ, 0, 0, Math.PI * 2); else cx.rect(-w2 / 2, h2 / 2 - h2 * wipeUp, w2 * wipe, h2 * wipeUp); cx.clip(); }
+  };
   if (c.type === 'text') {
-    [bw, bh] = drawText(c, chars, wipe);
+    if (wipeUp < 1 || circ < 1) revealClip(W * 2, H * 2);
+    [bw, bh] = drawText(c, chars, wipe, wordMode);
+  } else if (c.type === 'shape') {
+    bw = c.sw; bh = c.shape === 'line' ? Math.max(4, c.strokeW || 12) : c.sh;
+    revealClip(bw, bh);
+    const P = shapePath(c.shape, bw, bh, c.radius || 0);
+    if (c.dshadow) { cx.shadowColor = 'rgba(0,0,0,.45)'; cx.shadowBlur = 30; cx.shadowOffsetY = 12; }
+    if (c.shape === 'ring') { cx.lineWidth = Math.max(4, c.strokeW || bw * 0.08); cx.strokeStyle = c.color; cx.stroke(P); }
+    else if (c.shape === 'bar') {
+      cx.fillStyle = c.color2 || 'rgba(255,255,255,.2)'; cx.fill(P);
+      const prog = clamp(local / c.dur, 0, 1); cx.save(); cx.clip(P); cx.fillStyle = c.color; cx.fillRect(-bw / 2, -bh / 2, bw * prog, bh); cx.restore();
+    } else {
+      if (c.color2) { const gr = cx.createLinearGradient(-bw / 2, 0, bw / 2, 0); gr.addColorStop(0, c.color); gr.addColorStop(1, c.color2); cx.fillStyle = gr; } else cx.fillStyle = c.color;
+      cx.fill(P);
+    }
+    cx.shadowColor = 'transparent';
+    if (c.strokeW > 0 && c.shape !== 'ring' && c.shape !== 'line') { cx.lineWidth = c.strokeW; cx.strokeStyle = c.strokeColor; cx.lineJoin = 'round'; cx.stroke(P); }
   } else if (c.type === 'color') {
     if (wipe < 1) { cx.beginPath(); cx.rect(-bw / 2, -bh / 2, bw * wipe, bh); cx.clip(); }
     cx.fillStyle = c.color; cx.fillRect(-bw / 2, -bh / 2, bw, bh);
@@ -619,10 +831,23 @@ function drawClip(c, local, W, H) {
     const sx = sw * cr.l / 100, sy = sh * cr.t / 100;
     const sW = sw * (1 - (cr.l + cr.r) / 100), sH = sh * (1 - (cr.t + cr.b) / 100);
     if (sW < 2 || sH < 2) { cx.restore(); return; }
+    if (c.fit === 'blurfill') {
+      // blurred, zoomed copy fills the frame behind the full picture (for vertical reels from landscape video)
+      const rc = Math.max(W / sW, H / sH); const f0 = cx.filter; cx.filter = (f0 === 'none' ? '' : f0 + ' ') + 'blur(40px) brightness(70%)';
+      cx.drawImage(src, sx, sy, sW, sH, (-sW * rc * 1.1) / 2, (-sH * rc * 1.1) / 2, sW * rc * 1.1, sH * rc * 1.1); cx.filter = f0;
+    }
     if (c.fit === 'stretch') { bw = W; bh = H; }
     else { const r = c.fit === 'cover' ? Math.max(W / sW, H / sH) : Math.min(W / sW, H / sH); bw = sW * r; bh = sH * r; }
-    if (wipe < 1) { cx.beginPath(); cx.rect(-bw / 2, -bh / 2, bw * wipe, bh); cx.clip(); }
-    cx.drawImage(src, sx, sy, sW, sH, -bw / 2, -bh / 2, bw, bh);
+    let img = src, isx = sx, isy = sy, isW = sW, isH = sH;
+    if (c.key && c.key.on) { img = keyedSource(c, src, sx, sy, sW, sH); isx = 0; isy = 0; isW = img.width; isH = img.height; }
+    revealClip(bw, bh);
+    const masked = c.mask && c.mask !== 'none';
+    const mpath = masked ? shapePath(c.mask === 'round' ? 'round' : c.mask, bw, bh, (Math.min(bw, bh) / 2) * ((c.radius || 0) / 100)) : null;
+    if (c.dshadow) { cx.save(); cx.shadowColor = 'rgba(0,0,0,.55)'; cx.shadowBlur = Math.min(bw, bh) * 0.06; cx.shadowOffsetY = Math.min(bw, bh) * 0.03; cx.fillStyle = '#000'; if (mpath) cx.fill(mpath); else cx.fillRect(-bw / 2, -bh / 2, bw, bh); cx.restore(); }
+    if (mpath) { cx.save(); cx.clip(mpath); }
+    cx.drawImage(img, isx, isy, isW, isH, -bw / 2, -bh / 2, bw, bh);
+    if (mpath) cx.restore();
+    if (c.borderW > 0) { cx.save(); cx.filter = 'none'; cx.lineWidth = c.borderW / Math.max(0.05, s); cx.strokeStyle = c.borderColor; if (mpath) cx.stroke(mpath); else cx.strokeRect(-bw / 2, -bh / 2, bw, bh); cx.restore(); }
   }
   if (c.filters.vignette > 0 && c.type !== 'text') {
     cx.filter = 'none'; cx.globalCompositeOperation = 'source-over';
@@ -631,15 +856,20 @@ function drawClip(c, local, W, H) {
     cx.fillStyle = g; cx.fillRect(-bw / 2, -bh / 2, bw, bh);
   }
   cx.restore();
-  boxes.push({ id: c.id, x: px, y: py, w: Math.abs(bw * s), h: Math.abs(bh * s), rot: (c.rot || 0) + spin });
+  if (flash > 0) { cx.save(); cx.globalAlpha = flash; cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, W, H); cx.restore(); }
+  if (leak > 0) { cx.save(); cx.globalCompositeOperation = 'screen'; cx.globalAlpha = clamp(leak, 0, 1); const lx = W * (0.2 + 0.6 * ((Math.sin(local * 0.7) + 1) / 2)); const gr = cx.createRadialGradient(lx, H * 0.2, 0, lx, H * 0.2, Math.max(W, H) * 0.7); gr.addColorStop(0, 'rgba(255,170,60,0.95)'); gr.addColorStop(0.4, 'rgba(255,80,40,0.45)'); gr.addColorStop(1, 'rgba(255,0,80,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, W, H); cx.restore(); }
+  if (vhs) { cx.save(); cx.globalAlpha = 0.12; cx.fillStyle = '#000'; for (let yy = (local * 40) % 6; yy < H; yy += 6) cx.fillRect(0, yy, W, 2); cx.globalAlpha = 0.18; cx.globalCompositeOperation = 'screen'; cx.fillStyle = '#ff004c'; cx.fillRect(0, H * ((local * 0.23) % 1), W, H * 0.015); cx.restore(); }
+  boxes.push({ id: c.id, x: px, y: py, w: Math.abs(bw * s), h: Math.abs(bh * s), rot: rot + spin });
 }
-function drawText(c, chars, wipe) {
+function drawText(c, chars, wipe, wordMode) {
   cx.font = `${c.italic ? 'italic ' : ''}${c.bold ? '700' : '400'} ${c.size}px "${c.font}", sans-serif`;
   cx.textBaseline = 'middle';
   if ('letterSpacing' in cx) cx.letterSpacing = (c.spacing || 0) + 'px';
   const full = String(c.text || '');
   const lines = full.split('\n');
-  const shown = (chars < 1 ? full.slice(0, Math.round(full.length * chars)) : full).split('\n');
+  let cut = full;
+  if (chars < 1) { if (wordMode) { const words = full.split(/(\s+)/); const n = Math.ceil((words.length / 2) * chars); let i = 0, w = 0; cut = ''; while (i < words.length && w < n) { cut += words[i]; if (!/^\s+$/.test(words[i])) w++; i++; } } else cut = full.slice(0, Math.round(full.length * chars)); }
+  const shown = cut.split('\n');
   const lh = c.size * 1.22;
   const pad = c.size * 0.32;
   const bw = Math.max(10, ...lines.map((l) => cx.measureText(l).width)) + pad * 2;
@@ -654,10 +884,18 @@ function drawText(c, chars, wipe) {
   cx.textAlign = c.align;
   const ax = c.align === 'left' ? -bw / 2 + pad : c.align === 'right' ? bw / 2 - pad : 0;
   if (c.shadow) { cx.shadowColor = 'rgba(0,0,0,.6)'; cx.shadowBlur = c.size * 0.2; cx.shadowOffsetY = c.size * 0.05; }
+  if (c.depth > 0) {
+    // extruded 3D text: stack copies behind the face, then the face on top
+    const dx = Math.cos(((c.depthAng ?? 45) * Math.PI) / 180), dy = Math.sin(((c.depthAng ?? 45) * Math.PI) / 180);
+    const sc0 = cx.shadowColor; cx.shadowColor = 'transparent';
+    for (let d2 = Math.round(c.depth); d2 >= 1; d2--) shown.forEach((line, i) => { const y = -bh / 2 + pad * 0.45 + lh * (i + 0.5); cx.fillStyle = c.depthColor || '#7c2d12'; cx.fillText(line, ax + dx * d2, y + dy * d2); });
+    cx.shadowColor = sc0;
+  }
   shown.forEach((line, i) => {
     const y = -bh / 2 + pad * 0.45 + lh * (i + 0.5);
     if (c.strokeW > 0) { cx.lineJoin = 'round'; cx.lineWidth = c.strokeW * 2; cx.strokeStyle = c.strokeColor; cx.strokeText(line, ax, y); }
-    cx.fillStyle = c.color; cx.fillText(line, ax, y);
+    if (c.grad && c.color2) { const gr = cx.createLinearGradient(0, y - c.size / 2, 0, y + c.size / 2); gr.addColorStop(0, c.color); gr.addColorStop(1, c.color2); cx.fillStyle = gr; } else cx.fillStyle = c.color;
+    cx.fillText(line, ax, y);
   });
   cx.shadowColor = 'transparent';
   if ('letterSpacing' in cx) cx.letterSpacing = '0px';
@@ -747,8 +985,11 @@ function clipEl(c, k) {
     d.style.backgroundSize = `${(m.duration / c.speed) * zoom}px 100%`;
     d.style.backgroundPosition = `${-(c.in / c.speed) * zoom}px 0`;
   }
-  const ic = { video: 'fa-solid fa-film', image: 'fa-regular fa-image', audio: 'fa-solid fa-music', text: 'fa-solid fa-font', color: 'fa-solid fa-square' }[c.type];
-  const name = c.type === 'text' ? (c.text || '').replace(/\n/g, ' ') : c.type === 'color' ? 'Colour' : m ? m.name : 'Missing media';
+  if (c.type === 'shape') d.style.backgroundColor = c.color;
+  if (c.type === 'adjust') d.style.background = 'repeating-linear-gradient(135deg,#4c1d95 0 10px,#5b21b6 10px 20px)';
+  const ic = { video: 'fa-solid fa-film', image: 'fa-regular fa-image', audio: 'fa-solid fa-music', text: 'fa-solid fa-font', color: 'fa-solid fa-square', shape: 'fa-solid fa-shapes', adjust: 'fa-solid fa-sliders' }[c.type];
+  const name = c.type === 'text' ? (c.text || '').replace(/\n/g, ' ') : c.type === 'color' ? 'Colour' : c.type === 'shape' ? 'Shape · ' + c.shape : c.type === 'adjust' ? 'Adjustment layer' : m ? m.name : 'Missing media';
+  if (hasKf(c)) kfTimes(c).forEach((kt) => { const k2 = mk('i', 'kf-dot'); k2.style.left = kt * zoom - 5 + 'px'; d.append(k2); });
   const lbl = mk('div', 'lbl'); lbl.append(icon(ic), document.createTextNode(name));
   if (c.speed !== 1) lbl.append(mk('span', 'badge', c.speed + 'x'));
   if (c.type === 'video' && (c.volume === 0 || c.detached)) { const b = mk('span', 'badge'); b.append(icon('fa-solid fa-volume-xmark')); lbl.append(b); }
@@ -903,14 +1144,14 @@ function bindPreview() {
     if (!hit) { setSel(null); return; }
     setSel(hit.id);
     const c = getClip(hit.id); if (!c || getTrack(c.trackId)?.locked) return;
-    const o = { x: c.x, y: c.y }; let moved = false;
+    const o = { x: tGet(c, 'x'), y: tGet(c, 'y') }; let moved = false;
     ov.setPointerCapture(e.pointerId); ov.style.cursor = 'grabbing';
     const mv = (ev) => {
       const [qx, qy] = toCanvas(ev);
       if (!moved) { pushHistory(); moved = true; }
       let nx = o.x + (qx - px) / ov.width, ny = o.y + (qy - py) / ov.height;
       if (snapOn) { if (Math.abs(nx - 0.5) < 0.012) nx = 0.5; if (Math.abs(ny - 0.5) < 0.012) ny = 0.5; }
-      c.x = +nx.toFixed(4); c.y = +ny.toFixed(4);
+      tSet(c, 'x', +nx.toFixed(4)); tSet(c, 'y', +ny.toFixed(4));
     };
     const up = () => { ov.removeEventListener('pointermove', mv); ov.removeEventListener('pointerup', up); ov.style.cursor = ''; if (moved) { renderInspector(); scheduleSave(); } };
     ov.addEventListener('pointermove', mv); ov.addEventListener('pointerup', up);
@@ -921,7 +1162,7 @@ function bindPreview() {
     e.preventDefault();
     if (!wheelTimer) pushHistory();
     clearTimeout(wheelTimer); wheelTimer = setTimeout(() => { wheelTimer = null; renderInspector(); scheduleSave(); }, 400);
-    c.scale = clamp(+(c.scale * (e.deltaY < 0 ? 1.04 : 0.96)).toFixed(3), 0.05, 8);
+    tSet(c, 'scale', clamp(+(tGet(c, 'scale') * (e.deltaY < 0 ? 1.04 : 0.96)).toFixed(3), 0.05, 8));
   }, { passive: false });
   ov.addEventListener('pointermove', (e) => {
     if (e.buttons) return;
@@ -937,7 +1178,7 @@ function renderInspector() {
   if (!c) return renderProjectPanel(box);
   const m = getMedia(c.mediaId);
   const head = mk('div', 'i-head');
-  head.append(mk('span', 'chip', c.type), mk('h3', '', c.type === 'text' ? 'Text' : c.type === 'color' ? 'Colour clip' : m ? m.name : 'Missing media'));
+  head.append(mk('span', 'chip', c.type), mk('h3', '', c.type === 'text' ? 'Text' : c.type === 'color' ? 'Colour clip' : c.type === 'shape' ? 'Shape' : c.type === 'adjust' ? 'Adjustment layer' : m ? m.name : 'Missing media'));
   box.append(head);
 
   const acts = mk('div', 'i-actions');
@@ -956,6 +1197,8 @@ function renderInspector() {
     const s = sec('Text');
     s.append(ctlText('Content', () => c.text, (v) => (c.text = v), true));
     s.append(ctlSelect('Font', FONTS.map((f) => [f, f]), () => c.font, (v) => { c.font = v; loadFont(v); }));
+    s.append(ctlSeg('Gradient', [['grad', 'Gradient colour']], (k) => c[k], (k) => { c.grad = !c.grad; if (c.grad && !c.color2) c.color2 = '#f97316'; renderInspector(); }, true));
+    if (c.grad) s.append(ctlColor('Colour 2', () => c.color2 || '#f97316', (v) => (c.color2 = v)));
     s.append(ctlRange('Size', () => c.size, (v) => (c.size = v), 10, 400, 1));
     s.append(ctlColor('Colour', () => c.color, (v) => (c.color = v)));
     s.append(ctlSeg('Style', [['bold', '<b>B</b>'], ['italic', '<i>I</i>'], ['shadow', 'Shadow']], (k) => c[k], (k) => (c[k] = !c[k]), true));
@@ -965,8 +1208,31 @@ function renderInspector() {
     s.append(ctlRange('Box opacity', () => c.bgOpacity, (v) => (c.bgOpacity = v), 0, 100, 1, '%'));
     s.append(ctlColor('Outline', () => c.strokeColor, (v) => (c.strokeColor = v)));
     s.append(ctlRange('Outline width', () => c.strokeW, (v) => (c.strokeW = v), 0, 30, 0.5));
+    const d3 = sec('3D text', !!c.depth);
+    d3.append(ctlRange('Depth', () => c.depth || 0, (v) => (c.depth = v), 0, 60, 1, 'px'));
+    d3.append(ctlColor('Side colour', () => c.depthColor || '#7c2d12', (v) => (c.depthColor = v)));
+    d3.append(ctlRange('Direction', () => c.depthAng ?? 45, (v) => (c.depthAng = v), 0, 360, 1, '°'));
+    const q3 = mk('div', 'chips'); [['Classic 3D', { depth: 14, depthColor: '#7c2d12', depthAng: 45 }], ['Deep', { depth: 30, depthColor: '#1e1b4b', depthAng: 60 }], ['Flat', { depth: 0 }]].forEach(([l, o]) => { const b = mk('button', '', l); b.onclick = () => commit(() => Object.assign(c, o)); q3.append(b); }); d3.append(q3);
+    const cap = sec('Captions', false);
+    cap.append(mk('p', 'muted small', 'Reels / Shorts style: every word pops up on its own, spread evenly over this clip.'));
+    const sw = mk('button', 'btn block', 'Split into single-word captions'); sw.onclick = () => singleWords(c); cap.append(sw);
   }
   if (c.type === 'color') { const s = sec('Colour'); s.append(ctlColor('Fill', () => c.color, (v) => (c.color = v))); }
+  if (c.type === 'shape') {
+    const s = sec('Shape');
+    s.append(ctlSelect('Shape', SHAPES.map(([k, l]) => [k, l]), () => c.shape, (v) => (c.shape = v)));
+    s.append(ctlColor(c.shape === 'bar' ? 'Progress colour' : 'Fill', () => c.color, (v) => (c.color = v)));
+    s.append(ctlSeg('Fill 2', [['g', c.shape === 'bar' ? 'Track colour' : 'Gradient']], () => !!c.color2, () => { c.color2 = c.color2 ? '' : '#facc15'; renderInspector(); }, true));
+    if (c.color2) s.append(ctlColor(c.shape === 'bar' ? 'Track' : 'Colour 2', () => c.color2, (v) => (c.color2 = v)));
+    s.append(ctlRange('Width', () => c.sw, (v) => (c.sw = v), 10, 4000, 1, 'px'));
+    if (c.shape !== 'line') s.append(ctlRange('Height', () => c.sh, (v) => (c.sh = v), 4, 4000, 1, 'px'));
+    if (c.shape === 'round') s.append(ctlRange('Corner radius', () => c.radius, (v) => (c.radius = v), 0, 1000, 1, 'px'));
+    s.append(ctlColor('Outline', () => c.strokeColor, (v) => (c.strokeColor = v)));
+    s.append(ctlRange(c.shape === 'ring' || c.shape === 'line' ? 'Thickness' : 'Outline width', () => c.strokeW, (v) => (c.strokeW = v), 0, 120, 1, 'px'));
+    s.append(ctlSeg('Shadow', [['dshadow', 'Drop shadow']], (k) => c[k], (k) => (c[k] = !c[k]), true));
+    if (c.shape === 'bar') s.append(mk('p', 'muted small', 'The bar fills from left to right over the clip length — great as a video progress bar.'));
+  }
+  if (c.type === 'adjust') { const s = sec('Adjustment layer'); s.append(mk('p', 'muted small', 'Applies the colour & effects below to every track underneath it while it is on the timeline. Stretch it to cover your whole video for one consistent look.')); }
 
   // ---- timing
   const tm = sec('Timing');
@@ -987,24 +1253,52 @@ function renderInspector() {
     a.append(ctlRange('Volume', () => Math.round((c.volume ?? 1) * 100), (v) => (c.volume = v / 100), 0, 200, 1, '%'));
     a.append(ctlRange('Fade in', () => c.fadeIn, (v) => (c.fadeIn = v), 0, 10, 0.1, 's'));
     a.append(ctlRange('Fade out', () => c.fadeOut, (v) => (c.fadeOut = v), 0, 10, 0.1, 's'));
+    const cat = audioCategory(c); a.append(mk('p', 'muted small', 'Detected: ' + cat + (cat === 'Dialogue' ? ' — try Voice cleanup.' : cat === 'Music' ? ' — try a fade in/out.' : '')));
+    a.append(ctlSeg('Cleanup', [['clean', 'Voice cleanup (cut hum & hiss)'], ['loud', 'Level out (compressor)']], (k) => !!c[k], (k) => (c[k] = !c[k]), true));
+    a.append(ctlRange('Bass', () => c.bass || 0, (v) => (c.bass = v), -15, 15, 1, 'dB'));
+    a.append(ctlRange('Treble', () => c.treble || 0, (v) => (c.treble = v), -15, 15, 1, 'dB'));
   }
 
-  if (c.type !== 'audio') {
-    // ---- transform
+  if (c.type !== 'audio' && c.type !== 'adjust') {
+    // ---- transform (keyframe-aware)
     const tr = sec('Transform');
-    tr.append(ctlRange('Position X', () => Math.round(c.x * 1000) / 10, (v) => (c.x = v / 100), -50, 150, 0.1, '%'));
-    tr.append(ctlRange('Position Y', () => Math.round(c.y * 1000) / 10, (v) => (c.y = v / 100), -50, 150, 0.1, '%'));
-    tr.append(ctlRange('Scale', () => Math.round(c.scale * 100), (v) => (c.scale = v / 100), 5, 500, 1, '%'));
-    tr.append(ctlRange('Rotation', () => c.rot, (v) => (c.rot = v), -180, 180, 1, '°'));
-    tr.append(ctlRange('Opacity', () => Math.round(c.opacity * 100), (v) => (c.opacity = v / 100), 0, 100, 1, '%'));
+    tr.append(ctlRange('Position X', () => Math.round(tGet(c, 'x') * 1000) / 10, (v) => tSet(c, 'x', v / 100), -50, 150, 0.1, '%'));
+    tr.append(ctlRange('Position Y', () => Math.round(tGet(c, 'y') * 1000) / 10, (v) => tSet(c, 'y', v / 100), -50, 150, 0.1, '%'));
+    tr.append(ctlRange('Scale', () => Math.round(tGet(c, 'scale') * 100), (v) => tSet(c, 'scale', v / 100), 5, 800, 1, '%'));
+    tr.append(ctlRange('Rotation', () => Math.round(tGet(c, 'rot')), (v) => tSet(c, 'rot', v), -720, 720, 1, '°'));
+    tr.append(ctlRange('Opacity', () => Math.round(tGet(c, 'opacity') * 100), (v) => tSet(c, 'opacity', v / 100), 0, 100, 1, '%'));
+    // keyframes
+    const kfs = sec('Keyframes (animate anything)', hasKf(c));
+    kfs.append(mk('p', 'muted small', hasKf(c) ? 'Move the playhead, then change Position / Scale / Rotation / Opacity — a keyframe is saved automatically at that moment.' : 'Add a keyframe, move the playhead, add another and change the values — the clip animates smoothly between them.'));
+    const kc = mk('div', 'chips');
+    const addB = mk('button', '', '◆ Add keyframe here'); addB.onclick = () => { if (t < c.start || t > c.start + c.dur) return toast('Move the playhead over this clip first'); commit(() => addKeyframe(c)); };
+    kc.append(addB);
+    if (hasKf(c)) { const clr = mk('button', '', 'Clear all'); clr.onclick = () => commit(() => { KF_PROPS.forEach((k) => { const v = kfVal(c, k, localT(c)); c[k] = v; }); c.kf = {}; }); kc.append(clr); }
+    kfs.append(kc);
+    kfTimes(c).forEach((kt) => { const r = mk('div', 'stat'); const go = mk('button', 'btn', '◆ ' + fmt(c.start + kt)); go.style.padding = '2px 8px'; go.onclick = () => { seek(c.start + kt); renderInspector(); }; const del = mk('button', 'btn', '✕'); del.style.padding = '2px 8px'; del.title = 'Delete keyframe'; del.onclick = () => commit(() => delKeyframe(c, kt)); r.append(go, del); kfs.append(r); });
     tr.append(ctlSeg('Flip', [['flipH', '<i class="fa-solid fa-left-right"></i> H'], ['flipV', '<i class="fa-solid fa-up-down"></i> V']], (k) => c[k], (k) => (c[k] = !c[k]), true));
-    if (c.type === 'video' || c.type === 'image') tr.append(ctlSelect('Fit', [['contain', 'Fit (letterbox)'], ['cover', 'Fill (crop to frame)'], ['stretch', 'Stretch']], () => c.fit, (v) => (c.fit = v)));
+    if (c.type === 'video' || c.type === 'image') tr.append(ctlSelect('Fit', [['contain', 'Fit (letterbox)'], ['blurfill', 'Fit + blurred background'], ['cover', 'Fill (crop to frame)'], ['stretch', 'Stretch']], () => c.fit, (v) => (c.fit = v)));
     tr.append(ctlSelect('Blend', BLENDS, () => c.blend, (v) => (c.blend = v)));
     const quick = mk('div', 'chips');
     [['Center', () => { c.x = 0.5; c.y = 0.5; }], ['Reset', () => { c.x = 0.5; c.y = 0.5; c.scale = 1; c.rot = 0; c.opacity = 1; c.flipH = c.flipV = false; }]].forEach(([l, fn]) => { const b = mk('button', '', l); b.onclick = () => commit(fn); quick.append(b); });
     tr.append(quick);
 
     if (c.type === 'video' || c.type === 'image') {
+      const ms = sec('Mask, border & shadow', false);
+      ms.append(ctlSelect('Mask shape', [['none', 'None'], ['round', 'Rounded corners'], ['circle', 'Circle / oval'], ['heart', 'Heart'], ['star', 'Star'], ['triangle', 'Triangle']], () => c.mask || 'none', (v) => { c.mask = v; if (v === 'round' && !c.radius) c.radius = 20; renderInspector(); }));
+      if (c.mask === 'round') ms.append(ctlRange('Corner radius', () => c.radius || 0, (v) => (c.radius = v), 0, 100, 1, '%'));
+      ms.append(ctlColor('Border colour', () => c.borderColor || '#ffffff', (v) => (c.borderColor = v)));
+      ms.append(ctlRange('Border width', () => c.borderW || 0, (v) => (c.borderW = v), 0, 80, 1, 'px'));
+      ms.append(ctlSeg('Shadow', [['dshadow', 'Drop shadow']], (k) => c[k], (k) => (c[k] = !c[k]), true));
+      const ck = sec('Green screen (chroma key)', !!(c.key && c.key.on));
+      ck.append(ctlSeg('Chroma key', [['on', 'Remove background colour']], () => c.key.on, () => { c.key.on = !c.key.on; renderInspector(); }, true));
+      if (c.key.on) {
+        ck.append(ctlColor('Key colour', () => c.key.color, (v) => (c.key.color = v)));
+        const kq = mk('div', 'chips'); [['Green', '#00ff00'], ['Dark green', '#00b140'], ['Blue', '#0047bb'], ['White', '#ffffff'], ['Black', '#000000']].forEach(([l, col]) => { const b = mk('button', '', l); b.onclick = () => commit(() => (c.key.color = col)); kq.append(b); }); ck.append(kq);
+        ck.append(ctlRange('Strength', () => c.key.sim, (v) => (c.key.sim = v), 1, 90, 1, '%'));
+        ck.append(ctlRange('Edge softness', () => c.key.smooth, (v) => (c.key.smooth = v), 0, 60, 1, '%'));
+        ck.append(mk('p', 'muted small', 'Put the green-screen clip on a track above your background (V2 above V1).'));
+      }
       const cr = sec('Crop', false);
       ['l', 'r', 't', 'b'].forEach((k) => cr.append(ctlRange({ l: 'Left', r: 'Right', t: 'Top', b: 'Bottom' }[k], () => c.crop[k], (v) => (c.crop[k] = v), 0, 45, 0.5, '%')));
     }
@@ -1027,6 +1321,14 @@ function renderInspector() {
     });
     fx.append(pchips);
     const F = c.filters;
+    const ac2 = mk('div', 'chips'); ac2.style.marginBottom = '6px';
+    const auto = mk('button', '', '✨ Auto colour'); auto.onclick = () => autoColour(c); ac2.append(auto);
+    const match = mk('button', '', '🎯 Match to clip below'); match.onclick = () => matchColour(c); ac2.append(match);
+    fx.append(ac2);
+    fx.append(ctlRange('Exposure', () => F.exposure || 0, (v) => (F.exposure = v), -100, 100, 1));
+    fx.append(ctlRange('Temperature', () => F.temp || 0, (v) => (F.temp = v), -100, 100, 1));
+    fx.append(ctlRange('Tint', () => F.tint || 0, (v) => (F.tint = v), -100, 100, 1));
+    fx.append(ctlRange('Lift shadows', () => F.lift || 0, (v) => (F.lift = v), 0, 100, 1));
     fx.append(ctlRange('Brightness', () => F.brightness, (v) => (F.brightness = v), 0, 200, 1, '%'));
     fx.append(ctlRange('Contrast', () => F.contrast, (v) => (F.contrast = v), 0, 200, 1, '%'));
     fx.append(ctlRange('Saturation', () => F.saturate, (v) => (F.saturate = v), 0, 300, 1, '%'));
@@ -1037,6 +1339,13 @@ function renderInspector() {
     fx.append(ctlRange('Invert', () => F.invert, (v) => (F.invert = v), 0, 100, 1, '%'));
     if (c.type !== 'text') fx.append(ctlRange('Vignette', () => F.vignette, (v) => (F.vignette = v), 0, 100, 1, '%'));
   }
+  if (c.type === 'adjust') {
+    const fx = sec('Colour & effects');
+    const pchips = mk('div', 'chips'); Object.entries(PRESETS).forEach(([, [label, vals]]) => { const b = mk('button', '', label); b.onclick = () => commit(() => { c.filters = { ...DEFAULT_FILTERS, ...vals }; }); pchips.append(b); }); fx.append(pchips);
+    const F = c.filters;
+    [['Exposure', 'exposure', -100, 100], ['Temperature', 'temp', -100, 100], ['Tint', 'tint', -100, 100], ['Lift shadows', 'lift', 0, 100], ['Brightness', 'brightness', 0, 200], ['Contrast', 'contrast', 0, 200], ['Saturation', 'saturate', 0, 300], ['Hue', 'hue', -180, 180], ['Blur', 'blur', 0, 40], ['Grayscale', 'grayscale', 0, 100], ['Sepia', 'sepia', 0, 100], ['Vignette', 'vignette', 0, 100]].forEach(([l, k, a, b]) => fx.append(ctlRange(l, () => F[k], (v) => (F[k] = v), a, b, 1)));
+    fx.append(ctlRange('Strength', () => Math.round(c.opacity * 100), (v) => (c.opacity = v / 100), 0, 100, 1, '%'));
+  }
   void redraw;
 }
 
@@ -1046,6 +1355,12 @@ function renderProjectPanel(box) {
   s.append(ctlSelect('Format', Object.keys(ASPECTS).map((k) => [k, ASPECT_LABEL[k]]), () => S.project.aspect, (v) => { S.project.aspect = v; applyAspect(); }));
   s.append(ctlSelect('Frame rate', [[24, '24 fps (film)'], [25, '25 fps'], [30, '30 fps'], [60, '60 fps (smooth)']], () => S.project.fps, (v) => (S.project.fps = +v)));
   s.append(ctlColor('Background', () => S.project.bg, (v) => (S.project.bg = v)));
+  s.append(ctlSeg('Audio', [['mute', 'Mute all audio']], () => !!S.project.mute, () => { S.project.mute = !S.project.mute; }, true));
+  const rf = mk('details'); rf.open = true; rf.append(mk('summary', '', 'Auto reframe')); box.append(rf);
+  rf.append(mk('p', 'muted small', 'Turn a YouTube video into a Reel (or back) in one click. Every video and photo is re-fitted to the new frame and kept centred.'));
+  const rc = mk('div', 'chips');
+  [['→ 9:16 Reel (crop)', '9:16', 'cover'], ['→ 9:16 Reel (blur bg)', '9:16', 'blurfill'], ['→ 1:1 Square', '1:1', 'cover'], ['→ 4:5 Portrait', '4:5', 'cover'], ['→ 16:9 YouTube', '16:9', 'blurfill']].forEach(([l, a, f]) => { const b = mk('button', '', l); b.onclick = () => autoReframe(a, f); rc.append(b); });
+  rf.append(rc);
   const st = mk('details'); st.open = true; st.append(mk('summary', '', 'Overview')); box.append(st);
   const stat = (l, v) => { const r = mk('div', 'stat'); r.append(mk('span', 'muted', l), mk('b', '', v)); st.append(r); };
   stat('Resolution', `${S.project.w} × ${S.project.h}`);
@@ -1116,7 +1431,10 @@ function loadFont(f) {
 function renderMedia() {
   const g = $('#media-grid'); g.textContent = '';
   $('#media-empty').hidden = media.length > 0;
+  const qv = ($('#media-search') && $('#media-search').value || '').trim().toLowerCase();
+  const words = qv.split(/\s+/).filter(Boolean);
   for (const m of media) {
+    if (words.length) { const hay = `${m.name} ${m.type} ${m.type === 'audio' ? audioCategory({ mediaId: m.id, type: 'audio', dur: m.duration }) : ''} ${m.w > m.h ? 'landscape horizontal' : m.w < m.h ? 'vertical portrait reel' : 'square'} ${m.duration > 60 ? 'long' : 'short'}`.toLowerCase(); if (!words.every((w) => hay.includes(w))) continue; }
     const it = mk('div', 'm-item'); it.draggable = true; it.title = `${m.name}\nDouble-click to add to the timeline`;
     const th = mk('div', 'm-thumb' + (m.type === 'audio' ? ' audio' : ''));
     if (m.thumb) th.style.backgroundImage = `url(${m.thumb})`; else th.append(icon('fa-solid fa-music'));
@@ -1147,6 +1465,8 @@ function renderPresets() {
   });
   const sw = $('#swatches');
   SWATCHES.forEach((col) => { const b = mk('button'); b.style.background = col; b.title = col; b.onclick = () => { $('#el-color').value = col; addColorClip(col); }; sw.append(b); });
+  const shg = $('#shape-presets'); if (shg) SHAPES.forEach(([k, l, ic]) => { const b = mk('button', 'preset'); b.append(icon(ic), document.createTextNode(' ' + l)); b.onclick = () => addShapeClip(k); shg.append(b); });
+  const stg = $('#sticker-grid'); if (stg) STICKERS.forEach((emo) => { const b = mk('button', 'sticker', emo); b.title = 'Add sticker'; b.onclick = () => addSticker(emo); stg.append(b); });
   const cp = $('#card-presets');
   CARD_PRESETS.forEach((p) => {
     const b = mk('button', 'preset'); b.style.background = p.bg; b.style.color = p.color; b.style.fontFamily = `"${p.font}"`; b.style.fontWeight = 700;
@@ -1245,7 +1565,7 @@ async function startExport() {
   const end = projectEnd();
   audioCtx(); await actx.resume();
   const { w: W, h: H, fps } = S.project;
-  const scale = $('#ex-res').value === '720' ? Math.min(1, 720 / Math.min(W, H)) : 1;
+  const resV = $('#ex-res').value; const scale = /^\d+$/.test(resV) ? Math.min(1, +resV / Math.min(W, H)) : 1;
   let target = cv;
   if (scale !== 1) {
     exportCv = document.createElement('canvas');
@@ -1364,6 +1684,9 @@ function bindUI() {
   $('#tb-fit').onclick = fitZoom;
 
   $('#add-color').onclick = () => addColorClip($('#el-color').value);
+  if ($('#add-adjust')) $('#add-adjust').onclick = addAdjustLayer;
+  if ($('#media-search')) $('#media-search').oninput = renderMedia;
+  if ($('#srt-in')) $('#srt-in').onchange = (e) => { if (e.target.files[0]) importSrt(e.target.files[0]); e.target.value = ''; };
   $('#btn-voice').onclick = toggleVoice;
   $('#btn-screen').onclick = toggleScreen;
 

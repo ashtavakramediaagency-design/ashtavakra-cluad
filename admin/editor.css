@@ -217,3 +217,9 @@ kbd { background: var(--panel3); border: 1px solid var(--line2); border-bottom-w
   .panel { border: 0; border-top: 1px solid var(--line); max-height: none; }
   #tl-heads { width: 92px; }
 }
+
+.kf-dot { position: absolute; bottom: 3px; width: 10px; height: 10px; background: #fbbf24; transform: rotate(45deg); border: 1px solid #000; pointer-events: none; z-index: 2; }
+.sticker-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.sticker { font-size: 22px; line-height: 1; padding: 8px 0; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid var(--line); cursor: pointer; transition: transform .15s, background .15s; }
+.sticker:hover { transform: scale(1.12); background: rgba(255,255,255,.12); }
+.preset-grid .preset i { margin-right: 4px; }

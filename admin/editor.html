@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="/ashtavakra-media-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Montserrat:ital,wght@0,400;0,700;0,900;1,700&family=Oswald:wght@400;700&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,700;1,700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,600;0,700;1,700&family=Poppins:ital,wght@0,400;0,700;1,700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,700;1,700&family=Poppins:ital,wght@0,400;0,700;1,700&family=Plus+Jakarta+Sans:wght@400;700&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;700&family=Roboto:wght@400;700&family=Open+Sans:wght@400;700&family=Lato:wght@400;700&family=Nunito:wght@400;700&family=Raleway:wght@400;700&family=Rubik:wght@400;700&family=DM+Sans:wght@400;700&family=Outfit:wght@400;700&family=Urbanist:wght@400;700&family=Kanit:wght@400;700&display=swap" rel="stylesheet" /><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Anton&family=Oswald:wght@400;700&family=Archivo+Black&family=Bungee&family=Righteous&family=Russo+One&family=Teko:wght@400;700&family=Orbitron:wght@400;700&family=Abril+Fatface&family=Playfair+Display:ital,wght@0,400;0,700;1,700&family=Merriweather:wght@400;700&family=Cinzel:wght@400;700&family=DM+Serif+Display&family=Pacifico&display=swap" rel="stylesheet" /><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Lobster&family=Caveat:wght@400;700&family=Permanent+Marker&family=Kaushan+Script&family=Noto+Sans+Devanagari:wght@400;700&family=Hind:wght@400;700&family=Mukta:wght@400;700&family=Baloo+2:wght@400;700&family=Yatra+One&family=Rozha+One&family=Kalam:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="/admin/editor.css" />
 </head>
@@ -45,12 +45,16 @@
         </label>
         <p class="muted small center">or drag &amp; drop video, audio and image files anywhere</p>
         <div id="media-empty" class="empty"><i class="fa-solid fa-cloud-arrow-up"></i><p>Your media library is empty.</p><p class="small">MP4, MOV (H.264), WebM, MP3, WAV, M4A, JPG, PNG, GIF, WebP</p></div>
+        <input id="media-search" class="inp" placeholder="Search media: e.g. vertical, music, short, logo…" style="margin:8px 0" />
         <div id="media-grid"></div>
       </section>
 
       <section class="tabp" id="tab-text" hidden>
         <p class="muted small">Click a style to add it at the playhead.</p>
         <div id="text-presets" class="preset-grid"></div>
+        <h4>Subtitles</h4>
+        <p class="muted small">Import an .srt subtitle file (from YouTube Studio, CapCut, Premiere, etc.) — every line becomes an editable caption.</p>
+        <label class="btn block"><i class="fa-solid fa-closed-captioning"></i>Import subtitles (.srt)<input id="srt-in" type="file" accept=".srt,.vtt,text/plain" hidden /></label>
       </section>
 
       <section class="tabp" id="tab-elements" hidden>
@@ -60,6 +64,13 @@
           <button class="btn" id="add-color"><i class="fa-solid fa-plus"></i>Add colour clip</button>
         </div>
         <div class="swatches" id="swatches"></div>
+        <h4>Shapes</h4>
+        <div class="preset-grid" id="shape-presets"></div>
+        <h4>Stickers</h4>
+        <div class="sticker-grid" id="sticker-grid"></div>
+        <h4>Adjustment layer</h4>
+        <p class="muted small">One colour grade for everything below it.</p>
+        <button class="btn block" id="add-adjust"><i class="fa-solid fa-sliders"></i>Add adjustment layer</button>
         <h4>Quick cards</h4>
         <div class="preset-grid" id="card-presets"></div>
       </section>
@@ -151,7 +162,7 @@
       <h3><i class="fa-solid fa-file-export"></i> Export video</h3>
       <div id="ex-setup">
         <div class="f-grid">
-          <label>Resolution<select id="ex-res"><option value="full">Full (project size)</option><option value="720">720p (smaller file)</option></select></label>
+          <label>Resolution<select id="ex-res"><option value="full">Full (project size)</option><option value="1080">1080p (Full HD)</option><option value="720">720p (smaller file)</option><option value="480">480p (WhatsApp / fast)</option></select></label>
           <label>Quality<select id="ex-q"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></label>
         </div>
         <p class="muted small" id="ex-info"></p>
