@@ -7,8 +7,17 @@
 
 const crypto = require('crypto');
 
-const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// Vercel lets you pick a custom prefix when connecting the database (e.g. STORAGE_REST_API_URL),
+// so fall back to any *_REST_API_URL / *_REST_API_TOKEN pair if the default names are missing.
+function findPrefixed(suffix) {
+  const key = Object.keys(process.env).find((k) => k.endsWith(suffix) && !k.includes('READ_ONLY'));
+  return key ? process.env[key] : undefined;
+}
+
+const REDIS_URL =
+  process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || findPrefixed('_REST_API_URL');
+const REDIS_TOKEN =
+  process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || findPrefixed('_REST_API_TOKEN');
 
 function dbConfigured() {
   return Boolean(REDIS_URL && REDIS_TOKEN);
