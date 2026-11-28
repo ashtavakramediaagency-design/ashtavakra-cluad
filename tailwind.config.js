@@ -8,12 +8,12 @@ module.exports = {
         sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
       colors: {
-        ink: { 950: '#07070b', 900: '#0c0c13', 800: '#13131d', 700: '#1c1c2a', 600: '#2a2a3c' },
-        saffron: { 300: '#fdba74', 400: '#fb923c', 500: '#f97316', 600: '#ea580c' },
-        gold: { 300: '#fde68a', 400: '#fcd34d', 500: '#f5b829' },
-        copper: '#c2703d',
+        ink: { 950: '#0b0a0a', 900: '#121110', 800: '#1a1817', 700: '#24211f', 600: '#34302c' },
+        saffron: { 300: '#ecc9a0', 400: '#dba06c', 500: '#c8834a', 600: '#a8622f' },
+        gold: { 300: '#f4dfbd', 400: '#ecc68f', 500: '#e3b778' },
+        copper: '#c8834a', charcoal: '#3a3836', ivory: '#f6f1ea',
         // admin dashboard palette (kept)
-        obsidian: '#06060b', violetGlow: '#7c3aed', cyanGlow: '#06b6d4',
+        obsidian: '#06060b', violetGlow: '#a8622f', cyanGlow: '#e3b778',
       },
     },
   },

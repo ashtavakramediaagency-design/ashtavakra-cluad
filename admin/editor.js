@@ -55,7 +55,7 @@ const PRESETS = {
 const TEXT_PRESETS = [
   { name: 'Title', style: { font: 'Bebas Neue', size: 190, bold: false, color: '#ffffff', tIn: { type: 'zoom', dur: 0.6 }, tOut: { type: 'fade', dur: 0.4 } }, text: 'BIG TITLE' },
   { name: 'Subtitle', style: { font: 'Montserrat', size: 72, bold: true, color: '#ffffff', y: 0.62 }, text: 'Your subtitle here' },
-  { name: 'Lower third', style: { font: 'Poppins', size: 54, bold: true, color: '#ffffff', bgColor: '#7c3aed', bgOpacity: 92, align: 'left', x: 0.3, y: 0.84, shadow: false, tIn: { type: 'slide-right', dur: 0.5 }, tOut: { type: 'slide-left', dur: 0.4 } }, text: 'Name Surname\nDesignation' },
+  { name: 'Lower third', style: { font: 'Poppins', size: 54, bold: true, color: '#ffffff', bgColor: '#a8622f', bgOpacity: 92, align: 'left', x: 0.3, y: 0.84, shadow: false, tIn: { type: 'slide-right', dur: 0.5 }, tOut: { type: 'slide-left', dur: 0.4 } }, text: 'Name Surname\nDesignation' },
   { name: 'Caption', style: { font: 'Plus Jakarta Sans', size: 50, bold: true, color: '#ffffff', bgColor: '#000000', bgOpacity: 65, y: 0.88, shadow: false, tIn: { type: 'fade', dur: 0.2 } }, text: 'Add your caption text' },
   { name: 'Bold pop', style: { font: 'Anton', size: 170, bold: false, color: '#facc15', strokeColor: '#000000', strokeW: 7, tIn: { type: 'zoom', dur: 0.35 } }, text: 'WOW!' },
   { name: 'Quote', style: { font: 'Playfair Display', size: 78, bold: true, italic: true, color: '#f8fafc' }, text: '“Results speak louder.”' },
@@ -64,19 +64,19 @@ const TEXT_PRESETS = [
   { name: 'Call to action', style: { font: 'Poppins', size: 64, bold: true, color: '#ffffff', bgColor: '#16a34a', bgOpacity: 100, y: 0.8, shadow: false, tIn: { type: 'slide-up', dur: 0.45 } }, text: 'DM us on WhatsApp' },
   { name: 'Brand', style: { font: 'Space Grotesk', size: 96, bold: true, color: '#ffffff', spacing: 8, tIn: { type: 'blur', dur: 0.8 } }, text: 'ASHTAVAKRA MEDIA' },
   { name: 'Reel caption', style: { font: 'Montserrat', size: 78, bold: true, color: '#ffffff', strokeColor: '#000000', strokeW: 6, y: 0.7, shadow: false, tIn: { type: 'words', dur: 1.2 } }, text: 'Watch till the end' },
-  { name: 'Gold gradient', style: { font: 'Cinzel', size: 110, bold: true, color: '#fde68a', grad: true, color2: '#f97316', tIn: { type: 'pop', dur: 0.6 } }, text: 'PREMIUM' },
-  { name: 'Hindi title', style: { font: 'Baloo 2', size: 120, bold: true, color: '#ffffff', strokeColor: '#ea580c', strokeW: 5, tIn: { type: 'bounce', dur: 0.8 } }, text: 'नमस्ते!' },
+  { name: 'Gold gradient', style: { font: 'Cinzel', size: 110, bold: true, color: '#f4dfbd', grad: true, color2: '#c8834a', tIn: { type: 'pop', dur: 0.6 } }, text: 'PREMIUM' },
+  { name: 'Hindi title', style: { font: 'Baloo 2', size: 120, bold: true, color: '#ffffff', strokeColor: '#a8622f', strokeW: 5, tIn: { type: 'bounce', dur: 0.8 } }, text: 'नमस्ते!' },
   { name: 'Price tag', style: { font: 'Archivo Black', size: 96, bold: false, color: '#111827', bgColor: '#facc15', bgOpacity: 100, shadow: false, tIn: { type: 'pop', dur: 0.5 } }, text: '₹999 ONLY' },
   { name: 'Handwritten', style: { font: 'Caveat', size: 110, bold: true, color: '#ffffff' }, text: 'thank you ♥' },
   { name: 'Glitch', style: { font: 'Orbitron', size: 110, bold: true, color: '#67e8f9', strokeColor: '#f43f5e', strokeW: 2, tIn: { type: 'glitch', dur: 0.6 } }, text: 'SALE LIVE' },
 ];
 const CARD_PRESETS = [
-  { name: 'Intro card', bg: '#0b0b18', text: 'ASHTAVAKRA MEDIA', font: 'Space Grotesk', color: '#ffffff', size: 110 },
-  { name: 'Offer card', bg: '#7c3aed', text: '20% OFF\nyour first project', font: 'Montserrat', color: '#ffffff', size: 110 },
-  { name: 'Outro card', bg: '#06b6d4', text: 'Follow @ashtavakramedia', font: 'Poppins', color: '#0b0b18', size: 80 },
+  { name: 'Intro card', bg: '#100e0d', text: 'ASHTAVAKRA MEDIA', font: 'Space Grotesk', color: '#ffffff', size: 110 },
+  { name: 'Offer card', bg: '#a8622f', text: '20% OFF\nyour first project', font: 'Montserrat', color: '#ffffff', size: 110 },
+  { name: 'Outro card', bg: '#e3b778', text: 'Follow @ashtavakramedia', font: 'Poppins', color: '#100e0d', size: 80 },
   { name: 'Black + white text', bg: '#000000', text: 'Chapter 1', font: 'Playfair Display', color: '#ffffff', size: 120 },
 ];
-const SWATCHES = ['#000000', '#ffffff', '#7c3aed', '#06b6d4', '#16a34a', '#facc15', '#f43f5e', '#0b0b18', '#1e3a8a', '#9333ea', '#ea580c', '#64748b', '#be185d', '#0f766e', '#fef3c7', '#111827'];
+const SWATCHES = ['#000000', '#ffffff', '#a8622f', '#e3b778', '#16a34a', '#facc15', '#f43f5e', '#100e0d', '#1e3a8a', '#9333ea', '#a8622f', '#64748b', '#be185d', '#0f766e', '#fef3c7', '#111827'];
 
 /* ======================= state ======================= */
 const S = {
@@ -131,8 +131,8 @@ function newClip(type, trackId, start, dur, extra = {}) {
     text: 'Your text here', font: 'Montserrat', size: 96, color: '#ffffff', bold: true, italic: false, align: 'center',
     bgColor: '#000000', bgOpacity: 0, strokeColor: '#000000', strokeW: 0, shadow: true, spacing: 0, tIn: { type: 'fade', dur: 0.5 },
   });
-  if (type === 'color') base.color = '#7c3aed';
-  if (type === 'shape') Object.assign(base, { shape: 'round', color: '#f97316', color2: '', sw: 600, sh: 360, strokeColor: '#ffffff', strokeW: 0, radius: 40 });
+  if (type === 'color') base.color = '#a8622f';
+  if (type === 'shape') Object.assign(base, { shape: 'round', color: '#c8834a', color2: '', sw: 600, sh: 360, strokeColor: '#ffffff', strokeW: 0, radius: 40 });
   if (type === 'adjust') Object.assign(base, { tIn: { type: 'fade', dur: 0.3 }, tOut: { type: 'fade', dur: 0.3 } });
   // shared extras: keyframes, chroma key, mask, border, shadow
   Object.assign(base, { kf: {}, key: { on: false, color: '#00ff00', sim: 32, smooth: 10 }, mask: 'none', radius: base.radius ?? 0, borderColor: '#ffffff', borderW: 0, dshadow: false });
@@ -402,7 +402,7 @@ function addShapeClip(shape) {
     const k = freeTrack('visual', t, 5, true);
     const isBar = shape === 'bar', isLine = shape === 'line';
     const W = S.project.w, H = S.project.h;
-    const c = newClip('shape', k.id, t, isBar ? Math.max(5, projectEnd() - t || 5) : 5, { shape, sw: isBar ? W * 0.9 : isLine ? W * 0.4 : Math.round(Math.min(W, H) * 0.35), sh: isBar ? Math.max(10, H * 0.012) : Math.round(Math.min(W, H) * 0.35), strokeW: isLine ? 12 : shape === 'ring' ? 24 : 0, color: isBar ? '#f97316' : '#f97316', color2: isBar ? 'rgba(255,255,255,0.25)' : '', y: isBar ? 0.97 : 0.5, radius: shape === 'round' ? 40 : 0, tIn: { type: isBar ? 'none' : 'pop', dur: 0.5 } });
+    const c = newClip('shape', k.id, t, isBar ? Math.max(5, projectEnd() - t || 5) : 5, { shape, sw: isBar ? W * 0.9 : isLine ? W * 0.4 : Math.round(Math.min(W, H) * 0.35), sh: isBar ? Math.max(10, H * 0.012) : Math.round(Math.min(W, H) * 0.35), strokeW: isLine ? 12 : shape === 'ring' ? 24 : 0, color: isBar ? '#c8834a' : '#c8834a', color2: isBar ? 'rgba(255,255,255,0.25)' : '', y: isBar ? 0.97 : 0.5, radius: shape === 'round' ? 40 : 0, tIn: { type: isBar ? 'none' : 'pop', dur: 0.5 } });
     S.clips.push(c); sel = c.id;
   });
 }
@@ -1197,8 +1197,8 @@ function renderInspector() {
     const s = sec('Text');
     s.append(ctlText('Content', () => c.text, (v) => (c.text = v), true));
     s.append(ctlSelect('Font', FONTS.map((f) => [f, f]), () => c.font, (v) => { c.font = v; loadFont(v); }));
-    s.append(ctlSeg('Gradient', [['grad', 'Gradient colour']], (k) => c[k], (k) => { c.grad = !c.grad; if (c.grad && !c.color2) c.color2 = '#f97316'; renderInspector(); }, true));
-    if (c.grad) s.append(ctlColor('Colour 2', () => c.color2 || '#f97316', (v) => (c.color2 = v)));
+    s.append(ctlSeg('Gradient', [['grad', 'Gradient colour']], (k) => c[k], (k) => { c.grad = !c.grad; if (c.grad && !c.color2) c.color2 = '#c8834a'; renderInspector(); }, true));
+    if (c.grad) s.append(ctlColor('Colour 2', () => c.color2 || '#c8834a', (v) => (c.color2 = v)));
     s.append(ctlRange('Size', () => c.size, (v) => (c.size = v), 10, 400, 1));
     s.append(ctlColor('Colour', () => c.color, (v) => (c.color = v)));
     s.append(ctlSeg('Style', [['bold', '<b>B</b>'], ['italic', '<i>I</i>'], ['shadow', 'Shadow']], (k) => c[k], (k) => (c[k] = !c[k]), true));

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Admin | Ashtavakra Media</title>
-  <meta name="theme-color" content="#07070b" />
+  <meta name="theme-color" content="#0b0a0a" />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -43,12 +43,12 @@
     </header>
     <div class="flex">
       <aside id="side" class="fixed inset-y-0 left-0 top-14 z-30 hidden w-60 overflow-y-auto border-r border-white/[0.06] bg-ink-950 p-3 lg:sticky lg:block lg:h-[calc(100vh-3.5rem)]">
-        <nav id="anav" class="space-y-0.5"></nav>
+        <nav id="anav" class="admin-nav"></nav>
       </aside>
       <main id="view" class="min-w-0 flex-1 p-4 sm:p-6"></main>
     </div>
     <div id="db-warning" class="fixed bottom-4 left-4 right-4 z-50 rounded-2xl border border-amber-500/40 bg-amber-500/15 p-4 text-sm text-amber-100 backdrop-blur lg:left-64" hidden>
-      <b>Database not connected.</b> In Vercel open your project → Storage → add <b>Upstash for Redis</b> (free) → connect it → Redeploy.
+      <b>Database not connected.</b> Add <b>UPSTASH_REDIS_REST_URL</b> and <b>UPSTASH_REDIS_REST_TOKEN</b> in your hosting settings (Cloudflare → Settings → Variables and secrets), then redeploy.
     </div>
   </div>
 

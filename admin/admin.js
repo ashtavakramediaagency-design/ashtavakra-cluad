@@ -66,17 +66,39 @@
       ['slides', 'Presentations', 'layers', null, '/admin/slides'],
       ['studio', 'Video studio', 'film', null, '/admin/editor'],
     ];
+    const GROUPS = [
+      ['main', null, ['home']],
+      ['sales', 'Sales & clients', ['leads', 'clients', 'meetings', 'requests']],
+      ['work', 'Work & support', ['projects', 'support', 'reviews']],
+      ['money', 'Money', ['billing', 'accounts']],
+      ['create', 'Creative studio', ['slides', 'studio']],
+      ['site', 'Website & settings', ['content', 'clock', 'settings']],
+    ];
+    let closedGroups = {}; try { closedGroups = JSON.parse(localStorage.getItem('am_nav_closed') || '{}'); } catch {}
     function nav() {
-      const n = $('#anav'); n.textContent = '';
-      NAV.forEach(([id, name, ic, b, href]) => {
-        const a = el('a', 'flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-stone-300 transition hover:bg-white/5 hover:text-white');
-        a.href = href || '#' + id; a.dataset.id = id;
-        const count = b && badges[b];
-        a.innerHTML = `${icon(ic)}<span>${name}</span>${count ? `<span class="ml-auto rounded-full bg-saffron-500 px-1.5 text-[11px] font-bold text-ink-950">${count}</span>` : ''}`;
-        a.addEventListener('click', () => { if (innerWidth < 1024) $('#side').classList.add('hidden'); });
-        n.appendChild(a);
+      const n = $('#anav'); n.textContent = ''; const cur = route();
+      GROUPS.forEach(([gid, title, ids]) => {
+        const items = ids.map((id) => NAV.find((x) => x[0] === id)).filter(Boolean);
+        const total = items.reduce((a, it) => a + ((it[3] && badges[it[3]]) || 0), 0);
+        const open = !title || !closedGroups[gid] || ids.includes(cur);
+        const g = el('div', 'nav-group' + (open ? ' open' : ''));
+        if (title) {
+          const h = el('button', 'nav-head'); h.type = 'button';
+          h.innerHTML = `<span>${title}</span>${!open && total ? `<span class="nav-badge">${total}</span>` : ''}<svg class="ic chev"><use href="/assets/icons.svg#i-chevron"/></svg>`;
+          h.addEventListener('click', () => { closedGroups[gid] = !closedGroups[gid] ? true : false; try { localStorage.setItem('am_nav_closed', JSON.stringify(closedGroups)); } catch {} nav(); });
+          g.appendChild(h);
+        }
+        const list = el('div', 'nav-list');
+        items.forEach(([id, name, ic, b, href]) => {
+          const a = el('a', 'nav-item' + (id === cur && !href ? ' active' : ''));
+          a.href = href || '#' + id; a.dataset.id = id;
+          const count = b && badges[b];
+          a.innerHTML = `${icon(ic)}<span>${name}</span>${count ? `<span class="nav-badge">${count}</span>` : ''}${href ? '<svg class="ic ext"><use href="/assets/icons.svg#i-external"/></svg>' : ''}`;
+          a.addEventListener('click', () => { if (innerWidth < 1024) $('#side').classList.add('hidden'); });
+          list.appendChild(a);
+        });
+        g.appendChild(list); n.appendChild(g);
       });
-      const cur = route(); $$('#anav a').forEach((a) => { a.classList.toggle('bg-saffron-500/15', a.dataset.id === cur); a.classList.toggle('!text-white', a.dataset.id === cur); });
     }
     const route = () => { const h = location.hash.slice(1).split('/')[0]; return NAV.some((x) => x[0] === h && !x[4]) ? h : 'home'; };
     async function refreshBadges() { try { badges = await api('badges'); nav(); } catch {} }
@@ -562,7 +584,7 @@
       const cg = $('#clocks');
       zones.forEach((z, i) => {
         const c = el('div', 'card relative p-5'); c.dataset.i = i;
-        c.innerHTML = `<button class="absolute right-3 top-3 text-stone-500 hover:text-rose-300" data-rm aria-label="Remove">${icon('x')}</button><div class="flex items-center gap-4"><svg viewBox="0 0 100 100" class="h-20 w-20 flex-none"><circle cx="50" cy="50" r="46" fill="rgba(255,255,255,.03)" stroke="#f5b829" stroke-width="2.5"/>${Array.from({ length: 12 }, (_, k) => `<line x1="50" y1="8" x2="50" y2="${k % 3 ? 12 : 15}" stroke="#78716c" stroke-width="${k % 3 ? 1.5 : 2.5}" transform="rotate(${k * 30} 50 50)"/>`).join('')}<line class="hh" x1="50" y1="50" x2="50" y2="28" stroke="#fff" stroke-width="4" stroke-linecap="round"/><line class="mm" x1="50" y1="50" x2="50" y2="17" stroke="#fdba74" stroke-width="3" stroke-linecap="round"/><line class="ss" x1="50" y1="56" x2="50" y2="13" stroke="#f43f5e" stroke-width="1.5"/><circle cx="50" cy="50" r="3.5" fill="#f97316"/></svg>
+        c.innerHTML = `<button class="absolute right-3 top-3 text-stone-500 hover:text-rose-300" data-rm aria-label="Remove">${icon('x')}</button><div class="flex items-center gap-4"><svg viewBox="0 0 100 100" class="h-20 w-20 flex-none"><circle cx="50" cy="50" r="46" fill="rgba(255,255,255,.03)" stroke="#e3b778" stroke-width="2.5"/>${Array.from({ length: 12 }, (_, k) => `<line x1="50" y1="8" x2="50" y2="${k % 3 ? 12 : 15}" stroke="#78716c" stroke-width="${k % 3 ? 1.5 : 2.5}" transform="rotate(${k * 30} 50 50)"/>`).join('')}<line class="hh" x1="50" y1="50" x2="50" y2="28" stroke="#fff" stroke-width="4" stroke-linecap="round"/><line class="mm" x1="50" y1="50" x2="50" y2="17" stroke="#ecc9a0" stroke-width="3" stroke-linecap="round"/><line class="ss" x1="50" y1="56" x2="50" y2="13" stroke="#f43f5e" stroke-width="1.5"/><circle cx="50" cy="50" r="3.5" fill="#c8834a"/></svg>
           <div class="min-w-0"><p class="truncate font-display font-bold text-white">${esc(z.label || cityOf(z.tz))}</p><p class="t font-display text-2xl font-bold text-white"></p><p class="d text-xs text-stone-400"></p></div></div><div class="mt-3 flex items-center justify-between text-xs"><span class="o text-stone-400"></span><span class="s"></span></div>`;
         $('[data-rm]', c).onclick = () => { zones.splice(i, 1); saveZones(); render(); };
         cg.appendChild(c);

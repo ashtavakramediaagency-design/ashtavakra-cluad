@@ -43,8 +43,8 @@ function fontSelect(sel, current) {
 }
 const WEIGHTS = [['300', 'Light'], ['400', 'Regular'], ['500', 'Medium'], ['600', 'Semi-bold'], ['700', 'Bold'], ['800', 'Extra-bold'], ['900', 'Black']];
 const DASHES = [['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted'], ['dashdot', 'Dash-dot'], ['long', 'Long dash'], ['double', 'Double']];
-const PALETTE = ['#000000', '#ffffff', '#f97316', '#f5b829', '#ea580c', '#0f172a', '#1e293b', '#64748b', '#e2e8f0', '#7c3aed', '#06b6d4', '#16a34a', '#dc2626', '#2563eb', '#db2777', '#0d9488', '#fde68a', '#fef3c7', '#111827', '#9a3412'];
-const CHART_COLORS = ['#f97316', '#0ea5e9', '#22c55e', '#a855f7', '#f43f5e', '#eab308', '#14b8a6', '#64748b'];
+const PALETTE = ['#000000', '#ffffff', '#c8834a', '#e3b778', '#a8622f', '#0f172a', '#1e293b', '#64748b', '#e2e8f0', '#a8622f', '#e3b778', '#16a34a', '#dc2626', '#2563eb', '#db2777', '#0d9488', '#f4dfbd', '#fef3c7', '#111827', '#9a3412'];
+const CHART_COLORS = ['#c8834a', '#0ea5e9', '#22c55e', '#a855f7', '#f43f5e', '#eab308', '#14b8a6', '#64748b'];
 const TRANSITIONS = [['none', 'None'], ['morph', 'Morph (smooth move between slides)'], ['fade', 'Fade'], ['slide', 'Slide'], ['push', 'Push up'], ['wipe', 'Wipe'], ['zoom', 'Zoom'], ['flip', 'Flip'], ['reveal', 'Reveal'], ['curtain', 'Curtain'], ['origami', 'Origami fold'], ['cube', 'Cube'], ['blur', 'Blur']];
 const ANIMS = [['none', 'None'],
   ['fade', 'Entrance · Fade in'], ['up', 'Entrance · Fly in from bottom'], ['left', 'Entrance · Fly in from left'], ['right', 'Entrance · Fly in from right'], ['zoom', 'Entrance · Zoom in'], ['pop', 'Entrance · Pop'], ['wipe', 'Entrance · Wipe'], ['spin', 'Entrance · Spin in'], ['drop', 'Entrance · Drop & bounce'], ['blur', 'Entrance · Blur in'], ['typing', 'Entrance · Typewriter'],
@@ -56,14 +56,14 @@ const SHAPES = [['rect', 'fa-square'], ['round', 'fa-square-full'], ['ellipse', 
 const ICONS = ['fa-solid fa-star', 'fa-solid fa-check', 'fa-solid fa-xmark', 'fa-solid fa-arrow-right', 'fa-solid fa-arrow-trend-up', 'fa-solid fa-chart-line', 'fa-solid fa-chart-pie', 'fa-solid fa-bullseye', 'fa-solid fa-rocket', 'fa-solid fa-lightbulb', 'fa-solid fa-users', 'fa-solid fa-user', 'fa-solid fa-phone', 'fa-solid fa-envelope', 'fa-solid fa-location-dot', 'fa-solid fa-globe', 'fa-solid fa-cart-shopping', 'fa-solid fa-indian-rupee-sign', 'fa-solid fa-sack-dollar', 'fa-solid fa-gem', 'fa-solid fa-heart', 'fa-solid fa-bolt', 'fa-solid fa-gear', 'fa-solid fa-shield-halved', 'fa-solid fa-clock', 'fa-solid fa-calendar', 'fa-solid fa-camera', 'fa-solid fa-video', 'fa-solid fa-palette', 'fa-solid fa-pen-nib', 'fa-solid fa-code', 'fa-solid fa-mobile-screen', 'fa-solid fa-magnifying-glass', 'fa-solid fa-trophy', 'fa-solid fa-thumbs-up', 'fa-solid fa-handshake', 'fa-brands fa-whatsapp', 'fa-brands fa-instagram', 'fa-brands fa-facebook', 'fa-brands fa-google', 'fa-brands fa-youtube', 'fa-brands fa-linkedin'];
 
 const THEMES = {
-  ashtavakra: { name: 'Ashtavakra', bg: { type: 'gradient', color: '#0b0b12', color2: '#1c1208', angle: 135 }, title: { font: 'Sora', color: '#ffffff' }, body: { font: 'Inter', color: '#d6d3d1' }, accent: '#f97316', accent2: '#f5b829', card: '#16161f' },
-  light: { name: 'Clean light', bg: { type: 'color', color: '#ffffff' }, title: { font: 'Poppins', color: '#0f172a' }, body: { font: 'Inter', color: '#475569' }, accent: '#f97316', accent2: '#0ea5e9', card: '#f1f5f9' },
+  ashtavakra: { name: 'Ashtavakra', bg: { type: 'gradient', color: '#0d0c0b', color2: '#1e1610', angle: 135 }, title: { font: 'Sora', color: '#ffffff' }, body: { font: 'Inter', color: '#d6d3d1' }, accent: '#c8834a', accent2: '#e3b778', card: '#16161f' },
+  light: { name: 'Clean light', bg: { type: 'color', color: '#ffffff' }, title: { font: 'Poppins', color: '#0f172a' }, body: { font: 'Inter', color: '#475569' }, accent: '#c8834a', accent2: '#0ea5e9', card: '#f1f5f9' },
   ocean: { name: 'Ocean', bg: { type: 'gradient', color: '#0c4a6e', color2: '#082f49', angle: 160 }, title: { font: 'Montserrat', color: '#ffffff' }, body: { font: 'Inter', color: '#bae6fd' }, accent: '#38bdf8', accent2: '#fbbf24', card: '#0b3b57' },
   forest: { name: 'Forest', bg: { type: 'color', color: '#052e16' }, title: { font: 'Playfair Display', color: '#f0fdf4' }, body: { font: 'Lora', color: '#bbf7d0' }, accent: '#4ade80', accent2: '#fde047', card: '#14532d' },
   corporate: { name: 'Corporate', bg: { type: 'color', color: '#f8fafc' }, title: { font: 'Roboto', color: '#1e3a8a' }, body: { font: 'Roboto', color: '#334155' }, accent: '#2563eb', accent2: '#16a34a', card: '#e2e8f0' },
   bold: { name: 'Bold red', bg: { type: 'color', color: '#111111' }, title: { font: 'Anton', color: '#ffffff' }, body: { font: 'Montserrat', color: '#e5e5e5' }, accent: '#ef4444', accent2: '#facc15', card: '#262626' },
-  sunset: { name: 'Sunset', bg: { type: 'gradient', color: '#f97316', color2: '#db2777', angle: 120 }, title: { font: 'Poppins', color: '#ffffff' }, body: { font: 'Poppins', color: '#fff7ed' }, accent: '#fde68a', accent2: '#ffffff', card: '#c2410c' },
-  minimal: { name: 'Minimal mono', bg: { type: 'color', color: '#f5f5f4' }, title: { font: 'Bebas Neue', color: '#1c1917' }, body: { font: 'Lora', color: '#44403c' }, accent: '#1c1917', accent2: '#f97316', card: '#e7e5e4' },
+  sunset: { name: 'Sunset', bg: { type: 'gradient', color: '#c8834a', color2: '#db2777', angle: 120 }, title: { font: 'Poppins', color: '#ffffff' }, body: { font: 'Poppins', color: '#fff7ed' }, accent: '#f4dfbd', accent2: '#ffffff', card: '#c2410c' },
+  minimal: { name: 'Minimal mono', bg: { type: 'color', color: '#f5f5f4' }, title: { font: 'Bebas Neue', color: '#1c1917' }, body: { font: 'Lora', color: '#44403c' }, accent: '#1c1917', accent2: '#c8834a', card: '#e7e5e4' },
 };
 
 /* ============================ storage ============================ */
@@ -172,7 +172,7 @@ const monthYear = () => new Date().toLocaleDateString('en-IN', { month: 'long', 
 const TEMPLATES = [
   { id: 'blank', name: 'Blank presentation', size: '16:9', theme: 'light', slides: [['title']] },
   { id: 'pitch', name: 'Agency proposal', size: '16:9', theme: 'ashtavakra', slides: [
-    ['title', { title: 'Growth proposal for <span style="color:#f97316">Your Brand</span>', sub: 'Prepared by Ashtavakra Media · ' + monthYear() }],
+    ['title', { title: 'Growth proposal for <span style="color:#c8834a">Your Brand</span>', sub: 'Prepared by Ashtavakra Media · ' + monthYear() }],
     ['agenda', {}], ['content', { title: 'Where you are today', body: '<ul><li>Strong product, low online visibility</li><li>Ads running without tracking</li><li>Website slow on mobile</li><li>No follow-up system for leads</li></ul>' }],
     ['section', { num: '02', title: 'Our recommendation' }], ['two', { title: 'The plan', left: '<b>Month 1 — Foundation</b><br>Brand refresh, fast website, GA4 tracking, WhatsApp API.', right: '<b>Month 2–3 — Growth</b><br>Meta + Google ads, reels every week, SEO &amp; Google Maps.' }],
     ['stats', { title: 'What we aim for in 90 days', stats: [['3×', 'More enquiries'], ['−40%', 'Cost per lead'], ['24/7', 'Live dashboard']] }],
@@ -299,7 +299,7 @@ function chartSvg(e) {
 function fxFilter(e) {
   const f = [];
   if (e.shadow) { const sh = e.sh || {}; f.push(`drop-shadow(${sh.x ?? 0}px ${sh.y ?? 14}px ${sh.b ?? 24}px ${hexA(sh.c || '#000000', sh.a ?? 0.35)})`); }
-  if (e.glow && e.glow.on) f.push(`drop-shadow(0 0 ${e.glow.s ?? 18}px ${hexA(e.glow.c || '#f97316', e.glow.a ?? 0.9)})`);
+  if (e.glow && e.glow.on) f.push(`drop-shadow(0 0 ${e.glow.s ?? 18}px ${hexA(e.glow.c || '#c8834a', e.glow.a ?? 0.9)})`);
   return f.length ? `filter:${f.join(' ')};` : '';
 }
 function borderCss(c, w, st) { if (!c || !w) return ''; const css = { dash: 'dashed', dot: 'dotted', dashdot: 'dashed', long: 'dashed', double: 'double' }[st] || 'solid'; return `${w}px ${st === 'double' ? 'double' : css} ${c}`; }
@@ -307,7 +307,7 @@ function textFx(e) {
   let css = '';
   if (e.tStroke && e.tStrokeW) css += `-webkit-text-stroke:${e.tStrokeW}px ${e.tStroke};paint-order:stroke fill;`;
   if (e.tShadow && e.tShadow.on) { const t = e.tShadow; css += `text-shadow:${t.x ?? 4}px ${t.y ?? 4}px ${t.b ?? 0}px ${hexA(t.c || '#000000', t.a ?? 0.6)};`; }
-  if (e.grad && e.grad.on) css += `background:linear-gradient(${e.grad.ang ?? 90}deg, ${e.color}, ${e.grad.c2 || '#f5b829'});-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;`;
+  if (e.grad && e.grad.on) css += `background:linear-gradient(${e.grad.ang ?? 90}deg, ${e.color}, ${e.grad.c2 || '#e3b778'});-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;`;
   if (e.hl) css += `--hl:${e.hl};`;
   return css;
 }
@@ -360,7 +360,7 @@ function elNode(e) {
     if (e.bg) { d.style.background = hexA(e.bg, e.bgA ?? 1); d.style.borderRadius = (e.radius ?? 999) + 'px'; }
     if (e.border && e.borderW) d.style.border = borderCss(e.border, e.borderW, e.borderS);
     const ist = e.iStroke && e.iStrokeW ? `-webkit-text-stroke:${e.iStrokeW}px ${e.iStroke};` : '';
-    const ifill = e.grad && e.grad.on ? `background:linear-gradient(${e.grad.ang ?? 90}deg, ${e.color}, ${e.grad.c2 || '#f5b829'});-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;` : '';
+    const ifill = e.grad && e.grad.on ? `background:linear-gradient(${e.grad.ang ?? 90}deg, ${e.color}, ${e.grad.c2 || '#e3b778'});-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;` : '';
     d.innerHTML = `<div style="width:100%;height:100%;display:grid;place-items:center;color:${e.color};font-size:${Math.min(e.w, e.h) * (e.bg ? 0.56 : 0.86)}px;line-height:1"><i class="${esc(e.icon)}" style="${ist}${ifill}"></i></div>`;
   }
   return d;
@@ -805,7 +805,7 @@ function rememberColor(c) { if (!/^#[0-9a-f]{6}$/i.test(c)) return; RECENT = [c,
 function iColor(label, get, set, allowNone) {
   const top = mk('div'); top.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
   const c = document.createElement('input'); c.type = 'color'; c.value = /^#[0-9a-f]{6}$/i.test(get() || '') ? get() : '#000000';
-  const hex = document.createElement('input'); hex.className = 'inp hex'; hex.value = get() || ''; hex.placeholder = 'none'; hex.maxLength = 7; hex.title = 'Hex colour, e.g. #f97316';
+  const hex = document.createElement('input'); hex.className = 'inp hex'; hex.value = get() || ''; hex.placeholder = 'none'; hex.maxLength = 7; hex.title = 'Hex colour, e.g. #c8834a';
   const apply = (v, fin) => { beginI(); set(v); if (/^#[0-9a-f]{6}$/i.test(v)) { c.value = v; } hex.value = v; live(); if (fin) { rememberColor(v); endI(); } };
   c.oninput = () => apply(c.value); c.onchange = () => { rememberColor(c.value); endI(); };
   hex.onchange = () => { let v = hex.value.trim(); if (v && v[0] !== '#') v = '#' + v; if (/^#[0-9a-f]{3}$/i.test(v)) v = '#' + v.slice(1).split('').map((x) => x + x).join(''); if (/^#[0-9a-f]{6}$/i.test(v)) apply(v.toLowerCase(), true); else hex.value = get() || ''; };
@@ -852,7 +852,7 @@ function textEffectsPanel(box, e) {
   [['Neon', { tStroke: '', tStrokeW: 0, tShadow: { on: true, c: e.color, a: 1, b: 18, x: 0, y: 0 }, grad: { ...e.grad, on: false } }],
    ['Outline', { tStroke: e.color, tStrokeW: 3, color: '#ffffff00' }],
    ['Pop shadow', { tShadow: { on: true, c: theme().accent, a: 1, b: 0, x: 6, y: 6 } }],
-   ['Gold', { color: '#f5b829', grad: { on: true, c2: '#f97316', ang: 90 } }],
+   ['Gold', { color: '#e3b778', grad: { on: true, c2: '#c8834a', ang: 90 } }],
    ['Clear', { tStroke: '', tStrokeW: 0, tShadow: { ...e.tShadow, on: false }, grad: { ...e.grad, on: false } }]]
     .forEach(([l, o]) => { const b = mk('button', '', l); b.onclick = () => commit(() => { Object.assign(e, clone(o)); if (e.color === '#ffffff00') e.color = 'transparent'; }); pre.append(b); });
   s.append(mk('p', 'muted small', 'Quick styles')); s.append(pre);
@@ -1346,9 +1346,9 @@ function openPresenter() {
   const d = pw.document; d.title = 'Presenter view — ' + deck.name;
   $$('link[rel=stylesheet]').forEach((l) => { const n = d.createElement('link'); n.rel = 'stylesheet'; n.href = l.href; d.head.appendChild(n); });
   const st = d.createElement('style');
-  st.textContent = `body{margin:0;background:#0b0b12;color:#eee;font:15px Inter,sans-serif;display:grid;grid-template-columns:1.6fr 1fr;grid-template-rows:1fr 1fr auto;gap:14px;padding:16px;height:100vh;box-sizing:border-box}
+  st.textContent = `body{margin:0;background:#0d0c0b;color:#eee;font:15px Inter,sans-serif;display:grid;grid-template-columns:1.6fr 1fr;grid-template-rows:1fr 1fr auto;gap:14px;padding:16px;height:100vh;box-sizing:border-box}
     .pv{position:relative;background:#000;border-radius:10px;overflow:hidden}.cur{grid-row:1/3}.notes{background:#15151f;border-radius:10px;padding:14px;overflow:auto;white-space:pre-wrap;font-size:20px;line-height:1.5}
-    .bar{grid-column:1/3;display:flex;gap:10px;align-items:center}.bar button{background:#f97316;border:0;color:#111;font-weight:700;padding:10px 18px;border-radius:10px;cursor:pointer;font-size:15px}.t{font:700 28px Sora,monospace;margin-left:auto}.lbl{font-size:12px;color:#999;margin:0 0 6px}`;
+    .bar{grid-column:1/3;display:flex;gap:10px;align-items:center}.bar button{background:#c8834a;border:0;color:#111;font-weight:700;padding:10px 18px;border-radius:10px;cursor:pointer;font-size:15px}.t{font:700 28px Sora,monospace;margin-left:auto}.lbl{font-size:12px;color:#999;margin:0 0 6px}`;
   d.head.appendChild(st);
   d.body.innerHTML = `<div class="cur pv" id="pv-cur"></div><div><p class="lbl">Next slide</p><div class="pv" id="pv-next" style="aspect-ratio:${W()}/${H()}"></div></div><div class="notes" id="pv-notes"></div>
     <div class="bar"><button id="pv-prev">◀ Prev</button><button id="pv-next-btn">Next ▶</button><span id="pv-count"></span><button id="pv-end" style="background:#333;color:#eee">End show</button><span class="t" id="pv-time">00:00</span></div>`;

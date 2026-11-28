@@ -70,11 +70,11 @@
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('class', 'bend-svg absolute inset-0 h-full w-full');
     svg.setAttribute('aria-hidden', 'true');
-    svg.innerHTML = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ea580c"/><stop offset=".55" stop-color="#f5b829"/><stop offset="1" stop-color="#fde68a"/></linearGradient></defs>
+    svg.innerHTML = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a8622f"/><stop offset=".55" stop-color="#e3b778"/><stop offset="1" stop-color="#f4dfbd"/></linearGradient></defs>
       <path class="bend-glow" fill="none" stroke="url(#${id})" stroke-linecap="round"/>
       <path class="bend-main" fill="none" stroke="url(#${id})" stroke-linecap="round" pathLength="1"/>
       <path class="bend-pulse" fill="none" stroke="#fff7ed" stroke-linecap="round" pathLength="1" stroke-dasharray="0.05 0.95"/>
-      <g class="bend-nodes"></g><circle class="bend-end" fill="#fde68a"/>`;
+      <g class="bend-nodes"></g><circle class="bend-end" fill="#f4dfbd"/>`;
     if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
     box.appendChild(svg);
     const [glow, main, pulse] = svg.querySelectorAll('path');
@@ -84,7 +84,7 @@
     const nodes = [];
     if (opt.nodes) for (let i = 0; i < N; i++) {
       const g = document.createElementNS(ns, 'g');
-      g.innerHTML = `<circle r="7" fill="#0c0c13" stroke="#f5b829" stroke-width="2"/>` + (opt.labels ? `<text text-anchor="middle" dy="4" font-size="9" font-weight="700" fill="#fde68a" font-family="Sora, sans-serif">${i + 1}</text>` : '');
+      g.innerHTML = `<circle r="7" fill="#0c0c13" stroke="#e3b778" stroke-width="2"/>` + (opt.labels ? `<text text-anchor="middle" dy="4" font-size="9" font-weight="700" fill="#f4dfbd" font-family="Sora, sans-serif">${i + 1}</text>` : '');
       nodesG.appendChild(g); nodes.push(g);
     }
     let W = 0, H = 0, p = opt.start, target = opt.start, visible = true, t0 = performance.now(), drawn = reduced ? 1 : 0;
@@ -172,7 +172,7 @@
 <header id="site-header" class="sticky top-0 z-50 border-b border-white/[0.06] bg-ink-950/75 backdrop-blur-md no-print">
   <div class="wrap flex h-16 items-center justify-between gap-4">
     <a href="/" class="flex items-center gap-2.5" aria-label="Ashtavakra Media home">
-      <span class="grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-white shadow-[0_0_18px_rgba(249,115,22,.35)]"><img src="/assets/img/icon-96.webp" width="36" height="36" alt="" class="h-full w-full object-cover"></span>
+      <span class="grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-white shadow-[0_0_18px_rgba(200,131,74,.35)]"><img src="/assets/img/icon-96.webp" width="36" height="36" alt="" class="h-full w-full object-cover"></span>
       <span class="font-display text-[15px] font-bold leading-none tracking-wide text-white">ASHTAVAKRA<span class="block text-[10px] font-semibold tracking-[0.32em] text-saffron-400">MEDIA</span></span>
     </a>
     <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
@@ -238,6 +238,42 @@
     els.forEach((e) => io.observe(e));
   };
 
+  /* ---------------- premium motion: progress bar, spotlight, tilt, magnetic buttons, word reveals ---------------- */
+  AM.fx = () => {
+    if (/^\/(admin|invoice)/.test(location.pathname)) return;
+    const bar = AM.el('div'); bar.id = 'am-progress'; document.body.appendChild(bar);
+    const aur = AM.el('div'); aur.className = 'am-aurora'; aur.setAttribute('aria-hidden', 'true'); aur.innerHTML = '<i></i><i></i><i></i>'; document.body.prepend(aur);
+    let tick = false;
+    const onScroll = () => { if (tick) return; tick = true; requestAnimationFrame(() => { const h = document.documentElement; const p = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight); bar.style.transform = `scaleX(${p})`; tick = false; }); };
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    if (reduced) return;
+    const fine = window.matchMedia('(pointer:fine)').matches;
+    // word-by-word heading reveal
+    $$('h1, .h-section').forEach((h) => {
+      if (h.dataset.split) return; h.dataset.split = '1'; let i = 0;
+      const wrap = (node) => Array.from(node.childNodes).forEach((n) => {
+        if (n.nodeType === 3) { const parts = n.textContent.split(/(\s+)/); const frag = document.createDocumentFragment(); parts.forEach((w) => { if (!w) return; if (/^\s+$/.test(w)) frag.append(w); else { const s2 = AM.el('span', 'w'); s2.style.setProperty('--i', i++); s2.textContent = w; frag.append(s2); } }); n.replaceWith(frag); }
+        else if (n.nodeType === 1 && n.tagName !== 'BR') { if (n.classList.contains('grad-text')) { n.classList.add('w'); n.style.setProperty('--i', i++); } else wrap(n); }
+      });
+      wrap(h); h.classList.add('split');
+      if (!('IntersectionObserver' in window)) return h.classList.add('words-in');
+      const io = new IntersectionObserver((en) => en.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('words-in'); io.unobserve(e.target); } }), { threshold: 0.2 }); io.observe(h);
+    });
+    if (!fine) return;
+    // spotlight glow that follows the cursor on cards
+    document.addEventListener('pointermove', (e) => { const c = e.target.closest && e.target.closest('.card'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }, { passive: true });
+    // gentle 3D tilt
+    $$('.card-hover').forEach((c) => {
+      c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; c.style.transform = `perspective(900px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg) translateY(-4px)`; });
+      c.addEventListener('pointerleave', () => { c.style.transform = ''; });
+    });
+    // magnetic primary buttons
+    $$('.btn-primary').forEach((b) => {
+      b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${((e.clientX - r.left - r.width / 2) * 0.12).toFixed(1)}px, ${((e.clientY - r.top - r.height / 2) * 0.18).toFixed(1)}px)`; });
+      b.addEventListener('pointerleave', () => { b.style.transform = ''; });
+    });
+  };
+
   /* ---------------- consent + analytics (loaded only after consent, off the critical path) ---------------- */
   const GA_ID = 'G-7PQVD168G4';
   function loadGA() {
@@ -272,7 +308,7 @@
 
   /* ---------------- boot ---------------- */
   function boot() {
-    header(); footer(); AM.refreshWa(); AM.reveal(); startAnalytics();
+    header(); footer(); AM.refreshWa(); AM.fx(); AM.reveal(); startAnalytics();
     $$('[data-bend]').forEach((el) => { try { el._bend = AM.bend(el, JSON.parse(el.dataset.bend || '{}')); } catch { el._bend = AM.bend(el); } });
     $$('[data-year]').forEach((e) => (e.textContent = new Date().getFullYear()));
   }

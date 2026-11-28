@@ -31,14 +31,14 @@
     $('#state').remove();
     const sheet = $('#sheet'); sheet.hidden = false;
     sheet.innerHTML = `
-      <div class="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full" style="background:radial-gradient(circle,rgba(249,115,22,.18),transparent 70%)"></div>
+      <div class="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full" style="background:radial-gradient(circle,rgba(200,131,74,.18),transparent 70%)"></div>
       ${paid ? '<div class="pointer-events-none absolute right-10 top-36 rotate-[-14deg] rounded-xl border-4 border-emerald-600 px-5 py-1 font-display text-3xl font-extrabold tracking-widest text-emerald-600 opacity-80">PAID</div>' : ''}
       ${inv.status === 'cancelled' ? '<div class="pointer-events-none absolute right-10 top-36 rotate-[-14deg] rounded-xl border-4 border-rose-600 px-5 py-1 font-display text-3xl font-extrabold tracking-widest text-rose-600 opacity-80">CANCELLED</div>' : ''}
       <header class="relative flex flex-wrap items-start justify-between gap-6">
         <div class="flex items-center gap-3"><img src="/assets/img/icon-192.png" alt="" class="h-14 w-14 rounded-xl"><div><p class="font-display text-xl font-bold text-stone-900">${esc(S.name || 'Ashtavakra Media')}</p><p class="text-xs text-stone-500">${esc(S.website || 'ashtavakramedia.agency')}</p></div></div>
         <div class="text-right"><p class="font-display text-3xl font-extrabold text-stone-900">${paid ? 'RECEIPT' : 'INVOICE'}</p><p class="mt-1 text-sm text-stone-500"># ${esc(inv.number)}</p></div>
       </header>
-      <div class="mt-3 h-1 w-full rounded-full" style="background:linear-gradient(90deg,#ea580c,#f5b829,#fde68a)"></div>
+      <div class="mt-3 h-1 w-full rounded-full" style="background:linear-gradient(90deg,#a8622f,#e3b778,#f4dfbd)"></div>
       <section class="mt-8 grid gap-6 text-sm sm:grid-cols-3">
         <div><p class="text-xs font-semibold uppercase tracking-wider text-stone-400">From</p><p class="mt-1 font-semibold text-stone-900">${esc(S.name || 'Ashtavakra Media')}</p><p class="whitespace-pre-line text-stone-600">${esc(S.address || '')}</p><p class="text-stone-600">${esc(S.email || '')}</p><p class="text-stone-600">${esc(S.phone || '')}</p>${S.gstin ? `<p class="text-stone-600">GSTIN: ${esc(S.gstin)}</p>` : ''}</div>
         <div><p class="text-xs font-semibold uppercase tracking-wider text-stone-400">Bill to</p><p class="mt-1 font-semibold text-stone-900">${esc(inv.clientName)}</p>${inv.clientBusiness ? `<p class="text-stone-600">${esc(inv.clientBusiness)}</p>` : ''}<p class="text-stone-600">${esc(inv.clientAddress || '')}</p><p class="text-stone-600">${esc(inv.clientEmail || '')}</p><p class="text-stone-600">${esc(inv.clientPhone || '')}</p></div>
