@@ -1,6 +1,6 @@
 // POST /api/admin — every admin dashboard action goes through here.
 // Body: { action, ...params }. All actions except "login" need the admin Bearer token.
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 const {
   redis, dbConfigured, getRec, putRec, delRec, listRec, getContent, mergeContent, getSettings, deepMerge,
   DEFAULT_SETTINGS, createToken, checkPassword, isAdmin, hashPassword, publicUser,

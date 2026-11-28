@@ -5,7 +5,7 @@
 // Vercel's Upstash integration sets KV_REST_API_URL / KV_REST_API_TOKEN (or a custom prefix);
 // on Cloudflare add UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN as environment variables.
 
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 
 // Read env lazily: on Cloudflare the variables only exist once a request arrives.
 const env = () => (typeof process !== 'undefined' && process.env) || {};
