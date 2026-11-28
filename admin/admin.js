@@ -484,12 +484,27 @@
         <form id="le" class="space-y-4"><div class="grid gap-4 sm:grid-cols-2">
           ${field('Type', `<select name="type" class="field">${opts([['income', 'Income (paisa aaya)'], ['expense', 'Expense (paisa gaya)']], x.type)}</select>`)}${field('Date', inp('date', x.date, 'type="date"'))}
           ${field('Amount ₹ *', inp('amount', x.amount, 'type="number" min="0" step="0.01" required'))}${field('GST included ₹ (optional)', inp('gst', x.gst, 'type="number" min="0" step="0.01"'))}
-          ${field('Category', `<input name="category" class="field" list="cats" value="${esc(x.category)}" placeholder="Choose or type">`)}${field('Payment mode', `<select name="mode" class="field">${opts(['UPI', 'Bank transfer', 'Cash', 'Card', 'Razorpay', 'Cheque', 'Other'], x.mode)}</select>`)}
+          ${field('Category', `<select name="category" class="field" id="le-cat"></select><input class="field mt-2" id="le-cat-own" placeholder="Type your own category" hidden maxlength="60">`)}${field('Payment mode', `<select name="mode" class="field">${opts(['UPI', 'Bank transfer', 'Cash', 'Card', 'Razorpay', 'Cheque', 'Other'], x.mode)}</select>`)}
           ${field('Party (client / vendor)', inp('party', x.party))}${field('Reference / UTR', inp('ref', x.ref))}</div>
           ${field('Note', `<textarea name="note" class="field" rows="2">${esc(x.note || '')}</textarea>`)}
-          <datalist id="cats">${[...CATS.income, ...CATS.expense].map((c) => `<option>${c}</option>`).join('')}</datalist>
           <div class="flex gap-2"><button class="btn-primary">Save</button>${e && e.id ? `<button type="button" id="le-del" class="btn-ghost !text-rose-300">${icon('trash')} Delete</button>` : ''}</div></form>`);
-      $('#le', b).addEventListener('submit', async (ev) => { ev.preventDefault(); try { await api('ledger.save', { entry: { ...x, ...Object.fromEntries(new FormData(ev.target)) } }); toast('Saved'); closeDrawer(); render(); } catch (ex) { fail(ex); } });
+      // category list follows the chosen type, so an expense can't be filed as income
+      const typeSel = $('[name=type]', b), catSel = $('#le-cat', b), own = $('#le-cat-own', b);
+      const fillCats = () => {
+        const list = CATS[typeSel.value] || CATS.income; const keep = catSel.value || x.category;
+        const custom = keep && ![...CATS.income, ...CATS.expense].includes(keep) ? keep : '';
+        catSel.innerHTML = list.map((c) => `<option ${c === keep ? 'selected' : ''}>${esc(c)}</option>`).join('') + `<option value="__own" ${custom ? 'selected' : ''}>Other (type your own)…</option>`;
+        if (!list.includes(keep) && !custom) catSel.value = list[list.length - 1];
+        own.hidden = catSel.value !== '__own'; if (custom) own.value = custom;
+      };
+      typeSel.addEventListener('change', fillCats); catSel.addEventListener('change', () => { own.hidden = catSel.value !== '__own'; if (!own.hidden) own.focus(); });
+      fillCats();
+      $('#le', b).addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const data = Object.fromEntries(new FormData(ev.target));
+        if (data.category === '__own') { data.category = own.value.trim(); if (!data.category) { own.focus(); return toast('Type a category name'); } }
+        try { await api('ledger.save', { entry: { ...x, ...data } }); toast('Saved'); closeDrawer(); render(); } catch (ex) { fail(ex); }
+      });
       const del = $('#le-del', b); if (del) del.onclick = async () => { if (!confirm('Delete this entry?')) return; await api('ledger.delete', { id: e.id }).catch(fail); closeDrawer(); render(); };
     }
 

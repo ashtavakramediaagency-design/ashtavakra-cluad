@@ -4,7 +4,7 @@
   "private": true,
   "description": "Ashtavakra Media agency website + admin dashboard (static site + Vercel serverless functions)",
   "scripts": {
-    "css": "tailwindcss -c tailwind.config.js -i assets/tailwind.src.css -o assets/site.css --minify"
+    "css": "tailwindcss -c tailwind.config.js -i assets/tailwind.src.css -o assets/site.css --minify && node scripts/stamp.js"
   },
   "devDependencies": {
     "tailwindcss": "3.4.16"

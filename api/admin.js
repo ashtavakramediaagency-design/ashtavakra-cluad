@@ -95,12 +95,19 @@ function cleanProject(p, old) {
   };
 }
 
+const INCOME_CATS = ['Client payment', 'Advance', 'Retainer', 'Ad budget received', 'Other income'];
+const EXPENSE_CATS = ['Ad spend', 'Salaries', 'Freelancers', 'Software & tools', 'Rent', 'Internet & phone', 'Equipment', 'Travel', 'Marketing', 'Taxes & GST', 'Bank charges', 'Office', 'Other expense'];
 function cleanLedger(e) {
   const src = e && typeof e === 'object' ? e : {};
+  const type = src.type === 'expense' ? 'expense' : 'income';
+  let category = clean(src.category, 60);
+  // an expense can never sit in an income category (and the other way round)
+  if (type === 'expense' && INCOME_CATS.includes(category)) category = 'Other expense';
+  if (type === 'income' && EXPENSE_CATS.includes(category)) category = 'Other income';
   return {
     date: /^\d{4}-\d{2}-\d{2}$/.test(src.date) ? src.date : new Date().toISOString().slice(0, 10),
-    type: src.type === 'expense' ? 'expense' : 'income',
-    category: clean(src.category, 60) || 'General', amount: Math.round(num(src.amount, 0, 1e11) * 100) / 100,
+    type,
+    category: category || (type === 'expense' ? 'Other expense' : 'Other income'), amount: Math.round(num(src.amount, 0, 1e11) * 100) / 100,
     mode: PAY_MODES.includes(src.mode) ? src.mode : 'UPI', party: clean(src.party, 120), note: cleanMultiline(src.note, 500),
     ref: clean(src.ref, 80), gst: Math.round(num(src.gst, 0, 1e10) * 100) / 100,
   };

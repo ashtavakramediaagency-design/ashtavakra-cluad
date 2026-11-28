@@ -27,7 +27,7 @@
     },
     {
       "source": "/assets/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=604800" }]
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=300" }]
     },
     {
       "source": "/(.*)\\.(png|jpg|webp|ico)",
