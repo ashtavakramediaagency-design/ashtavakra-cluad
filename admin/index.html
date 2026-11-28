@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Dashboard | Ashtavakra Media</title>
+  <link rel="icon" type="image/png" href="/ashtavakra-media-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <style>
+    body { background: #06060b; color: #f1f5f9; font-family: 'Plus Jakarta Sans', sans-serif; }
+    h1, h2, h3, .font-display { font-family: 'Space Grotesk', sans-serif; }
+    .glass { background: rgba(15,15,26,.7); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.08); }
+    .glow-btn { background: linear-gradient(135deg, #7c3aed, #06b6d4); box-shadow: 0 0 22px rgba(124,58,237,.4); }
+    .glow-btn:disabled { opacity: .6; }
+    .field { width: 100%; padding: .6rem .85rem; border-radius: .65rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #fff; font-size: .875rem; }
+    .field:focus { outline: none; border-color: #22d3ee; }
+    select.field { background: #0d0d18; }
+    .lbl { display: block; font-size: .72rem; font-weight: 600; color: #94a3b8; margin-bottom: .3rem; text-transform: uppercase; letter-spacing: .05em; }
+    .tab { padding: .55rem 1rem; border-radius: 999px; font-size: .875rem; font-weight: 600; color: #cbd5e1; white-space: nowrap; }
+    .tab.active { background: linear-gradient(90deg, #7c3aed, #06b6d4); color: #fff; }
+    .bg-grid { background-image: radial-gradient(circle at 15% 10%, rgba(124,58,237,.18), transparent 40%), radial-gradient(circle at 85% 90%, rgba(6,182,212,.14), transparent 40%); }
+    .st-new { background: rgba(6,182,212,.15); color: #67e8f9; }
+    .st-contacted { background: rgba(124,58,237,.18); color: #c4b5fd; }
+    .st-in-progress { background: rgba(245,158,11,.15); color: #fcd34d; }
+    .st-won { background: rgba(16,185,129,.15); color: #6ee7b7; }
+    .st-lost { background: rgba(244,63,94,.15); color: #fda4af; }
+  </style>
+</head>
+<body class="min-h-screen bg-grid antialiased">
+
+  <!-- ============ LOGIN ============ -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+    <form id="login-form" class="glass rounded-3xl p-8 w-full max-w-sm space-y-5">
+      <div class="flex items-center gap-3">
+        <span class="logo-badge shrink-0 w-11 h-11 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-[0_0_18px_rgba(6,182,212,0.35)]"><img src="/ashtavakra-media-icon.png" alt="" width="36" height="36" class="w-full h-full object-cover scale-[1.35]" /></span>
+        <div>
+          <h1 class="font-display text-xl font-bold">Admin Dashboard</h1>
+          <p class="text-xs text-slate-400">Ashtavakra Media</p>
+        </div>
+      </div>
+      <div>
+        <label class="lbl" for="pw">Password</label>
+        <input id="pw" type="password" class="field" autocomplete="current-password" required autofocus />
+      </div>
+      <p id="login-error" class="hidden text-sm text-rose-400"></p>
+      <button class="w-full glow-btn py-3 rounded-xl font-semibold" type="submit">Log in</button>
+      <a href="/" class="block text-center text-xs text-slate-500 hover:text-slate-300">← Back to website</a>
+    </form>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="app-view" class="hidden">
+    <header class="sticky top-0 z-30 px-4 pt-4">
+      <div class="max-w-7xl mx-auto glass rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="logo-badge shrink-0 w-9 h-9 rounded-xl bg-white overflow-hidden flex items-center justify-center shadow-[0_0_18px_rgba(6,182,212,0.35)]"><img src="/ashtavakra-media-icon.png" alt="" width="36" height="36" class="w-full h-full object-cover scale-[1.35]" /></span>
+          <span class="font-display font-bold tracking-wide">ASHTAVAKRA <span class="text-cyan-400">ADMIN</span></span>
+        </div>
+        <nav class="flex gap-1 overflow-x-auto order-3 sm:order-2 w-full sm:w-auto" role="tablist">
+          <button class="tab active" data-tab="leads"><i class="fa-solid fa-inbox mr-1.5"></i>Leads <span id="badge-new" class="hidden ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500 text-white"></span></button>
+          <button class="tab" data-tab="reviews"><i class="fa-solid fa-star mr-1.5"></i>Reviews <span id="badge-pending" class="hidden ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-900"></span></button>
+          <button class="tab" data-tab="content"><i class="fa-solid fa-pen-to-square mr-1.5"></i>Site Content</button>
+        </nav>
+        <div class="flex items-center gap-2 order-2 sm:order-3">
+          <a href="/" target="_blank" class="text-xs px-3 py-2 rounded-full border border-white/15 hover:bg-white/5"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>View site</a>
+          <button id="logout" class="text-xs px-3 py-2 rounded-full border border-white/15 hover:bg-white/5"><i class="fa-solid fa-right-from-bracket mr-1"></i>Log out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+      <div id="db-warning" class="hidden glass rounded-2xl p-4 mb-6 border-amber-500/40 text-sm text-amber-200">
+        <i class="fa-solid fa-triangle-exclamation mr-2"></i>
+        Database not connected. In Vercel open your project → <b>Storage</b> → add <b>Upstash for Redis</b> (free) → connect to this project → redeploy. Until then leads only reach WhatsApp.
+      </div>
+      <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-sm font-medium shadow-xl"></div>
+
+      <!-- ===== LEADS ===== -->
+      <section id="tab-leads" class="tab-panel space-y-5">
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3" id="lead-stats"></div>
+        <div class="glass rounded-2xl p-4 flex flex-col md:flex-row gap-3 md:items-center">
+          <div class="relative flex-1 min-w-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+            <input id="lead-search" class="field pl-9" placeholder="Search name, phone, email, business..." />
+          </div>
+          <select id="lead-filter" class="field md:!w-44 shrink-0">
+            <option value="">All statuses</option>
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="in-progress">In progress</option>
+            <option value="won">Won</option>
+            <option value="lost">Lost</option>
+          </select>
+          <div class="flex gap-2">
+            <button id="lead-refresh" class="px-4 py-2.5 rounded-xl border border-white/15 hover:bg-white/5 text-sm"><i class="fa-solid fa-rotate"></i></button>
+            <button id="lead-export" class="px-4 py-2.5 rounded-xl border border-white/15 hover:bg-white/5 text-sm whitespace-nowrap"><i class="fa-solid fa-file-csv mr-1.5"></i>Export CSV</button>
+          </div>
+        </div>
+        <div id="lead-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ===== REVIEWS ===== -->
+      <section id="tab-reviews" class="tab-panel hidden space-y-5">
+        <div class="glass rounded-2xl p-4 text-sm text-slate-300">
+          <i class="fa-solid fa-circle-info text-cyan-400 mr-1.5"></i>
+          New reviews stay hidden until you approve them. Only approved reviews appear on the website.
+        </div>
+        <div id="review-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ===== CONTENT ===== -->
+      <section id="tab-content" class="tab-panel hidden">
+        <form id="content-form" class="space-y-6">
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <h2 class="font-display text-lg font-bold"><i class="fa-solid fa-bullhorn text-violet-400 mr-2"></i>Offer banner</h2>
+            <label class="flex items-center gap-3 text-sm"><input type="checkbox" name="offer.enabled" class="w-4 h-4 accent-cyan-500" /> Show the offer bar at the top of the site</label>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="md:col-span-2"><label class="lbl">Offer text</label><input name="offer.text" class="field" maxlength="160" /></div>
+              <div><label class="lbl">Button text</label><input name="offer.cta" class="field" maxlength="40" /></div>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <h2 class="font-display text-lg font-bold"><i class="fa-solid fa-wand-magic-sparkles text-cyan-400 mr-2"></i>Hero section</h2>
+            <div><label class="lbl">Small label above headline</label><input name="hero.eyebrow" class="field" maxlength="100" /></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div><label class="lbl">Headline (line 1)</label><input name="hero.title" class="field" maxlength="120" /></div>
+              <div><label class="lbl">Headline (glowing line 2)</label><input name="hero.highlight" class="field" maxlength="120" /></div>
+            </div>
+            <div><label class="lbl">Sub-headline</label><textarea name="hero.subtitle" rows="3" class="field" maxlength="400"></textarea></div>
+          </div>
+
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <h2 class="font-display text-lg font-bold"><i class="fa-solid fa-chart-simple text-violet-400 mr-2"></i>Animated numbers</h2>
+            <p class="text-xs text-slate-400">Only use numbers that are true — e.g. update "Projects delivered" as you complete work.</p>
+            <div id="stats-editor" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <div class="glass rounded-2xl p-6 space-y-4">
+            <h2 class="font-display text-lg font-bold"><i class="fa-solid fa-address-book text-cyan-400 mr-2"></i>Contact details</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div><label class="lbl">Phone (display)</label><input name="contact.phone" class="field" maxlength="40" /></div>
+              <div><label class="lbl">WhatsApp number (digits with country code)</label><input name="contact.whatsapp" class="field" maxlength="20" placeholder="918462942003" /></div>
+              <div><label class="lbl">Email</label><input name="contact.email" type="email" class="field" maxlength="160" /></div>
+              <div><label class="lbl">Instagram username</label><input name="contact.instagram" class="field" maxlength="60" /></div>
+              <div class="md:col-span-2"><label class="lbl">LinkedIn URL (optional)</label><input name="contact.linkedin" class="field" maxlength="200" placeholder="https://www.linkedin.com/company/..." /></div>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3 sticky bottom-4 glass rounded-2xl p-3">
+            <button type="button" id="content-reload" class="px-5 py-3 rounded-xl border border-white/15 hover:bg-white/5 text-sm">Discard changes</button>
+            <button type="submit" class="glow-btn px-6 py-3 rounded-xl font-semibold text-sm"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Save &amp; publish</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  const STORE_KEY = 'ashtavakra_admin_token';
+  let token = '';
+  try { token = localStorage.getItem(STORE_KEY) || ''; } catch {}
+  function setToken(t) { token = t; try { t ? localStorage.setItem(STORE_KEY, t) : localStorage.removeItem(STORE_KEY); } catch {} }
+
+  let LEADS = [];
+  let REVIEWS = [];
+  const STATUSES = [['new', 'New'], ['contacted', 'Contacted'], ['in-progress', 'In progress'], ['won', 'Won'], ['lost', 'Lost']];
+
+  async function api(action, params = {}) {
+    const res = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      body: JSON.stringify({ action, ...params }),
+    });
+    let data = {};
+    try { data = await res.json(); } catch {}
+    if (res.status === 401 && action !== 'login') { logout(); throw new Error('Session expired, please log in again'); }
+    if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ')');
+    return data;
+  }
+
+  let toastTimer;
+  function toast(msg, bad) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-sm font-medium shadow-xl ' + (bad ? 'bg-rose-500 text-white' : 'bg-emerald-400 text-slate-900');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+  }
+
+  function fmtDate(ms) { return new Date(ms).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+
+  /* ---------- auth ---------- */
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#login-error'); err.classList.add('hidden');
+    const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Checking...';
+    try {
+      const d = await api('login', { password: $('#pw').value });
+      setToken(d.token);
+      showApp(d.dbConfigured);
+    } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+    btn.disabled = false; btn.textContent = 'Log in';
+  });
+
+  function logout() { setToken(''); $('#app-view').classList.add('hidden'); $('#login-view').classList.remove('hidden'); $('#pw').value = ''; }
+  $('#logout').addEventListener('click', logout);
+
+  function showApp(dbOk) {
+    $('#login-view').classList.add('hidden');
+    $('#app-view').classList.remove('hidden');
+    $('#db-warning').classList.toggle('hidden', dbOk);
+    if (dbOk) { loadLeads(); loadReviews(); loadContent(); }
+  }
+
+  /* ---------- tabs ---------- */
+  $$('.tab').forEach((t) => t.addEventListener('click', () => {
+    $$('.tab').forEach((x) => x.classList.toggle('active', x === t));
+    $$('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + t.dataset.tab));
+  }));
+
+  /* ---------- leads ---------- */
+  async function loadLeads() {
+    try { LEADS = (await api('leads.list')).leads; renderLeads(); } catch (e) { toast(e.message, true); }
+  }
+
+  function renderLeadStats() {
+    const box = $('#lead-stats'); box.textContent = '';
+    const weekAgo = Date.now() - 7 * 864e5;
+    const items = [
+      ['Total leads', LEADS.length, 'text-white'],
+      ['New', LEADS.filter((l) => l.status === 'new').length, 'text-cyan-300'],
+      ['Last 7 days', LEADS.filter((l) => l.createdAt > weekAgo).length, 'text-violet-300'],
+      ['In progress', LEADS.filter((l) => l.status === 'in-progress').length, 'text-amber-300'],
+      ['Won', LEADS.filter((l) => l.status === 'won').length, 'text-emerald-300'],
+    ];
+    items.forEach(([label, n, color]) => {
+      const c = el('div', 'glass rounded-2xl p-4');
+      c.append(el('div', 'text-xs text-slate-400', label), el('div', `font-display text-3xl font-bold mt-1 ${color}`, String(n)));
+      box.appendChild(c);
+    });
+    const nNew = items[1][1];
+    const b = $('#badge-new'); b.textContent = nNew; b.classList.toggle('hidden', !nNew);
+  }
+
+  function filteredLeads() {
+    const q = $('#lead-search').value.trim().toLowerCase();
+    const st = $('#lead-filter').value;
+    return LEADS.filter((l) => (!st || l.status === st) && (!q || [l.name, l.phone, l.email, l.business, l.service, l.message].join(' ').toLowerCase().includes(q)));
+  }
+
+  function renderLeads() {
+    renderLeadStats();
+    const list = $('#lead-list'); list.textContent = '';
+    const leads = filteredLeads();
+    if (!leads.length) {
+      const empty = el('div', 'glass rounded-2xl p-10 text-center text-slate-400');
+      empty.append(el('div', 'text-4xl mb-2', '📭'), el('p', '', LEADS.length ? 'No leads match your search.' : 'No leads yet. Submissions from the website forms will appear here.'));
+      list.appendChild(empty); return;
+    }
+    leads.forEach((l) => list.appendChild(leadCard(l)));
+  }
+
+  function leadCard(l) {
+    const card = el('article', 'glass rounded-2xl p-5');
+    const top = el('div', 'flex flex-col md:flex-row md:items-start gap-4 justify-between');
+
+    const info = el('div', 'space-y-1 min-w-0');
+    const nameRow = el('div', 'flex flex-wrap items-center gap-2');
+    nameRow.append(el('h3', 'font-display text-lg font-bold', l.name));
+    nameRow.append(el('span', `text-[11px] font-semibold px-2 py-0.5 rounded-full st-${l.status}`, (STATUSES.find((s) => s[0] === l.status) || [, l.status])[1]));
+    if (l.source) nameRow.append(el('span', 'text-[11px] px-2 py-0.5 rounded-full bg-white/5 text-slate-400', l.source));
+    info.append(nameRow);
+    const meta = el('div', 'flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-300');
+    const addMeta = (icon, text) => { if (!text) return; const s = el('span', 'break-all'); s.append(el('i', `fa-solid ${icon} text-slate-500 mr-1.5`), document.createTextNode(text)); meta.append(s); };
+    addMeta('fa-phone', l.phone); addMeta('fa-envelope', l.email); addMeta('fa-briefcase', l.business); addMeta('fa-tag', l.service); addMeta('fa-indian-rupee-sign', l.budget);
+    info.append(meta, el('div', 'text-xs text-slate-500', fmtDate(l.createdAt)));
+
+    const actions = el('div', 'flex flex-wrap gap-2 shrink-0');
+    const digits = (l.phone || '').replace(/\D/g, '');
+    const waNum = digits.length === 10 ? '91' + digits : digits;
+    const wa = el('a', 'px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 text-sm hover:bg-emerald-500/25');
+    wa.href = `https://wa.me/${waNum}?text=${encodeURIComponent(`Hi ${l.name}, this is Ashtavakra Media. Thanks for your inquiry!`)}`; wa.target = '_blank'; wa.rel = 'noopener';
+    wa.append(el('i', 'fa-brands fa-whatsapp mr-1'), document.createTextNode('WhatsApp'));
+    const call = el('a', 'px-3 py-2 rounded-xl bg-white/5 text-slate-200 text-sm hover:bg-white/10'); call.href = 'tel:' + (l.phone || '').replace(/[^\d+]/g, '');
+    call.append(el('i', 'fa-solid fa-phone mr-1'), document.createTextNode('Call'));
+    const sel = el('select', 'field !w-auto !py-2'); STATUSES.forEach(([v, t]) => sel.appendChild(new Option(t, v, false, v === l.status)));
+    sel.addEventListener('change', async () => { try { const d = await api('lead.update', { id: l.id, status: sel.value }); Object.assign(l, d.lead); renderLeads(); toast('Status updated'); } catch (e) { toast(e.message, true); } });
+    const del = el('button', 'px-3 py-2 rounded-xl bg-rose-500/10 text-rose-300 text-sm hover:bg-rose-500/20'); del.title = 'Delete lead'; del.append(el('i', 'fa-solid fa-trash'));
+    del.addEventListener('click', async () => { if (!confirm(`Delete lead from ${l.name}? This cannot be undone.`)) return; try { await api('lead.delete', { id: l.id }); LEADS = LEADS.filter((x) => x.id !== l.id); renderLeads(); toast('Lead deleted'); } catch (e) { toast(e.message, true); } });
+    actions.append(wa, call, sel, del);
+    top.append(info, actions);
+    card.append(top);
+
+    if (l.message) card.append(el('p', 'mt-3 text-sm text-slate-300 whitespace-pre-wrap bg-white/[0.03] rounded-xl p-3 border border-white/5', l.message));
+
+    const notesWrap = el('div', 'mt-3 flex gap-2');
+    const notes = el('input', 'field'); notes.placeholder = 'Private notes (e.g. called on Monday, sent quote)'; notes.value = l.notes || '';
+    const save = el('button', 'px-3 rounded-xl border border-white/15 text-sm hover:bg-white/5 whitespace-nowrap', 'Save note');
+    save.addEventListener('click', async () => { try { const d = await api('lead.update', { id: l.id, notes: notes.value }); Object.assign(l, d.lead); toast('Note saved'); } catch (e) { toast(e.message, true); } });
+    notesWrap.append(notes, save);
+    card.append(notesWrap);
+    return card;
+  }
+
+  $('#lead-search').addEventListener('input', renderLeads);
+  $('#lead-filter').addEventListener('change', renderLeads);
+  $('#lead-refresh').addEventListener('click', () => { loadLeads(); toast('Refreshed'); });
+  $('#lead-export').addEventListener('click', () => {
+    const cols = ['createdAt', 'name', 'phone', 'email', 'business', 'service', 'budget', 'status', 'source', 'message', 'notes'];
+    const esc = (v) => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const rows = [cols.join(',')].concat(filteredLeads().map((l) => cols.map((c) => esc(c === 'createdAt' ? new Date(l.createdAt).toISOString() : l[c])).join(',')));
+    const blob = new Blob(['﻿' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = el('a'); a.href = URL.createObjectURL(blob); a.download = `ashtavakra-leads-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  /* ---------- reviews ---------- */
+  async function loadReviews() {
+    try { REVIEWS = (await api('reviews.list')).reviews; renderReviews(); } catch (e) { toast(e.message, true); }
+  }
+
+  function renderReviews() {
+    const list = $('#review-list'); list.textContent = '';
+    const pending = REVIEWS.filter((r) => !r.approved).length;
+    const b = $('#badge-pending'); b.textContent = pending; b.classList.toggle('hidden', !pending);
+    if (!REVIEWS.length) { list.appendChild(el('div', 'glass rounded-2xl p-10 text-center text-slate-400 md:col-span-2', 'No reviews yet. Ratings submitted on the website will appear here.')); return; }
+    REVIEWS.forEach((r) => {
+      const card = el('article', 'glass rounded-2xl p-5 space-y-3 ' + (r.approved ? 'border-emerald-500/30' : 'border-amber-500/30'));
+      const head = el('div', 'flex items-center justify-between gap-2');
+      head.append(el('div', 'text-amber-400 tracking-wider', '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)), el('span', `text-[11px] font-semibold px-2 py-0.5 rounded-full ${r.approved ? 'st-won' : 'st-in-progress'}`, r.approved ? 'Live on site' : 'Pending'));
+      card.append(head, el('p', 'text-sm text-slate-200 whitespace-pre-wrap', r.message || '(no written feedback)'), el('div', 'text-xs text-slate-400', `${r.name} · ${fmtDate(r.createdAt)}`));
+      const act = el('div', 'flex gap-2');
+      const tog = el('button', `px-3 py-2 rounded-xl text-sm ${r.approved ? 'bg-white/5 hover:bg-white/10' : 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'}`, r.approved ? 'Hide from site' : 'Approve & show');
+      tog.addEventListener('click', async () => { try { const d = await api('review.update', { id: r.id, approved: !r.approved }); Object.assign(r, d.review); renderReviews(); toast(r.approved ? 'Review is now live' : 'Review hidden'); } catch (e) { toast(e.message, true); } });
+      const del = el('button', 'px-3 py-2 rounded-xl bg-rose-500/10 text-rose-300 text-sm hover:bg-rose-500/20', 'Delete');
+      del.addEventListener('click', async () => { if (!confirm('Delete this review?')) return; try { await api('review.delete', { id: r.id }); REVIEWS = REVIEWS.filter((x) => x.id !== r.id); renderReviews(); toast('Review deleted'); } catch (e) { toast(e.message, true); } });
+      act.append(tog, del);
+      card.append(act);
+      list.appendChild(card);
+    });
+  }
+
+  /* ---------- content ---------- */
+  const form = $('#content-form');
+  function renderStatsEditor(stats) {
+    const box = $('#stats-editor'); box.textContent = '';
+    for (let i = 0; i < 4; i++) {
+      const s = stats[i] || { value: '', suffix: '', label: '' };
+      const row = el('div', 'rounded-xl bg-white/[0.03] border border-white/5 p-3 grid grid-cols-4 gap-2');
+      const mk = (name, ph, val, span, max) => { const w = el('div', span); const inp = el('input', 'field'); inp.name = `stats.${i}.${name}`; inp.placeholder = ph; inp.value = val; inp.maxLength = max; w.appendChild(inp); return w; };
+      row.append(mk('value', 'Number', s.value, 'col-span-1', 10), mk('suffix', '+ / % / x', s.suffix, 'col-span-1', 10), mk('label', 'Label', s.label, 'col-span-2', 60));
+      box.appendChild(row);
+    }
+  }
+
+  async function loadContent() {
+    try {
+      const { content } = await api('content.get');
+      form.querySelector('[name="offer.enabled"]').checked = !!content.offer.enabled;
+      ['offer.text', 'offer.cta', 'hero.eyebrow', 'hero.title', 'hero.highlight', 'hero.subtitle', 'contact.phone', 'contact.whatsapp', 'contact.email', 'contact.instagram', 'contact.linkedin'].forEach((k) => {
+        const [a, b] = k.split('.'); form.querySelector(`[name="${k}"]`).value = (content[a] && content[a][b]) || '';
+      });
+      renderStatsEditor(content.stats || []);
+    } catch (e) { toast(e.message, true); }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = (k) => form.querySelector(`[name="${k}"]`).value;
+    const content = {
+      offer: { enabled: form.querySelector('[name="offer.enabled"]').checked, text: v('offer.text'), cta: v('offer.cta') },
+      hero: { eyebrow: v('hero.eyebrow'), title: v('hero.title'), highlight: v('hero.highlight'), subtitle: v('hero.subtitle') },
+      stats: [0, 1, 2, 3].map((i) => ({ value: v(`stats.${i}.value`), suffix: v(`stats.${i}.suffix`), label: v(`stats.${i}.label`) })).filter((s) => s.label),
+      contact: { phone: v('contact.phone'), whatsapp: v('contact.whatsapp'), email: v('contact.email'), instagram: v('contact.instagram'), linkedin: v('contact.linkedin') },
+    };
+    const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+    try { await api('content.save', { content }); toast('Saved! Changes are live within ~30 seconds.'); } catch (ex) { toast(ex.message, true); }
+    btn.disabled = false;
+  });
+  $('#content-reload').addEventListener('click', () => { loadContent(); toast('Changes discarded'); });
+
+  /* ---------- boot ---------- */
+  if (token) {
+    api('status').then((d) => showApp(d.dbConfigured)).catch(() => logout());
+  }
+  </script>
+</body>
+</html>
