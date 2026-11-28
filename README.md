@@ -50,7 +50,31 @@ Open `/admin`, log in with `ADMIN_PASSWORD`.
 | Reviews | Star ratings from the site. Nothing is public until you click **Approve & show**. |
 | Site Content | Offer bar on/off + text, hero headline, the 4 animated numbers, phone/WhatsApp/email/Instagram/LinkedIn. Changes go live within ~30 seconds. |
 
+| World Clock | Analog + digital clocks for any city, working-hours indicator, and a meeting planner that converts an IST time for every city. Your city list is remembered in this browser. |
+| Video Studio | Opens `/admin/editor` — a full video editor (see below). |
+
 Forms still open WhatsApp with the visitor's details, so you never miss a lead even if the database is down.
+
+## Video Studio (`/admin/editor`)
+
+A browser-based video editor. Files are **never uploaded** — editing, saving and exporting all happen on your
+computer, so it costs nothing on free hosting. Use **Chrome or Edge on a laptop/desktop** for the best results.
+
+- **Timeline:** unlimited video/overlay and audio tracks, drag to move (also between tracks), drag edges to trim,
+  snapping, markers, zoom, track hide/mute/lock, undo/redo (150 steps), copy/paste, duplicate.
+- **Editing:** split, delete, ripple delete, freeze frame, detach audio, speed 0.25×–4×, volume up to 200%, audio fade in/out.
+- **Visuals:** position, scale, rotation, opacity, flip, crop, fit/fill/stretch, blend modes, drag-to-move in the preview.
+- **Colour & effects:** 10 one-click looks (Vivid, Cinematic, B&W, Vintage…), brightness, contrast, saturation, hue,
+  blur, grayscale, sepia, invert, vignette.
+- **Animation:** in/out transitions (fade, slide, zoom, wipe, blur, spin, typewriter) and Ken Burns zoom/pan motion.
+- **Text:** 10 presets (title, lower third, caption, call-to-action…), 12 fonts, colour, outline, background box, shadow, spacing.
+- **Formats:** 16:9, 9:16 (Reels/Shorts), 1:1, 4:5, 4:3, 21:9 at 24/25/30/60 fps.
+- **Record:** voice-over from the microphone straight onto the timeline, and screen recording.
+- **Export:** MP4 (H.264) in Chrome/Edge, 720p or full resolution, three quality levels; save any frame as PNG.
+- **Auto-save:** the project and media are kept in this browser (IndexedDB) and restored when you come back.
+
+Limits: export runs in real time (keep the tab visible), and very large projects depend on your computer's memory.
+Pro-only features such as green-screen keying, motion tracking and multi-cam are not included.
 
 ## Editing the design
 

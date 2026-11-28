@@ -65,8 +65,11 @@
           <button class="tab active" data-tab="leads"><i class="fa-solid fa-inbox mr-1.5"></i>Leads <span id="badge-new" class="hidden ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500 text-white"></span></button>
           <button class="tab" data-tab="reviews"><i class="fa-solid fa-star mr-1.5"></i>Reviews <span id="badge-pending" class="hidden ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-900"></span></button>
           <button class="tab" data-tab="content"><i class="fa-solid fa-pen-to-square mr-1.5"></i>Site Content</button>
+          <button class="tab" data-tab="clock"><i class="fa-solid fa-earth-asia mr-1.5"></i>World Clock</button>
+          <a class="tab" href="/admin/editor"><i class="fa-solid fa-clapperboard mr-1.5"></i>Video Studio</a>
         </nav>
         <div class="flex items-center gap-2 order-2 sm:order-3">
+          <span class="hidden md:inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-full bg-white/5 font-mono" title="India Standard Time"><i class="fa-regular fa-clock text-cyan-400"></i><span id="mini-clock">--:--</span> IST</span>
           <a href="/" target="_blank" class="text-xs px-3 py-2 rounded-full border border-white/15 hover:bg-white/5"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>View site</a>
           <button id="logout" class="text-xs px-3 py-2 rounded-full border border-white/15 hover:bg-white/5"><i class="fa-solid fa-right-from-bracket mr-1"></i>Log out</button>
         </div>
@@ -158,6 +161,31 @@
           </div>
         </form>
       </section>
+
+      <!-- ===== WORLD CLOCK ===== -->
+      <section id="tab-clock" class="tab-panel hidden space-y-5">
+        <div class="glass rounded-2xl p-4 flex flex-col md:flex-row gap-3 md:items-end">
+          <div class="flex-1">
+            <label class="lbl" for="tz-input">Add a city / time zone</label>
+            <input id="tz-input" class="field" list="tz-list" placeholder="Type a city, e.g. Dubai, London, Toronto..." autocomplete="off" />
+            <datalist id="tz-list"></datalist>
+          </div>
+          <div class="md:w-56"><label class="lbl" for="tz-label">Label (optional)</label><input id="tz-label" class="field" maxlength="30" placeholder="e.g. Client – Rahul" /></div>
+          <button id="tz-add" class="glow-btn px-5 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap"><i class="fa-solid fa-plus mr-1.5"></i>Add clock</button>
+        </div>
+        <p id="tz-error" class="hidden text-sm text-rose-400"></p>
+        <div id="clock-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <div class="glass rounded-2xl p-6">
+          <h2 class="font-display text-lg font-bold mb-1"><i class="fa-solid fa-calendar-check text-violet-400 mr-2"></i>Meeting planner</h2>
+          <p class="text-xs text-slate-400 mb-4">Pick a time in India and see what time it will be for every city above. Green = normal working hours (9am–6pm).</p>
+          <div class="flex flex-wrap gap-3 mb-4">
+            <div><label class="lbl" for="mp-date">Date (IST)</label><input id="mp-date" type="date" class="field" /></div>
+            <div><label class="lbl" for="mp-time">Time (IST)</label><input id="mp-time" type="time" class="field" value="11:00" /></div>
+          </div>
+          <div id="mp-table" class="divide-y divide-white/5 text-sm"></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -223,10 +251,126 @@
   }
 
   /* ---------- tabs ---------- */
-  $$('.tab').forEach((t) => t.addEventListener('click', () => {
-    $$('.tab').forEach((x) => x.classList.toggle('active', x === t));
+  $$('.tab[data-tab]').forEach((t) => t.addEventListener('click', () => {
+    $$('.tab[data-tab]').forEach((x) => x.classList.toggle('active', x === t));
     $$('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + t.dataset.tab));
+    if (t.dataset.tab === 'clock') renderClocks(true);
   }));
+
+  /* ---------- world clock ---------- */
+  const CLOCK_KEY = 'ashtavakra_clock_zones';
+  const DEFAULT_ZONES = [
+    { tz: 'Asia/Kolkata', label: 'India' }, { tz: 'Asia/Dubai', label: 'Dubai' }, { tz: 'Europe/London', label: 'London' },
+    { tz: 'America/New_York', label: 'New York' }, { tz: 'America/Los_Angeles', label: 'Los Angeles' }, { tz: 'Asia/Singapore', label: 'Singapore' },
+    { tz: 'Australia/Sydney', label: 'Sydney' }, { tz: 'Asia/Tokyo', label: 'Tokyo' },
+  ];
+  let zones = DEFAULT_ZONES;
+  try { const z = JSON.parse(localStorage.getItem(CLOCK_KEY) || 'null'); if (Array.isArray(z) && z.length) zones = z; } catch {}
+  const saveZones = () => { try { localStorage.setItem(CLOCK_KEY, JSON.stringify(zones)); } catch {} };
+  const ALL_TZ = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : DEFAULT_ZONES.map((z) => z.tz));
+  const cityOf = (tz) => tz.split('/').pop().replace(/_/g, ' ');
+  ALL_TZ.forEach((tz) => { const o = document.createElement('option'); o.value = `${cityOf(tz)} — ${tz}`; $('#tz-list').appendChild(o); });
+
+  function zoneParts(tz, date) {
+    const p = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short' })
+      .formatToParts(date).forEach((x) => (p[x.type] = x.value));
+    return p;
+  }
+  function offsetMin(tz, date) { // minutes ahead of UTC
+    const p = zoneParts(tz, date);
+    const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+    return Math.round((asUTC - Math.floor(date.getTime() / 1000) * 1000) / 60000);
+  }
+  function diffLabel(tz, date) {
+    const d = offsetMin(tz, date) - offsetMin('Asia/Kolkata', date);
+    if (!d) return 'Same as IST';
+    const h = Math.floor(Math.abs(d) / 60), m = Math.abs(d) % 60;
+    return `${d > 0 ? '+' : '−'}${h}h${m ? ' ' + m + 'm' : ''} vs IST`;
+  }
+  const isWork = (h) => h >= 9 && h < 18;
+  function fmt12(h, m) { return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; }
+
+  function clockCard(z, i) {
+    const card = el('div', 'glass rounded-2xl p-5 relative');
+    card.dataset.i = i;
+    const rm = el('button', 'absolute top-3 right-3 w-7 h-7 rounded-full hover:bg-white/10 text-slate-500 hover:text-rose-300 text-xs');
+    rm.title = 'Remove'; rm.append(el('i', 'fa-solid fa-xmark'));
+    rm.onclick = () => { zones.splice(i, 1); saveZones(); renderClocks(true); renderPlanner(); };
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'w-20 h-20 shrink-0');
+    svg.innerHTML = '<circle cx="50" cy="50" r="46" fill="rgba(255,255,255,0.03)" stroke="url(#g' + i + ')" stroke-width="3"/>' +
+      '<defs><linearGradient id="g' + i + '" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs>' +
+      Array.from({ length: 12 }, (_, k) => `<line x1="50" y1="8" x2="50" y2="${k % 3 ? 12 : 15}" stroke="#64748b" stroke-width="${k % 3 ? 1.5 : 2.5}" transform="rotate(${k * 30} 50 50)"/>`).join('') +
+      '<line class="h" x1="50" y1="50" x2="50" y2="28" stroke="#fff" stroke-width="4" stroke-linecap="round"/>' +
+      '<line class="m" x1="50" y1="50" x2="50" y2="17" stroke="#a5f3fc" stroke-width="3" stroke-linecap="round"/>' +
+      '<line class="s" x1="50" y1="56" x2="50" y2="13" stroke="#f43f5e" stroke-width="1.5" stroke-linecap="round"/>' +
+      '<circle cx="50" cy="50" r="3.5" fill="#f43f5e"/>';
+    const top = el('div', 'flex items-center gap-4');
+    const info = el('div', 'min-w-0');
+    info.append(el('div', 'font-display font-bold text-lg truncate', z.label || cityOf(z.tz)), el('div', 'c-time font-display text-2xl font-bold text-white tabular-nums'), el('div', 'c-date text-xs text-slate-400'));
+    top.append(svg, info);
+    const foot = el('div', 'flex items-center justify-between mt-3 text-xs');
+    foot.append(el('span', 'c-diff text-slate-400'), el('span', 'c-state px-2 py-0.5 rounded-full'));
+    card.append(rm, top, foot);
+    return card;
+  }
+  function renderClocks(rebuild) {
+    const grid = $('#clock-grid'); if (!grid) return;
+    if (rebuild) { grid.textContent = ''; zones.forEach((z, i) => grid.appendChild(clockCard(z, i))); }
+    const now = new Date();
+    $$('#clock-grid > div').forEach((card) => {
+      const z = zones[+card.dataset.i]; if (!z) return;
+      const p = zoneParts(z.tz, now); const h = +p.hour % 24, m = +p.minute, s = +p.second;
+      card.querySelector('.c-time').textContent = fmt12(h, m);
+      card.querySelector('.c-date').textContent = `${p.weekday}, ${p.day}/${p.month}/${p.year} · ${z.tz}`;
+      card.querySelector('.c-diff').textContent = diffLabel(z.tz, now);
+      const st = card.querySelector('.c-state');
+      const night = h < 6 || h >= 21;
+      st.textContent = isWork(h) ? '● Working hours' : night ? '☾ Night' : '○ Off hours';
+      st.className = 'c-state px-2 py-0.5 rounded-full ' + (isWork(h) ? 'st-won' : night ? 'st-contacted' : 'st-in-progress');
+      card.querySelector('.h').setAttribute('transform', `rotate(${(h % 12) * 30 + m * 0.5} 50 50)`);
+      card.querySelector('.m').setAttribute('transform', `rotate(${m * 6 + s * 0.1} 50 50)`);
+      card.querySelector('.s').setAttribute('transform', `rotate(${s * 6} 50 50)`);
+    });
+  }
+  function renderPlanner() {
+    const box = $('#mp-table'); if (!box) return;
+    const d = $('#mp-date').value, tm = $('#mp-time').value;
+    if (!d || !tm) return;
+    const [Y, M, D] = d.split('-').map(Number); const [h, mi] = tm.split(':').map(Number);
+    const instant = new Date(Date.UTC(Y, M - 1, D, h, mi) - 330 * 60000); // IST = UTC+5:30
+    box.textContent = '';
+    zones.forEach((z) => {
+      const p = zoneParts(z.tz, instant); const hh = +p.hour % 24;
+      const row = el('div', 'flex items-center justify-between py-2.5 gap-3');
+      row.append(el('span', 'font-semibold', z.label || cityOf(z.tz)));
+      const right = el('span', 'flex items-center gap-2');
+      right.append(el('span', 'text-slate-400 text-xs', `${p.weekday} ${p.day}/${p.month}`), el('span', `font-mono px-2 py-0.5 rounded-lg ${isWork(hh) ? 'st-won' : 'st-lost'}`, fmt12(hh, +p.minute)));
+      row.append(right); box.appendChild(row);
+    });
+  }
+  $('#tz-add').addEventListener('click', () => {
+    const err = $('#tz-error'); err.classList.add('hidden');
+    const raw = $('#tz-input').value.trim();
+    const tz = raw.includes('—') ? raw.split('—').pop().trim() : (ALL_TZ.find((x) => x.toLowerCase() === raw.toLowerCase()) || ALL_TZ.find((x) => cityOf(x).toLowerCase() === raw.toLowerCase()));
+    if (!tz || !ALL_TZ.includes(tz)) { err.textContent = 'Pick a city from the suggestions list (e.g. "Dubai — Asia/Dubai").'; err.classList.remove('hidden'); return; }
+    zones.push({ tz, label: $('#tz-label').value.trim() || cityOf(tz) }); saveZones();
+    $('#tz-input').value = ''; $('#tz-label').value = '';
+    renderClocks(true); renderPlanner();
+  });
+  $('#tz-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#tz-add').click(); });
+  (function initPlanner() {
+    const p = zoneParts('Asia/Kolkata', new Date());
+    $('#mp-date').value = `${p.year}-${p.month}-${p.day}`;
+    $('#mp-date').addEventListener('change', renderPlanner); $('#mp-time').addEventListener('input', renderPlanner);
+  })();
+  function tickClock() {
+    const p = zoneParts('Asia/Kolkata', new Date());
+    $('#mini-clock').textContent = fmt12(+p.hour % 24, +p.minute);
+    if (!$('#tab-clock').classList.contains('hidden')) renderClocks(false);
+  }
+  renderClocks(true); renderPlanner(); tickClock(); setInterval(tickClock, 1000);
 
   /* ---------- leads ---------- */
   async function loadLeads() {

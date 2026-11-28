@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Video Studio | Ashtavakra Admin</title>
+  <link rel="icon" type="image/png" href="/ashtavakra-media-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Montserrat:ital,wght@0,400;0,700;0,900;1,700&family=Oswald:wght@400;700&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,700;1,700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,600;0,700;1,700&family=Poppins:ital,wght@0,400;0,700;1,700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/admin/editor.css" />
+</head>
+<body>
+  <div id="gate">Checking login…</div>
+
+  <div id="app" hidden>
+    <!-- ===== TOP BAR ===== -->
+    <header id="top">
+      <a href="/admin" class="btn ghost" title="Back to admin"><i class="fa-solid fa-arrow-left"></i><span class="hide-sm">Admin</span></a>
+      <div class="brand"><span class="logo"><img src="/ashtavakra-media-icon.png" alt="" /></span><b>Video Studio</b></div>
+      <input id="proj-name" class="name-input" maxlength="80" aria-label="Project name" />
+      <span id="save-status" class="muted small"></span>
+      <div class="spacer"></div>
+      <button class="btn ghost icon" id="btn-undo" title="Undo (Ctrl+Z)"><i class="fa-solid fa-rotate-left"></i></button>
+      <button class="btn ghost icon" id="btn-redo" title="Redo (Ctrl+Shift+Z)"><i class="fa-solid fa-rotate-right"></i></button>
+      <button class="btn ghost" id="btn-new" title="New project"><i class="fa-regular fa-file"></i><span class="hide-sm">New</span></button>
+      <button class="btn ghost icon" id="btn-help" title="Keyboard shortcuts (?)"><i class="fa-regular fa-keyboard"></i></button>
+      <button class="btn primary" id="btn-export"><i class="fa-solid fa-file-export"></i>Export</button>
+    </header>
+
+    <!-- ===== LEFT: LIBRARY ===== -->
+    <aside id="left" class="panel">
+      <nav class="tabs" role="tablist">
+        <button class="tab on" data-tab="media"><i class="fa-solid fa-photo-film"></i>Media</button>
+        <button class="tab" data-tab="text"><i class="fa-solid fa-font"></i>Text</button>
+        <button class="tab" data-tab="elements"><i class="fa-solid fa-shapes"></i>Elements</button>
+        <button class="tab" data-tab="record"><i class="fa-solid fa-microphone"></i>Record</button>
+      </nav>
+
+      <section class="tabp" id="tab-media">
+        <label class="btn primary block"><i class="fa-solid fa-upload"></i>Import media
+          <input id="file-in" type="file" multiple accept="video/*,audio/*,image/*" hidden />
+        </label>
+        <p class="muted small center">or drag &amp; drop video, audio and image files anywhere</p>
+        <div id="media-empty" class="empty"><i class="fa-solid fa-cloud-arrow-up"></i><p>Your media library is empty.</p><p class="small">MP4, MOV (H.264), WebM, MP3, WAV, M4A, JPG, PNG, GIF, WebP</p></div>
+        <div id="media-grid"></div>
+      </section>
+
+      <section class="tabp" id="tab-text" hidden>
+        <p class="muted small">Click a style to add it at the playhead.</p>
+        <div id="text-presets" class="preset-grid"></div>
+      </section>
+
+      <section class="tabp" id="tab-elements" hidden>
+        <h4>Solid colour / background</h4>
+        <div class="row gap">
+          <input type="color" id="el-color" value="#7c3aed" />
+          <button class="btn" id="add-color"><i class="fa-solid fa-plus"></i>Add colour clip</button>
+        </div>
+        <div class="swatches" id="swatches"></div>
+        <h4>Quick cards</h4>
+        <div class="preset-grid" id="card-presets"></div>
+      </section>
+
+      <section class="tabp" id="tab-record" hidden>
+        <h4>Voice-over</h4>
+        <p class="muted small">Records from your microphone and drops the audio on the timeline at the playhead. Use headphones to avoid echo.</p>
+        <label class="check"><input type="checkbox" id="rec-play" checked /> Play the timeline while recording</label>
+        <button class="btn block rec" id="btn-voice"><i class="fa-solid fa-circle"></i><span>Start recording</span></button>
+        <div id="rec-timer" class="rec-timer" hidden>00:00</div>
+        <h4>Screen recording</h4>
+        <p class="muted small">Record your screen or a browser tab (great for website demos). The video is added to your media library.</p>
+        <button class="btn block" id="btn-screen"><i class="fa-solid fa-display"></i><span>Record screen</span></button>
+      </section>
+    </aside>
+
+    <!-- ===== CENTER: PREVIEW ===== -->
+    <main id="center">
+      <div id="stage-wrap">
+        <div id="stage">
+          <canvas id="cv"></canvas>
+          <canvas id="ov"></canvas>
+          <div id="stage-empty"><i class="fa-solid fa-film"></i><p>Import media and drag it onto the timeline to start editing</p></div>
+        </div>
+      </div>
+      <div id="transport">
+        <div class="grp">
+          <button class="btn ghost icon" id="tp-start" title="Go to start (Home)"><i class="fa-solid fa-backward-fast"></i></button>
+          <button class="btn ghost icon" id="tp-prev" title="Previous frame (←)"><i class="fa-solid fa-backward-step"></i></button>
+          <button class="btn play icon" id="tp-play" title="Play / pause (Space)"><i class="fa-solid fa-play"></i></button>
+          <button class="btn ghost icon" id="tp-next" title="Next frame (→)"><i class="fa-solid fa-forward-step"></i></button>
+          <button class="btn ghost icon" id="tp-end" title="Go to end (End)"><i class="fa-solid fa-forward-fast"></i></button>
+          <button class="btn ghost icon" id="tp-loop" title="Loop playback"><i class="fa-solid fa-repeat"></i></button>
+        </div>
+        <div class="time"><span id="tc-now">00:00:00</span><span class="muted"> / </span><span id="tc-end" class="muted">00:00:00</span></div>
+        <div class="grp">
+          <i class="fa-solid fa-volume-high muted"></i>
+          <input type="range" id="master-vol" min="0" max="1" step="0.01" value="1" title="Preview volume" />
+          <button class="btn ghost icon" id="tp-guides" title="Safe-area guides"><i class="fa-solid fa-border-none"></i></button>
+          <button class="btn ghost icon" id="tp-snap" title="Save current frame as PNG"><i class="fa-solid fa-camera"></i></button>
+          <button class="btn ghost icon" id="tp-full" title="Full screen preview"><i class="fa-solid fa-expand"></i></button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===== RIGHT: INSPECTOR ===== -->
+    <aside id="right" class="panel"><div id="inspector"></div></aside>
+
+    <!-- ===== TIMELINE ===== -->
+    <section id="timeline">
+      <div id="tl-toolbar">
+        <button class="btn ghost" id="tb-split" title="Split at playhead (S)"><i class="fa-solid fa-scissors"></i><span class="hide-sm">Split</span></button>
+        <button class="btn ghost" id="tb-del" title="Delete (Del)"><i class="fa-solid fa-trash"></i><span class="hide-sm">Delete</span></button>
+        <button class="btn ghost" id="tb-ripple" title="Ripple delete – removes the gap too (Shift+Del)"><i class="fa-solid fa-delete-left"></i><span class="hide-sm">Ripple</span></button>
+        <button class="btn ghost" id="tb-dup" title="Duplicate (Ctrl+D)"><i class="fa-regular fa-clone"></i><span class="hide-sm">Duplicate</span></button>
+        <button class="btn ghost" id="tb-freeze" title="Freeze frame (insert a 2s still)"><i class="fa-regular fa-snowflake"></i><span class="hide-sm">Freeze</span></button>
+        <button class="btn ghost" id="tb-detach" title="Detach audio from video"><i class="fa-solid fa-link-slash"></i><span class="hide-sm">Detach audio</span></button>
+        <span class="sep"></span>
+        <button class="btn ghost" id="tb-marker" title="Add marker (M)"><i class="fa-solid fa-location-pin"></i><span class="hide-sm">Marker</span></button>
+        <button class="btn ghost toggle on" id="tb-snapping" title="Snapping"><i class="fa-solid fa-magnet"></i><span class="hide-sm">Snap</span></button>
+        <button class="btn ghost" id="tb-addv" title="Add video track"><i class="fa-solid fa-plus"></i>V</button>
+        <button class="btn ghost" id="tb-adda" title="Add audio track"><i class="fa-solid fa-plus"></i>A</button>
+        <div class="spacer"></div>
+        <button class="btn ghost icon" id="tb-zout" title="Zoom out (-)"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+        <input type="range" id="tb-zoom" min="8" max="400" step="1" value="60" title="Timeline zoom" />
+        <button class="btn ghost icon" id="tb-zin" title="Zoom in (+)"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+        <button class="btn ghost" id="tb-fit" title="Fit project to view"><i class="fa-solid fa-arrows-left-right-to-line"></i></button>
+      </div>
+      <div id="tl-body">
+        <div id="tl-heads"><div class="ruler-spacer"></div><div id="heads"></div></div>
+        <div id="tl-scroll">
+          <div id="tl-inner">
+            <canvas id="ruler" height="26"></canvas>
+            <div id="rows"></div>
+            <div id="playhead"><span></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="media-pool" aria-hidden="true"></div>
+  <div id="toast" hidden></div>
+
+  <!-- ===== EXPORT MODAL ===== -->
+  <div class="modal" id="m-export" hidden>
+    <div class="dialog">
+      <button class="x" data-close>&times;</button>
+      <h3><i class="fa-solid fa-file-export"></i> Export video</h3>
+      <div id="ex-setup">
+        <div class="f-grid">
+          <label>Resolution<select id="ex-res"><option value="full">Full (project size)</option><option value="720">720p (smaller file)</option></select></label>
+          <label>Quality<select id="ex-q"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></label>
+        </div>
+        <p class="muted small" id="ex-info"></p>
+        <p class="note"><i class="fa-solid fa-circle-info"></i> Export runs in real time (a 1-minute video takes about 1 minute). Keep this tab open and visible until it finishes.</p>
+        <button class="btn primary block" id="ex-start"><i class="fa-solid fa-play"></i>Start export</button>
+      </div>
+      <div id="ex-run" hidden>
+        <div class="bar"><div id="ex-bar"></div></div>
+        <p class="center"><span id="ex-pct">0%</span> · <span class="muted" id="ex-left"></span></p>
+        <button class="btn block" id="ex-cancel">Cancel</button>
+      </div>
+      <div id="ex-done" hidden>
+        <video id="ex-video" controls playsinline></video>
+        <a class="btn primary block" id="ex-dl" download><i class="fa-solid fa-download"></i>Download video</a>
+        <p class="muted small center" id="ex-size"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== HELP MODAL ===== -->
+  <div class="modal" id="m-help" hidden>
+    <div class="dialog wide">
+      <button class="x" data-close>&times;</button>
+      <h3><i class="fa-regular fa-keyboard"></i> Keyboard shortcuts</h3>
+      <div class="keys">
+        <div><kbd>Space</kbd> Play / pause</div><div><kbd>S</kbd> Split at playhead</div>
+        <div><kbd>Del</kbd> Delete clip</div><div><kbd>Shift</kbd>+<kbd>Del</kbd> Ripple delete</div>
+        <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo</div><div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> Redo</div>
+        <div><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> Copy / paste clip</div><div><kbd>Ctrl</kbd>+<kbd>D</kbd> Duplicate</div>
+        <div><kbd>←</kbd> <kbd>→</kbd> Previous / next frame</div><div><kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> Jump 1 second</div>
+        <div><kbd>Home</kbd> / <kbd>End</kbd> Start / end</div><div><kbd>M</kbd> Add marker</div>
+        <div><kbd>+</kbd> / <kbd>-</kbd> Zoom timeline</div><div><kbd>Esc</kbd> Deselect</div>
+        <div><kbd>Ctrl</kbd>+scroll Zoom timeline</div><div>Scroll on preview: resize selected clip</div>
+      </div>
+      <p class="muted small">Drag clips to move them (even between tracks), drag their edges to trim. Drag a selected clip in the preview to reposition it. Your project and media are saved in this browser on this computer only.</p>
+    </div>
+  </div>
+
+  <script src="/admin/editor.js"></script>
+</body>
+</html>
