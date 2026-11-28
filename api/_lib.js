@@ -15,9 +15,28 @@ function findPrefixed(suffix) {
   return key ? e[key] : undefined;
 }
 // Values pasted from dashboards often carry quotes or spaces ("https://..."); strip them.
-const unquote = (v) => (v == null ? v : String(v).trim().replace(/^["'`]+|["'`]+$/g, '').trim());
-const redisUrl = () => unquote(env().KV_REST_API_URL || env().UPSTASH_REDIS_REST_URL || findPrefixed('_REST_API_URL'));
-const redisToken = () => unquote(env().KV_REST_API_TOKEN || env().UPSTASH_REDIS_REST_TOKEN || findPrefixed('_REST_API_TOKEN'));
+// Also drop invisible characters, add a missing https:// and cope with URL/token pasted into each other's box.
+const unquote = (v) =>
+  v == null ? '' : String(v).replace(/[\u200b-\u200f\u2028\u2029\ufeff\s]+/g, '').replace(/^["'`]+|["'`]+$/g, '');
+const looksLikeUrl = (v) => /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)*\.upstash\.io\/?$/i.test(v) || /^https?:\/\//i.test(v);
+function redisPair() {
+  let url = unquote(env().KV_REST_API_URL || env().UPSTASH_REDIS_REST_URL || findPrefixed('_REST_API_URL'));
+  let token = unquote(env().KV_REST_API_TOKEN || env().UPSTASH_REDIS_REST_TOKEN || findPrefixed('_REST_API_TOKEN'));
+  if (!looksLikeUrl(url) && looksLikeUrl(token)) [url, token] = [token, url];
+  const m = url.match(/https?:\/\/[^\s"'`]+/i);
+  if (m) url = m[0];
+  else if (url && looksLikeUrl(url)) url = `https://${url}`;
+  return { url: url.replace(/\/+$/, ''), token };
+}
+const redisUrl = () => redisPair().url;
+const redisToken = () => redisPair().token;
+const redisUrlValid = () => {
+  try {
+    return /^https:$/.test(new URL(redisUrl()).protocol);
+  } catch {
+    return false;
+  }
+};
 
 function dbConfigured() {
   return Boolean(redisUrl() && redisToken());
@@ -25,6 +44,10 @@ function dbConfigured() {
 
 async function redis(command) {
   if (!dbConfigured()) throw new Error('Database is not configured');
+  if (!redisUrlValid())
+    throw new Error(
+      'UPSTASH_REDIS_REST_URL is not a valid link. In Cloudflare → Settings → Variables, set it to the "https://….upstash.io" REST URL from console.upstash.com (and the TOKEN separately).'
+    );
   const res = await fetch(redisUrl(), {
     method: 'POST',
     headers: { Authorization: `Bearer ${redisToken()}`, 'Content-Type': 'application/json' },
