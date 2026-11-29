@@ -220,7 +220,7 @@
           <p class="mt-3 text-sm text-stone-300">UPI ID: <b class="text-white">${esc(P.upi)}</b>${copy(P.upi)}</p><a href="${esc(upiUrl)}" class="btn-primary btn-sm mt-3 sm:hidden">Open UPI app</a></div>` : ''}
         ${P.accountNo ? `<div class="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm"><p class="font-semibold text-white">Bank transfer (NEFT / IMPS / RTGS)</p><dl class="mt-3 grid grid-cols-[110px_1fr] gap-y-1.5 text-stone-300">
           <dt class="text-stone-500">Account name</dt><dd>${esc(P.accountName || P.payee)}</dd><dt class="text-stone-500">Account no.</dt><dd>${esc(P.accountNo)}${copy(P.accountNo)}</dd><dt class="text-stone-500">IFSC</dt><dd>${esc(P.ifsc)}${copy(P.ifsc)}</dd><dt class="text-stone-500">Bank</dt><dd>${esc(P.bankName)}</dd></dl></div>` : ''}
-        ${!P.upi && !P.accountNo ? `<div class="mt-6 rounded-2xl bg-white/[0.04] p-5 text-sm text-stone-300">Payment details will be shared by our team. <a class="text-saffron-300 underline" data-wa="Hi, please share payment details for invoice ${esc(inv.number)}." href="#">Ask on WhatsApp</a></div>` : ''}
+        ${!P.upi && !P.accountNo ? `<div class="mt-6 rounded-2xl bg-white/[0.04] p-5 text-sm text-stone-300">Payment details will be shared by our team. <a class="text-saffron-300 underline" href="#support">Ask in live support</a></div>` : ''}
         ${P.note ? `<p class="mt-4 text-xs text-stone-400">${esc(P.note)}</p>` : ''}
         <form id="claim" class="mt-5 space-y-3" novalidate><label class="label" for="ref">Already paid? Enter the UPI reference / UTR</label><div class="flex gap-2"><select name="method" class="field !w-32"><option>UPI</option><option>Bank transfer</option><option>Other</option></select><input id="ref" name="ref" class="field" maxlength="80" placeholder="e.g. 412345678901" required></div><p class="err" id="claim-err" hidden></p><button class="btn-primary w-full">${icon('check')} I have paid</button></form>`;
       m.hidden = false; AM.refreshWa();
@@ -263,6 +263,18 @@
     }
 
     /* ---------- live support ---------- */
+    /* Direct WhatsApp / phone appear only after the agency approves working together. */
+    function contactCard() {
+      const c = D.contact;
+      if (!c || (!c.whatsapp && !c.phone)) return `<div class="card p-4 text-sm"><p class="font-semibold text-white">${icon('shield', 'ic text-saffron-400')} Direct WhatsApp &amp; phone</p><p class="mt-2 text-stone-400">Once we confirm that we're working together, your dedicated WhatsApp and call numbers will appear here. Until then, live chat and email reach our team fastest.</p></div>`;
+      const digits = String(c.whatsapp || c.phone).replace(/\D/g, '');
+      return `<div class="card space-y-3 p-4 text-sm">
+        <p class="font-semibold text-white">${icon('headset', 'ic text-saffron-400')} Your direct line to us</p>
+        ${digits ? `<a href="${AM.wa('Hi, I need help with my project.', digits)}" target="_blank" rel="noopener" class="btn-wa btn-sm w-full">${icon('whatsapp')} WhatsApp us</a>` : ''}
+        ${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" class="btn-ghost btn-sm w-full">${icon('phone')} ${esc(c.phone)}</a>` : ''}
+        <p class="rounded-xl bg-white/[0.04] p-3 text-xs leading-relaxed text-stone-400">🙏 <b class="text-stone-200">A small request:</b> for questions, updates or anything you need, please send us a WhatsApp message — we reply quickly and keep a record for you. Kindly keep phone calls for urgent matters only, so that we can give every client our full attention.</p>
+      </div>`;
+    }
     function support(v) {
       v.innerHTML = section('Live support', 'Chat with our team — we usually reply within working hours (10am–7pm IST).') + `
         <div class="grid gap-5 xl:grid-cols-[1fr_260px]">
@@ -272,9 +284,8 @@
             <form id="chat-form" class="flex gap-2 border-t border-white/[0.06] p-3"><textarea name="text" rows="1" maxlength="2000" class="field resize-none" placeholder="Type your message…" aria-label="Message"></textarea><button class="btn-primary !px-4" aria-label="Send">${icon('send')}</button></form>
           </div>
           <div class="space-y-3">
-            <a data-wa="Hi, I need help with my project." href="#" class="card card-hover flex items-center gap-3 p-4 text-sm text-stone-200">${icon('whatsapp', 'ic h-5 w-5 text-emerald-400')} WhatsApp us</a>
-            <a href="tel:+918462942003" class="card card-hover flex items-center gap-3 p-4 text-sm text-stone-200">${icon('phone', 'ic h-5 w-5 text-saffron-400')} Call +91 84629 42003</a>
-            <a href="mailto:ashtavakramedia.agency@gmail.com" class="card card-hover flex items-center gap-3 break-all p-4 text-sm text-stone-200">${icon('mail', 'ic h-5 w-5 text-saffron-400')} Email us</a>
+            ${contactCard()}
+            <a href="mailto:${esc((D.contact && D.contact.email) || 'ashtavakramedia.agency@gmail.com')}" class="card card-hover flex items-center gap-3 break-all p-4 text-sm text-stone-200">${icon('mail', 'ic h-5 w-5 text-saffron-400')} Email us</a>
             <a href="/book" class="card card-hover flex items-center gap-3 p-4 text-sm text-stone-200">${icon('video', 'ic h-5 w-5 text-saffron-400')} Book a call</a>
           </div>
         </div>`;
@@ -367,10 +378,20 @@
     }
 
     nav(); render();
-    // keep badges fresh (new invoices, meeting links, replies)
-    refreshTimer = setInterval(async () => {
-      if (document.hidden || route() === 'support' || route() === 'settings' || route() === 'requests') return;
-      if (await load()) { nav(); }
-    }, 60000);
+    // auto refresh: new invoices, meeting links, project updates and replies appear by themselves
+    const sig = () => JSON.stringify([D.projects.map((p) => [p.id, p.updatedAt, p.status]), D.invoices.map((i) => [i.id, i.status, i.total]), D.meetings.map((m) => [m.id, m.status, m.meetLink, m.date, m.time]), D.requests.map((r) => [r.id, r.status, r.adminNote]), D.chat && D.chat.unreadClient, !!D.contact]);
+    let lastSig = sig(), lastUnread = (D.chat && D.chat.unreadClient) || 0;
+    const tick = async () => {
+      if (document.hidden) return;
+      if (!(await load())) return;
+      nav();
+      const unread = (D.chat && D.chat.unreadClient) || 0;
+      if (unread > lastUnread && route() !== 'support') AM.notify('New message from Ashtavakra Media', 'Open Live support to read it');
+      lastUnread = unread; AM.tabBadge(unread + D.invoices.filter((i) => i.status === 'due').length);
+      const s2 = sig();
+      if (s2 !== lastSig) { lastSig = s2; if (!['support', 'settings'].includes(route()) && AM.idle()) { const y = scrollY; render(); scrollTo({ top: y }); } }
+    };
+    refreshTimer = setInterval(tick, 20000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   });
 })();

@@ -20,11 +20,19 @@
     return `<div class="ai-chip" style="--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)};--fx:${from[0]};--fy:${from[1]};--d:${(i * 0.07).toFixed(2)}s;--r:${((i % 2 ? 1 : -1) * (20 + (i * 13) % 40))}deg"><svg class="ic"><use href="/assets/icons.svg#i-${ic}"/></svg><span>${label}</span></div>`;
   }).join('')}</div>
     <div class="ai-center">
-      <div class="ai-logo"><img src="/assets/img/logo-600.webp" alt="Ashtavakra Media" width="300" height="150"></div>
-      <h1 class="ai-title">Welcome to <span class="grad-text">Ashtavakra Media</span></h1>
-      <p class="ai-greet">We humbly request you all to accept our warm greetings, Sir / Ma’am 🙏</p>
-      <div class="ai-badges"><span>24×7 customer support</span><span>Best service</span><span>Scale your business with Ashtavakra Media</span></div>
-      <button type="button" class="btn-primary ai-enter">Enter website →</button>
+      <div class="ai-spot"></div>
+      <div class="ai-emblem"><svg class="ai-circle" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8622f"/><stop offset=".5" stop-color="#e3b778"/><stop offset="1" stop-color="#f4dfbd"/></linearGradient></defs><circle cx="60" cy="60" r="56" fill="none" stroke="url(#aig)" stroke-width="2" pathLength="1"/></svg><div class="ai-orbit"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i></div><img src="/assets/img/icon-192.png" alt="" width="96" height="96"></div>
+      <p class="ai-eyebrow">Namaste 🙏 &nbsp;·&nbsp; Welcome</p>
+      <h1 class="ai-word" aria-label="Ashtavakra Media"><span style="--i:0">A</span><span style="--i:1">S</span><span style="--i:2">H</span><span style="--i:3">T</span><span style="--i:4">A</span><span style="--i:5">V</span><span style="--i:6">A</span><span style="--i:7">K</span><span style="--i:8">R</span><span style="--i:9">A</span><small>MEDIA</small></h1>
+      <p class="ai-tag">Crooked roads. <span class="grad-text">Straight results.</span></p>
+      <div class="ai-rule"></div>
+      <p class="ai-greet">We humbly request you all to kindly accept our warm greetings.</p>
+      <ul class="ai-feats">
+        <li><svg class="ic"><use href="/assets/icons.svg#i-headset"/></svg><span><b>24×7</b> customer support</span></li>
+        <li><svg class="ic"><use href="/assets/icons.svg#i-star"/></svg><span><b>Best</b> in-class service</span></li>
+        <li><svg class="ic"><use href="/assets/icons.svg#i-trend"/></svg><span><b>Scale</b> your business with us</span></li>
+      </ul>
+      <button type="button" class="btn-primary ai-enter">Enter website <svg class="ic"><use href="/assets/icons.svg#i-arrow"/></svg></button>
     </div>
     <button type="button" class="ai-skip">Skip intro</button>`;
   if (reduced) el.classList.add('ai-static');
@@ -35,5 +43,5 @@
   const onKey = (e) => { if (['Escape', 'Enter', ' '].includes(e.key)) close(); };
   addEventListener('keydown', onKey);
   el.addEventListener('click', (e) => { if (e.target.closest('.ai-skip, .ai-enter')) close(); });
-  setTimeout(close, reduced ? 6000 : 9500);
+  setTimeout(close, reduced ? 7000 : 11000);
 })();

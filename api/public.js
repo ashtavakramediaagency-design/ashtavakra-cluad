@@ -7,8 +7,36 @@
 //   POST {action:'book', ...}       book a meeting
 const {
   redis, dbConfigured, getContent, getSettings, listRec, putRec, currentUser,
-  readBody, clean, cleanMultiline, EMAIL_RE, id, rateLimited, sameOrigin, send,
+  readBody, clean, cleanMultiline, EMAIL_RE, id, rateLimited, sameOrigin, send, parseCookies, setCookie, sha,
 } = require('./_lib');
+const crypto = require('node:crypto');
+
+/* ---------- website live chat ----------
+   Logged-in clients use their own support thread; visitors get a private guest thread
+   identified by a random HttpOnly cookie (only its hash is stored). */
+const GUEST = 'am_guest';
+async function chatOwner(req) {
+  const user = await currentUser(req).catch(() => null);
+  if (user) return { id: user.id, name: user.name, email: user.email, guest: false };
+  const tok = parseCookies(req)[GUEST];
+  if (!tok || tok.length > 100) return null;
+  const gid = await redis(['GET', `guest:${sha(tok)}`]);
+  if (!gid) return null;
+  const meta = await redis(['HGET', 'chatmeta', gid]);
+  const m = meta ? JSON.parse(meta) : {};
+  return { id: gid, name: m.name || 'Visitor', email: m.email || '', guest: true };
+}
+async function pushChat(owner, text, from) {
+  const msg = { from, text, at: Date.now() };
+  await redis(['RPUSH', `chat:${owner.id}`, JSON.stringify(msg)]);
+  await redis(['LTRIM', `chat:${owner.id}`, '-1000', '-1']);
+  const metaRaw = await redis(['HGET', 'chatmeta', owner.id]);
+  const meta = metaRaw ? JSON.parse(metaRaw) : { unreadAdmin: 0, unreadClient: 0 };
+  Object.assign(meta, { name: owner.name, email: owner.email, guest: owner.guest, lastText: text.slice(0, 120), lastAt: msg.at, lastFrom: from, unreadAdmin: (meta.unreadAdmin || 0) + 1 });
+  if (owner.page) meta.page = owner.page;
+  await redis(['HSET', 'chatmeta', owner.id, JSON.stringify(meta)]);
+  return msg;
+}
 
 const IST_OFFSET = 330 * 60000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -60,7 +88,18 @@ module.exports = async (req, res) => {
           } catch { reviews = []; }
         }
         res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
-        return res.status(200).json({ ...content, reviews, booking: { enabled: settings.booking.enabled && dbConfigured() } });
+        const { phone, whatsapp, ...publicContact } = content.contact || {};
+        return res.status(200).json({ ...content, contact: publicContact, reviews, booking: { enabled: settings.booking.enabled && dbConfigured() } });
+      }
+      if (action === 'chat') {
+        if (!dbConfigured()) return send(res, 200, { messages: [], started: false });
+        const owner = await chatOwner(req);
+        if (!owner) return send(res, 200, { messages: [], started: false });
+        const after = Math.max(0, Math.floor(Number(req.query.after) || 0));
+        const raw = (await redis(['LRANGE', `chat:${owner.id}`, String(after), '-1'])) || [];
+        const metaRaw = await redis(['HGET', 'chatmeta', owner.id]);
+        if (metaRaw) { const m = JSON.parse(metaRaw); if (m.unreadClient) { m.unreadClient = 0; await redis(['HSET', 'chatmeta', owner.id, JSON.stringify(m)]); } }
+        return send(res, 200, { started: true, name: owner.name, client: !owner.guest, messages: raw.map((x) => JSON.parse(x)), next: after + raw.length });
       }
       if (!dbConfigured()) return send(res, 503, { error: 'Booking is not available yet' });
       const b = (await getSettings()).booking;
@@ -81,6 +120,27 @@ module.exports = async (req, res) => {
     if (b.website) return send(res, 200, { ok: true }); // honeypot field: silently drop bots
     const action = String(b.action || '');
 
+    if (action === 'chat.start' || action === 'chat.send') {
+      const text = cleanMultiline(b.text, 2000);
+      if (!text) return send(res, 400, { error: 'Please type a message' });
+      let owner = await chatOwner(req);
+      if (!owner) {
+        if (action !== 'chat.start') return send(res, 400, { error: 'Please start the chat first' });
+        const name = clean(b.name, 80), email = clean(b.email, 160).toLowerCase();
+        if (name.length < 2) return send(res, 400, { error: 'Please enter your name' });
+        if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Please enter a valid email so we can reply' });
+        if (await rateLimited(req, 'chat-start', 5, 3600)) return send(res, 429, { error: 'Too many chats from this network. Please email us instead.' });
+        const tok = crypto.randomBytes(32).toString('base64url');
+        const gid = 'g' + id();
+        await redis(['SET', `guest:${sha(tok)}`, gid, 'EX', String(60 * 60 * 24 * 60)]);
+        setCookie(req, res, GUEST, tok, 60 * 60 * 24 * 60);
+        owner = { id: gid, name, email, guest: true, page: clean(b.page, 120) };
+      }
+      if (await rateLimited(req, 'chat', 20, 60, owner.id)) return send(res, 429, { error: 'You are sending messages too fast' });
+      const message = await pushChat(owner, text, 'client');
+      return send(res, 200, { message, name: owner.name });
+    }
+
     if (action === 'lead') {
       const lead = {
         id: id(), name: clean(b.name, 120), phone: clean(b.phone, 40), email: clean(b.email, 160),
@@ -88,7 +148,7 @@ module.exports = async (req, res) => {
         message: cleanMultiline(b.message, 2000), source: clean(b.source, 40) || 'website',
         status: 'new', notes: '', createdAt: Date.now(),
       };
-      if (!lead.name || !lead.phone) return send(res, 400, { error: 'Name and phone are required' });
+      if (!lead.name || !EMAIL_RE.test(lead.email)) return send(res, 400, { error: 'Name and a valid email are required' });
       if (await rateLimited(req, 'lead', 6, 600)) return send(res, 429, { error: 'Too many requests, please try again later' });
       await putRec('leads', lead);
       return send(res, 200, { ok: true });
@@ -105,7 +165,7 @@ module.exports = async (req, res) => {
     if (action === 'book') {
       const settings = await getSettings();
       const bk = settings.booking;
-      if (!bk.enabled) return send(res, 400, { error: 'Online booking is currently closed. Please message us on WhatsApp.' });
+      if (!bk.enabled) return send(res, 400, { error: 'Online booking is currently closed. Please use live chat or email us.' });
       const user = await currentUser(req);
       const m = {
         id: id(), userId: user ? user.id : null,
@@ -118,7 +178,7 @@ module.exports = async (req, res) => {
       if (m.name.length < 2) return send(res, 400, { error: 'Please enter your name' });
       if (!EMAIL_RE.test(m.email)) return send(res, 400, { error: 'Please enter a valid email' });
       if (m.phone.replace(/\D/g, '').length < 8) return send(res, 400, { error: 'Please enter a valid phone / WhatsApp number' });
-      if (await rateLimited(req, 'book', 4, 3600)) return send(res, 429, { error: 'Too many bookings from this network. Please message us on WhatsApp.' });
+      if (await rateLimited(req, 'book', 4, 3600)) return send(res, 429, { error: 'Too many bookings from this network. Please use live chat or email us.' });
       const free = await freeSlots(bk, m.date);
       if (!free.includes(m.time)) return send(res, 409, { error: 'Sorry, that slot was just taken. Please pick another time.' });
       const lock = await redis(['SET', `mlock:${m.date}:${m.time}`, m.id, 'NX', 'EX', String(60 * 60 * 24 * 40)]);

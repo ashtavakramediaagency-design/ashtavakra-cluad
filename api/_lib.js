@@ -266,6 +266,11 @@ function isLocal(req) {
 function sessionCookie(req, token, maxAge) {
   return `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isLocal(req) ? '' : '; Secure'}`;
 }
+function setCookie(req, res, name, value, maxAge) {
+  const c = `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isLocal(req) ? '' : '; Secure'}`;
+  const prev = res.getHeader ? res.getHeader('Set-Cookie') : null;
+  res.setHeader('Set-Cookie', prev ? [].concat(prev, c) : c);
+}
 async function createSession(req, res, userId) {
   const token = crypto.randomBytes(32).toString('base64url');
   await redis(['SET', `sess:${sha(token)}`, userId, 'EX', String(SESSION_TTL)]);
@@ -344,5 +349,5 @@ module.exports = {
   DEFAULT_CONTENT, DEFAULT_SETTINGS, deepMerge, mergeContent, getContent, getSettings,
   createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin,
   hashPassword, verifyPassword, createSession, destroySession, currentUser, publicUser,
-  readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
+  readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send, parseCookies, setCookie, sha,
 };

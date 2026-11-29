@@ -346,6 +346,12 @@ module.exports = async (req, res) => {
       case 'project.delete': await delRec('projects', rid); return send(res, 200, { ok: true });
 
       // ---------- live support ----------
+      case 'chat.delete': { const uid = clean(b.userId, 40); await redis(['DEL', `chat:${uid}`]); await redis(['HDEL', 'chatmeta', uid]); return send(res, 200, { ok: true }); }
+      case 'client.contact': {
+        const u = await getRec('users', rid); if (!u) return send(res, 404, { error: 'Client not found' });
+        u.contactApproved = !!b.approved; u.contactApprovedAt = u.contactApproved ? Date.now() : null; await putRec('users', u);
+        return send(res, 200, { ok: true, contactApproved: u.contactApproved });
+      }
       case 'chats.list': {
         const all = (await redis(['HGETALL', 'chatmeta'])) || [];
         const threads = [];
@@ -363,14 +369,15 @@ module.exports = async (req, res) => {
       }
       case 'chat.send': {
         const uid = clean(b.userId, 40);
-        const u = await getRec('users', uid); if (!u) return send(res, 404, { error: 'Client not found' });
+        let u = await getRec('users', uid);
+        if (!u) { const gm = await redis(['HGET', 'chatmeta', uid]); if (!gm) return send(res, 404, { error: 'Chat not found' }); const g = JSON.parse(gm); u = { name: g.name, email: g.email, guest: true }; }
         const text = cleanMultiline(b.text, 2000); if (!text) return send(res, 400, { error: 'Message is empty' });
         const msg = { from: 'admin', text, at: Date.now() };
         await redis(['RPUSH', `chat:${uid}`, JSON.stringify(msg)]);
         await redis(['LTRIM', `chat:${uid}`, '-1000', '-1']);
         const metaRaw = await redis(['HGET', 'chatmeta', uid]);
         const meta = metaRaw ? JSON.parse(metaRaw) : { unreadAdmin: 0, unreadClient: 0 };
-        Object.assign(meta, { name: u.name, email: u.email, lastText: text.slice(0, 120), lastAt: msg.at, lastFrom: 'admin', unreadClient: (meta.unreadClient || 0) + 1 });
+        Object.assign(meta, { name: u.name, email: u.email, guest: !!u.guest, lastText: text.slice(0, 120), lastAt: msg.at, lastFrom: 'admin', unreadClient: (meta.unreadClient || 0) + 1 });
         await redis(['HSET', 'chatmeta', uid, JSON.stringify(meta)]);
         return send(res, 200, { message: msg });
       }

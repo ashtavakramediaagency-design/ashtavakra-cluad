@@ -2,7 +2,7 @@
 // Body: { action, ...params }. Requires the am_sess cookie.
 const {
   redis, getRec, putRec, listRec, getSettings, currentUser, publicUser, destroySession,
-  hashPassword, verifyPassword, readBody, clean, cleanMultiline, num, id, rateLimited, sameOrigin, send,
+  hashPassword, verifyPassword, readBody, clean, cleanMultiline, num, id, rateLimited, sameOrigin, send, getContent,
 } = require('./_lib');
 const { profileFrom, validateProfile, passwordProblem } = require('./auth');
 
@@ -47,6 +47,7 @@ module.exports = async (req, res) => {
           payment: settings.payment,
           business: settings.business,
           chat: meta ? JSON.parse(meta) : null,
+          contact: user.contactApproved ? await (async () => { const ct = (await getContent()).contact || {}; return { phone: ct.phone || '', whatsapp: ct.whatsapp || '', email: ct.email || '' }; })() : null,
         });
       }
 

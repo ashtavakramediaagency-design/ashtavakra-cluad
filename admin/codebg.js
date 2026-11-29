@@ -1,48 +1,45 @@
-/* Admin login backdrop: columns of code scrolling up and down (pure canvas, no libraries). */
+/* Admin login backdrop: a "hacker" rain of binary digits (0 1 00 10 …) streaming up and down. Pure canvas. */
 (function () {
   'use strict';
-  const SNIPPETS = [
-    'const brand = new Ashtavakra({ bends: 8 });', 'await campaign.launch("meta", { budget: 5000 });', 'leads.filter(l => l.status === "new")',
-    'function straighten(path) {', '  return path.bends.map(fix);', '}', '<section class="hero">', '  <h1>Straight results.</h1>', '</section>',
-    'SELECT * FROM clients WHERE active = 1;', 'git commit -m "ship it"', 'roi = revenue / adSpend;', 'if (ctr > 0.03) scale(adSet);',
-    'whatsapp.send(client, "Your report is ready");', 'invoice.status = "paid";', 'npm run build', 'export default Growth;',
-    'seo.rank("ashtavakra media") // #1', 'reels.publish({ fps: 30 });', 'const kpi = { leads: 96, cpl: 88 };', '@media (max-width: 640px) {',
-    'fetch("/api/admin", { method: "POST" })', 'design.colors = ["copper", "ivory"];', 'while (business.grows) { support(24*7); }',
-    'deploy --prod ✓', '// 8 bends → 1 straight line', 'ads.optimize({ goal: "sales" });', 'client.dashboard.refresh();',
-  ];
-  const COLORS = ['#e3b778', '#c8834a', '#6ee7b7', '#93c5fd', '#f4dfbd', '#a8a29e'];
   window.AMCodeBg = function (canvas) {
-    const g = canvas.getContext('2d'); let W = 0, H = 0, cols = [], raf = 0, running = true;
+    const g = canvas.getContext('2d'); let W = 0, H = 0, size = 16, cols = [], raf = 0, running = true, last = 0;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fs = () => (innerWidth < 640 ? 11 : 13);
+    const DIG = '0101010011010120';
     function setup() {
-      const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+      const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; size = W < 640 ? 13 : 16;
       canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const cw = innerWidth < 640 ? 210 : 300; const n = Math.ceil(W / cw) + 1;
+      const n = Math.ceil(W / size);
       cols = Array.from({ length: n }, (_, i) => ({
-        x: i * cw + 12, dir: i % 2 ? 1 : -1, speed: 12 + ((i * 7) % 5) * 5, off: Math.random() * 1000,
-        lines: Array.from({ length: 60 }, (_, k) => ({ t: SNIPPETS[(i * 11 + k * 7) % SNIPPETS.length], c: COLORS[(i + k * 3) % COLORS.length], a: 0.18 + ((i * 13 + k * 5) % 10) / 22 })),
+        y: Math.random() * H, dir: i % 3 === 1 ? -1 : 1, speed: 0.35 + Math.random() * 0.9, len: 8 + Math.floor(Math.random() * 22),
+        amber: Math.random() < 0.12, chars: Array.from({ length: 40 }, () => DIG[Math.floor(Math.random() * DIG.length)]),
       }));
+      g.fillStyle = '#030503'; g.fillRect(0, 0, W, H);
     }
     function frame(now) {
       if (!running) return;
-      g.clearRect(0, 0, W, H); const size = fs(), lh = size * 1.7; g.font = `${size}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
-      cols.forEach((c) => {
-        const total = c.lines.length * lh; const y0 = ((c.off + (now / 1000) * c.speed * c.dir) % total + total) % total;
-        for (let k = 0; k < c.lines.length; k++) {
-          let y = (k * lh - y0 + total) % total; if (y > H + lh) continue;
-          const L = c.lines[k]; const edge = Math.min(1, y / (H * 0.25), (H - y) / (H * 0.25));
-          g.globalAlpha = Math.max(0, L.a * edge); g.fillStyle = L.c; g.fillText(L.t, c.x, y);
+      if (now - last < 33) { raf = requestAnimationFrame(frame); return; } // ~30 fps is plenty and saves battery
+      last = now;
+      g.fillStyle = 'rgba(3,5,3,0.16)'; g.fillRect(0, 0, W, H); // fade → glowing trails
+      g.font = `600 ${size}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`; g.textAlign = 'center';
+      cols.forEach((c, i) => {
+        const x = i * size + size / 2;
+        c.y += c.speed * size * 0.5 * c.dir;
+        if (c.dir > 0 && c.y - c.len * size > H) { c.y = -Math.random() * H * 0.3; c.speed = 0.35 + Math.random() * 0.9; }
+        if (c.dir < 0 && c.y + c.len * size < 0) { c.y = H + Math.random() * H * 0.3; c.speed = 0.35 + Math.random() * 0.9; }
+        if (Math.random() < 0.08) c.chars[Math.floor(Math.random() * c.chars.length)] = DIG[Math.floor(Math.random() * DIG.length)];
+        for (let k = 0; k < c.len; k++) {
+          const y = c.y - k * size * c.dir; if (y < -size || y > H + size) continue;
+          const head = k === 0; const a = 1 - k / c.len;
+          if (head) { g.shadowColor = c.amber ? '#f5b971' : '#4ade80'; g.shadowBlur = 12; g.fillStyle = c.amber ? '#fff1d6' : '#eafff0'; }
+          else { g.shadowBlur = 0; g.fillStyle = c.amber ? `rgba(227,170,100,${a * 0.85})` : `rgba(34,197,94,${a * 0.9})`; }
+          g.fillText(c.chars[(k + i) % c.chars.length], x, y);
         }
       });
-      // a slow scanning highlight line
-      const sy = ((now / 1000) * 60) % (H + 200) - 100; const gr = g.createLinearGradient(0, sy - 60, 0, sy + 60);
-      gr.addColorStop(0, 'rgba(200,131,74,0)'); gr.addColorStop(0.5, 'rgba(200,131,74,.07)'); gr.addColorStop(1, 'rgba(200,131,74,0)');
-      g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, sy - 60, W, 120);
+      g.shadowBlur = 0;
       raf = requestAnimationFrame(frame);
     }
     setup(); addEventListener('resize', setup);
-    if (reduced) { running = true; frame(0); running = false; } else raf = requestAnimationFrame(frame);
+    if (reduced) { for (let i = 0; i < 40; i++) frame(i * 40); running = false; } else raf = requestAnimationFrame(frame);
     return { stop() { running = false; cancelAnimationFrame(raf); }, start() { if (!running && !reduced) { running = true; raf = requestAnimationFrame(frame); } } };
   };
 })();

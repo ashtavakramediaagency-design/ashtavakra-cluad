@@ -102,7 +102,23 @@
       });
     }
     const route = () => { const h = location.hash.slice(1).split('/')[0]; return NAV.some((x) => x[0] === h && !x[4]) ? h : 'home'; };
-    async function refreshBadges() { try { badges = await api('badges'); nav(); } catch {} }
+    const BADGE_LABEL = { leads: 'New lead', meetings: 'New meeting booked', requests: 'New service request', invoices: 'Payment to verify', reviews: 'New review', chats: 'New support message' };
+    const SECTION_OF = { leads: 'leads', meetings: 'meetings', requests: 'requests', invoices: 'billing', reviews: 'reviews', chats: 'support' };
+    let firstBadges = true;
+    async function refreshBadges(auto) {
+      try {
+        const nb = await api('badges'); const old = badges; badges = nb; nav();
+        const total = Object.values(nb).reduce((a, n) => a + (+n || 0), 0); AM.tabBadge(total);
+        if (!firstBadges && auto) {
+          const grown = Object.keys(BADGE_LABEL).filter((k) => (+nb[k] || 0) > (+old[k] || 0));
+          if (grown.length) {
+            AM.notify(grown.map((k) => BADGE_LABEL[k]).join(' · '), 'Ashtavakra admin');
+            const cur = route(); if ((cur === 'home' || grown.some((k) => SECTION_OF[k] === cur)) && cur !== 'support' && AM.idle()) render();
+          }
+        }
+        firstBadges = false;
+      } catch {}
+    }
     async function render() {
       clearInterval(chatTimer); chatTimer = null;
       const v = $('#view'); v.innerHTML = '<div class="grid gap-4"><div class="skeleton h-12 w-64"></div><div class="skeleton h-40"></div></div>';
@@ -115,7 +131,9 @@
       $('#login-view').hidden = true; $('#app-view').hidden = false; if (codeBg) codeBg.stop();
       $('#db-warning').hidden = dbOk;
       await refreshBadges(); render();
-      setInterval(refreshBadges, 60000);
+      setInterval(() => { if (!document.hidden) refreshBadges(true); }, 15000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshBadges(true); });
+      try { if ('Notification' in window && Notification.permission === 'default') document.addEventListener('click', function ask() { Notification.requestPermission().catch(() => {}); document.removeEventListener('click', ask); }, { once: true }); } catch {}
     }
     const load = async (key, action, prop) => (C[key] = (await api(action))[prop || key]);
 
@@ -204,6 +222,7 @@
         <div class="flex flex-wrap gap-2"><a class="btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(c.phone, `Hi ${c.name}, `)}">${icon('whatsapp')} WhatsApp</a><a class="btn-ghost btn-sm" href="mailto:${esc(c.email)}">${icon('mail')} Email</a><a class="btn-ghost btn-sm" href="#support/${c.id}" data-close>${icon('message')} Chat</a>
           <button class="btn-ghost btn-sm" data-act="invoice">${icon('file')} New invoice</button><button class="btn-ghost btn-sm" data-act="project">${icon('briefcase')} New project</button></div>
         <dl class="card mt-5 grid gap-4 p-5 sm:grid-cols-3">${row('Email', c.email)}${row('Phone', c.phone)}${row('Age / gender', [c.age, c.gender].filter(Boolean).join(' · '))}${row('Address', [c.address1, c.address2].filter(Boolean).join(', '))}${row('City', c.city)}${row('State / PIN', [c.state, c.postal].filter(Boolean).join(' · '))}${row('Country', c.country)}${row('Work', c.occupation)}${row('Business', c.business)}${row('Industry', c.industry)}${row('Turnover', c.turnover)}${row('Website', c.website)}${row('Joined', AM.date(c.createdAt))}${row('Last login', c.lastLogin ? fmtDT(c.lastLogin) : '')}</dl>
+        <div class="card mt-4 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-semibold text-white">${icon('phone', 'ic text-saffron-400')} Direct WhatsApp &amp; phone</p><p class="mt-1 text-xs text-stone-400">${c.contactApproved ? 'Shared — this client sees your WhatsApp and call numbers (calls for emergencies only).' : 'Hidden — share them once you agree to work together.'}</p></div><button class="${c.contactApproved ? 'btn-ghost' : 'btn-primary'} btn-sm" data-act="contact">${c.contactApproved ? 'Hide my numbers' : 'Approve &amp; share my numbers'}</button></div>
         <div class="mt-5"><label class="label">Private notes</label><textarea id="c-notes" class="field" rows="3">${esc(c.notes || '')}</textarea><button class="btn-ghost btn-sm mt-2" data-act="notes">Save notes</button></div>
         <h3 class="mt-6 font-display font-bold text-white">Projects (${d.projects.length})</h3><div class="mt-2 space-y-2">${d.projects.map((p) => `<button class="flex w-full items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2.5 text-left text-sm hover:bg-white/[0.07]" data-project="${p.id}"><span class="text-white">${esc(p.title)}</span><span class="flex items-center gap-2 text-xs text-stone-400">${p.progress}% ${badge(p.status)}</span></button>`).join('') || '<p class="text-sm text-stone-500">None</p>'}</div>
         <h3 class="mt-6 font-display font-bold text-white">Invoices (${d.invoices.length})</h3><div class="mt-2 space-y-2">${d.invoices.map((i) => `<button class="flex w-full items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2.5 text-left text-sm hover:bg-white/[0.07]" data-invoice="${i.id}"><span class="text-white">${esc(i.number)} · ${inr(i.total)}</span>${badge(i.status)}</button>`).join('') || '<p class="text-sm text-stone-500">None</p>'}</div>
@@ -220,6 +239,7 @@
           if (act === 'invoice') editInvoice(null, c.id);
           if (act === 'project') editProject(null, c.id);
           if (act === 'notes') { await api('client.update', { id: c.id, notes: $('#c-notes').value }); toast('Notes saved'); }
+          if (act === 'contact') { const r = await api('client.contact', { id: c.id, approved: !c.contactApproved }); toast(r.contactApproved ? 'Numbers shared with this client' : 'Numbers hidden from this client'); openClient(c.id); }
           if (act === 'reset') { if (!confirm('Generate a new temporary password for this client?')) return; const r = await api('client.resetPassword', { id: c.id }); drawer('New password', `<p class="text-stone-300">Temporary password for <b class="text-white">${esc(c.name)}</b>:</p><div class="card mt-3 p-4 font-mono text-lg text-white">${esc(r.tempPassword)}</div><a class="btn-wa mt-4" target="_blank" rel="noopener" href="${waLink(c.phone, `Hi ${c.name}, your new temporary password for the Ashtavakra dashboard is: ${r.tempPassword}\nLogin: ${location.origin}/login — please change it in Settings.`)}">${icon('whatsapp')} Send on WhatsApp</a>`); }
           if (act === 'suspend') { await api('client.update', { id: c.id, status: c.status === 'suspended' ? 'active' : 'suspended' }); toast('Updated'); openClient(c.id); render(); }
           if (act === 'delete') { if (prompt(`Type DELETE to permanently delete ${c.name}'s account (invoices are kept)`) !== 'DELETE') return; await api('client.delete', { id: c.id }); closeDrawer(); toast('Client deleted'); render(); }
@@ -420,17 +440,18 @@
     SECTIONS.support = async (v) => {
       const { threads } = await api('chats.list');
       const sel = location.hash.split('/')[1] || (threads[0] && threads[0].userId) || '';
-      v.innerHTML = head('Live support', 'Chats from client dashboards. New messages refresh every few seconds.') + `
+      v.innerHTML = head('Live support', 'Chats from the website and client dashboards. New messages appear automatically.') + `
         <div class="grid gap-4 lg:grid-cols-[280px_1fr]">
-          <div class="card max-h-[70vh] overflow-y-auto p-2" id="threads">${threads.map((t) => `<a href="#support/${t.userId}" class="block rounded-xl px-3 py-2.5 hover:bg-white/5 ${t.userId === sel ? 'bg-saffron-500/15' : ''}"><div class="flex items-center justify-between gap-2"><b class="truncate text-sm text-white">${esc(t.name || t.email)}</b>${t.unreadAdmin ? `<span class="rounded-full bg-saffron-500 px-1.5 text-[11px] font-bold text-ink-950">${t.unreadAdmin}</span>` : ''}</div><p class="truncate text-xs text-stone-400">${t.lastFrom === 'admin' ? 'You: ' : ''}${esc(t.lastText || '')}</p><p class="text-[10px] text-stone-500">${t.lastAt ? fmtDT(t.lastAt) : ''}</p></a>`).join('') || '<p class="p-6 text-center text-sm text-stone-400">No conversations yet. Clients can message you from their dashboard.</p>'}</div>
+          <div class="card max-h-[70vh] overflow-y-auto p-2" id="threads">${threads.map((t) => `<a href="#support/${t.userId}" class="block rounded-xl px-3 py-2.5 hover:bg-white/5 ${t.userId === sel ? 'bg-saffron-500/15' : ''}"><div class="flex items-center justify-between gap-2"><b class="truncate text-sm text-white">${esc(t.name || t.email)}${t.guest ? ' <span class="b-blue ml-1">Website</span>' : ''}</b>${t.unreadAdmin ? `<span class="rounded-full bg-saffron-500 px-1.5 text-[11px] font-bold text-ink-950">${t.unreadAdmin}</span>` : ''}</div><p class="truncate text-xs text-stone-400">${t.lastFrom === 'admin' ? 'You: ' : ''}${esc(t.lastText || '')}</p><p class="text-[10px] text-stone-500">${t.lastAt ? fmtDT(t.lastAt) : ''}</p></a>`).join('') || '<p class="p-6 text-center text-sm text-stone-400">No conversations yet. Visitors can chat from the website and clients from their dashboard.</p>'}</div>
           <div class="card flex h-[70vh] flex-col overflow-hidden" id="convo">${sel ? '' : '<p class="m-auto text-stone-400">Select a conversation</p>'}</div>
         </div>`;
       if (!sel) return;
       const t = threads.find((x) => x.userId === sel) || { name: 'Client' };
-      $('#convo').innerHTML = `<div class="flex items-center justify-between border-b border-white/[0.06] p-4"><div><p class="font-semibold text-white">${esc(t.name || '')}</p><p class="text-xs text-stone-400">${esc(t.email || '')}</p></div><button class="btn-ghost btn-sm" id="open-client">${icon('user')} Profile</button></div>
+      $('#convo').innerHTML = `<div class="flex items-center justify-between border-b border-white/[0.06] p-4"><div><p class="font-semibold text-white">${esc(t.name || '')}</p><p class="text-xs text-stone-400">${esc(t.email || '')}</p></div><div class="flex gap-2">${t.guest ? `<a class="btn-ghost btn-sm" href="mailto:${esc(t.email || '')}">${icon('mail')} Email</a>` : `<button class="btn-ghost btn-sm" id="open-client">${icon('user')} Profile</button>`}<button class="btn-ghost btn-sm !text-rose-300" id="del-chat" title="Delete conversation">${icon('trash')}</button></div></div>
         <div id="log" class="flex-1 space-y-3 overflow-y-auto p-4"></div>
         <form id="send" class="flex gap-2 border-t border-white/[0.06] p-3"><textarea rows="1" class="field resize-none" placeholder="Reply…" aria-label="Reply"></textarea><button class="btn-primary !px-4">${icon('send')}</button></form>`;
-      $('#open-client').onclick = () => openClient(sel);
+      if ($('#open-client')) $('#open-client').onclick = () => openClient(sel);
+      $('#del-chat').onclick = async () => { if (!confirm('Delete this whole conversation?')) return; await api('chat.delete', { userId: sel }).catch(fail); location.hash = 'support'; render(); };
       let next = 0; const log = $('#log');
       const poll = async () => {
         try {

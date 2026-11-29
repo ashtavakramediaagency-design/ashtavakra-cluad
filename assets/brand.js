@@ -22,8 +22,9 @@
     return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   };
   AM.time12 = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
-  AM.CONTACT = { phone: '+91 84629 42003', whatsapp: '918462942003', email: 'ashtavakramedia.agency@gmail.com', instagram: 'ashtavakramedia' };
-  AM.wa = (text) => `https://wa.me/${AM.CONTACT.whatsapp}${text ? '?text=' + encodeURIComponent(text) : ''}`;
+  // Phone / WhatsApp are not public: they are shared with a client in the dashboard after the admin approves them.
+  AM.CONTACT = { phone: '', whatsapp: '', email: 'ashtavakramedia.agency@gmail.com', instagram: 'ashtavakramedia' };
+  AM.wa = (text, num) => `https://wa.me/${num || AM.CONTACT.whatsapp}${text ? '?text=' + encodeURIComponent(text) : ''}`;
 
   AM.api = async (path, body) => {
     const opt = body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
@@ -228,7 +229,7 @@
       <p class="mt-4 max-w-sm text-sm leading-relaxed text-stone-400">Named after the sage with eight bends whose wisdom ran perfectly straight. The road may be crooked — your results won't be.</p>
       <div class="mt-5 flex gap-2">
         <a href="https://instagram.com/${AM.CONTACT.instagram}" target="_blank" rel="noopener" aria-label="Instagram" class="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-stone-300 hover:border-saffron-400 hover:text-white">${AM.icon('instagram')}</a>
-        <a href="${AM.wa('Hi Ashtavakra Media!')}" target="_blank" rel="noopener" aria-label="WhatsApp" class="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-stone-300 hover:border-emerald-400 hover:text-white">${AM.icon('whatsapp')}</a>
+        <a href="#" data-chat="" aria-label="Live chat" class="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-stone-300 hover:border-emerald-400 hover:text-white">${AM.icon('message')}</a>
         <a href="mailto:${AM.CONTACT.email}" aria-label="Email" class="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-stone-300 hover:border-saffron-400 hover:text-white">${AM.icon('mail')}</a>
       </div>
     </div>
@@ -244,7 +245,7 @@
   </div>
   <div class="border-t border-white/[0.06]"><div class="wrap flex flex-col items-center justify-between gap-2 py-5 text-xs text-stone-500 sm:flex-row">
     <span>© ${y} Ashtavakra Media. All rights reserved.</span>
-    <span class="flex items-center gap-3"><a href="tel:+918462942003" class="hover:text-stone-300">${AM.CONTACT.phone}</a><span>·</span><span>Made in India</span></span>
+    <span class="flex items-center gap-3"><a href="mailto:${AM.CONTACT.email}" class="hover:text-stone-300">${AM.CONTACT.email}</a><span>·</span><span>Made in India</span></span>
   </div></div>
 </footer>`;
     const c = $('#am-cookie-open'); if (c) c.addEventListener('click', () => consentBanner(true));
@@ -323,12 +324,94 @@
     } else if (!getConsent()) setTimeout(() => consentBanner(false), 2500);
   }
 
+  /* ---------------- notifications: soft chime, tab badge, system notification ---------------- */
+  let actx = null;
+  AM.chime = () => {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime;
+      [880, 1320].forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + i * 0.12); g.gain.exponentialRampToValueAtTime(0.15, t + i * 0.12 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.12 + 0.35); o.connect(g); g.connect(actx.destination); o.start(t + i * 0.12); o.stop(t + i * 0.12 + 0.4); });
+    } catch {}
+  };
+  const baseTitle = document.title;
+  AM.tabBadge = (n) => { document.title = n > 0 ? `(${n}) ${baseTitle}` : baseTitle; };
+  AM.notify = (title, body) => {
+    AM.chime(); AM.toast(title + (body ? ' — ' + body : ''));
+    try { if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification(title, { body: body || '', icon: '/assets/img/icon-192.png' }); } catch {}
+  };
+  // auto-refresh helper: true when the person is not in the middle of typing or editing
+  AM.idle = () => { const a = document.activeElement; const typing = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && a.closest('#view'); const drawerOpen = document.querySelector('#drawer:not([hidden]), #pay-modal:not([hidden])'); return !typing && !drawerOpen; };
+
+  /* ---------------- live chat widget (public pages) ---------------- */
+  AM.chat = (() => {
+    let box, open = false, next = 0, started = false, timer = null, unread = 0, lastCount = 0;
+    const fmtT = (t) => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    function build() {
+      if (box) return;
+      const btn = AM.el('button', 'am-chat-btn no-print'); btn.type = 'button'; btn.setAttribute('aria-label', 'Live chat with Ashtavakra Media');
+      btn.innerHTML = `${AM.icon('message', 'ic h-6 w-6')}<span class="am-chat-dot" hidden></span><span class="am-chat-tip">Live chat</span>`;
+      box = AM.el('section', 'am-chat no-print'); box.hidden = true; box.setAttribute('aria-label', 'Live support chat');
+      box.innerHTML = `<header><span class="am-chat-av"><img src="/assets/img/icon-96.webp" alt="" width="36" height="36"></span><div><b>Ashtavakra Media</b><small><i class="am-online"></i> Live support · we usually reply within minutes</small></div><button type="button" class="am-chat-x" aria-label="Close chat">${AM.icon('x')}</button></header>
+        <div class="am-chat-log" aria-live="polite"></div>
+        <form class="am-chat-start">
+          <p>Hi 👋 Tell us a little about you and your question — our team replies right here (and by email if you leave).</p>
+          <input name="name" class="field" maxlength="80" placeholder="Your name" autocomplete="name" required>
+          <input name="email" type="email" class="field" maxlength="160" placeholder="Email (for our reply)" autocomplete="email" required>
+          <textarea name="text" class="field" rows="3" maxlength="2000" placeholder="How can we help?" required></textarea>
+          <p class="err" hidden></p><button class="btn-primary w-full">Start chat</button>
+        </form>
+        <form class="am-chat-send" hidden><textarea name="text" rows="1" class="field" maxlength="2000" placeholder="Type a message…" aria-label="Message"></textarea><button class="btn-primary !px-4" aria-label="Send">${AM.icon('send')}</button></form>`;
+      document.body.append(btn, box);
+      btn.addEventListener('click', () => toggle(true));
+      $('.am-chat-x', box).addEventListener('click', () => toggle(false));
+      $('.am-chat-start', box).addEventListener('submit', async (e) => {
+        e.preventDefault(); const f = e.target; const err = $('.err', f); err.hidden = true;
+        const d = Object.fromEntries(new FormData(f)); const b = $('button', f); b.disabled = true;
+        try { await AM.api('/api/public', { action: 'chat.start', ...d, page: location.pathname }); started = true; showThread(); await poll(); AM.track('chat_start'); }
+        catch (ex) { err.textContent = ex.message; err.hidden = false; } finally { b.disabled = false; }
+      });
+      const sf = $('.am-chat-send', box), ta = $('textarea', sf);
+      ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sf.requestSubmit(); } });
+      sf.addEventListener('submit', async (e) => {
+        e.preventDefault(); const text = ta.value.trim(); if (!text) return; ta.value = ''; ta.disabled = true;
+        try { await AM.api('/api/public', { action: 'chat.send', text }); await poll(); } catch (ex) { AM.toast(ex.message, 'err'); ta.value = text; } finally { ta.disabled = false; ta.focus(); }
+      });
+      document.addEventListener('click', (e) => { const t = e.target.closest('[data-chat]'); if (!t) return; e.preventDefault(); toggle(true); const q = t.getAttribute('data-chat'); if (q) { const ta2 = started ? $('.am-chat-send textarea', box) : $('.am-chat-start textarea', box); if (ta2 && !ta2.value) ta2.value = q; } });
+      poll(true);
+    }
+    function showThread() { $('.am-chat-start', box).hidden = true; $('.am-chat-send', box).hidden = false; }
+    function toggle(v) {
+      open = v; box.hidden = !v; document.body.classList.toggle('am-chat-open', v);
+      if (v) { unread = 0; paintDot(); const f = started ? $('.am-chat-send textarea', box) : $('.am-chat-start input', box); setTimeout(() => f && f.focus(), 50); poll(); }
+      schedule();
+    }
+    function paintDot() { const d = $('.am-chat-dot'); if (d) { d.hidden = !unread; d.textContent = unread || ''; } }
+    function schedule() { clearTimeout(timer); if (started || open) timer = setTimeout(() => poll(), open ? 4000 : 25000); }
+    async function poll(first) {
+      try {
+        const r = await fetch('/api/public?action=chat&after=' + next, { credentials: 'same-origin' }); const d = await r.json();
+        if (d.started) {
+          started = true; showThread();
+          const log = $('.am-chat-log', box);
+          if (first && !next && !d.messages.length) log.innerHTML = '';
+          d.messages.forEach((m) => { const mine = m.from === 'client'; const row = AM.el('div', 'am-msg ' + (mine ? 'me' : 'them')); row.innerHTML = `<p>${AM.esc(m.text)}</p><time>${fmtT(m.at)}</time>`; log.appendChild(row); if (!mine && !first && !open) unread++; });
+          if (d.messages.length) { log.scrollTop = log.scrollHeight; next = d.next; }
+          if (!d.messages.length && !log.children.length) log.innerHTML = '';
+          if (d.messages.some((m) => m.from === 'admin') && !open && !first) { paintDot(); }
+          if (d.client) $('.am-chat-start', box).hidden = true;
+        }
+      } catch {}
+      schedule();
+    }
+    return { init() { if (/^\/(admin|invoice|dashboard)/.test(location.pathname)) return; build(); }, open: () => toggle(true) };
+  })();
+
   /* ---------------- whatsapp links ---------------- */
   AM.refreshWa = () => $$('[data-wa]').forEach((a) => { a.href = AM.wa(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener'; });
 
   /* ---------------- boot ---------------- */
   function boot() {
-    header(); footer(); AM.refreshWa(); AM.fx(); AM.reveal(); startAnalytics();
+    header(); footer(); AM.refreshWa(); AM.fx(); AM.reveal(); startAnalytics(); AM.chat.init();
     $$('[data-bend]').forEach((el) => { try { el._bend = AM.bend(el, JSON.parse(el.dataset.bend || '{}')); } catch { el._bend = AM.bend(el); } });
     $$('[data-year]').forEach((e) => (e.textContent = new Date().getFullYear()));
   }
