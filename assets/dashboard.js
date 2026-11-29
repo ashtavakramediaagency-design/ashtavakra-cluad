@@ -8,7 +8,7 @@
     let chatTimer = null, chatNext = 0, refreshTimer = null;
 
     const NAV = [
-      ['overview', 'Overview', 'home'], ['projects', 'Projects & ads', 'briefcase'], ['requests', 'Request work', 'plus'],
+      ['overview', 'Overview', 'home'], ['projects', 'Projects & ads', 'briefcase'], ['requests', 'Request work', 'plus'], ['quotes', 'Quotations', 'edit'],
       ['billing', 'Billing', 'wallet'], ['meetings', 'Meetings', 'video'], ['support', 'Live support', 'headset'], ['settings', 'Settings', 'settings'],
     ];
     const STATUS = {
@@ -41,6 +41,7 @@
       const n = $('#dnav'); n.textContent = '';
       const counts = {
         billing: D.invoices.filter((i) => i.status === 'due').length,
+        quotes: (D.quotes || []).filter((q) => q.status === 'sent' || q.status === 'viewed').length,
         meetings: D.meetings.filter((m) => m.status === 'confirmed' && upcoming(m)).length,
         support: (D.chat && D.chat.unreadClient) || 0,
       };
@@ -67,7 +68,7 @@
       clearInterval(chatTimer); chatTimer = null;
       const v = $('#view'); v.textContent = '';
       const r = route();
-      ({ overview, projects, requests, billing, meetings, support, settings })[r](v);
+      ({ overview, projects, requests, quotes, billing, meetings, support, settings })[r](v);
       highlight(); AM.reveal(v);
       window.scrollTo({ top: 0 });
     }
@@ -188,6 +189,29 @@
     }
 
     /* ---------- billing ---------- */
+    function quotes(v) {
+      const Q = D.quotes || [];
+      const cls = { sent: 'b-blue', viewed: 'b-amber', accepted: 'b-green', declined: 'b-red', expired: 'b-gray' };
+      v.innerHTML = section('Quotations', 'Our proposals for you — fees, GST, advertising budget, what you get and the timeline.') + (Q.length ? `<div class="grid gap-4">${Q.map((q) => `
+        <article class="card reveal p-5 sm:p-6" data-q="${q.id}">
+          <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs text-stone-500">${esc(q.number)} · valid until ${AM.date(q.validUntil)}</p><h3 class="mt-1 font-display text-lg font-bold text-white">${esc(q.title)}</h3></div><span class="${cls[q.status] || 'b-gray'}">${esc(q.status === 'viewed' ? 'awaiting your reply' : q.status === 'sent' ? 'new' : q.status)}</span></div>
+          <div class="mt-4 grid gap-3 text-sm sm:grid-cols-3"><div class="rounded-xl bg-white/[0.04] p-3"><span class="text-stone-400">Our fee (incl. GST)</span><b class="block font-display text-lg text-white">${inr(q.feeTotal)}</b></div><div class="rounded-xl bg-white/[0.04] p-3"><span class="text-stone-400">Ad budget${q.adsMode === 'via-us' ? '' : ' (paid to platforms)'}</span><b class="block font-display text-lg text-white">${q.adTotal ? inr(q.adTotal) : '—'}</b></div><div class="rounded-xl bg-saffron-500/10 p-3"><span class="text-stone-400">Total investment</span><b class="block font-display text-lg text-gold-300">${inr(q.feeTotal + (q.adTotal || 0))}</b></div></div>
+          ${(q.scope || []).length ? `<ul class="mt-4 grid gap-1.5 text-sm text-stone-300 sm:grid-cols-2">${q.scope.slice(0, 6).map((s) => `<li class="flex gap-2">${icon('check', 'ic mt-0.5 text-saffron-400')}<span>${esc(s)}</span></li>`).join('')}</ul>` : ''}
+          <div class="mt-5 flex flex-wrap gap-2"><a class="btn-ghost btn-sm" href="/quote?id=${encodeURIComponent(q.id)}" target="_blank" rel="noopener">${icon('eye')} View full quotation / PDF</a>${['sent', 'viewed'].includes(q.status) ? `<button class="btn-primary btn-sm" data-accept>✓ Accept</button><button class="btn-ghost btn-sm" data-decline>Decline</button>` : ''}</div>
+          ${q.response ? `<p class="mt-3 text-xs text-stone-500">You ${esc(q.status)} on ${AM.date(q.response.at)}${q.response.comment ? ` — “${esc(q.response.comment)}”` : ''}${q.status === 'accepted' ? ' · your payment request will appear in Billing.' : ''}</p>` : ''}
+        </article>`).join('')}</div>` : `<div class="card p-10 text-center text-stone-400">No quotations yet. <a href="#requests" class="text-saffron-300 underline">Request work</a> and we will send you one.</div>`);
+      $$('[data-q]', v).forEach((card) => {
+        const q = Q.find((x) => x.id === card.dataset.q);
+        const go = async (decision) => {
+          const comment = decision === 'decline' ? prompt('Any feedback for us? (optional)') : prompt('Any message for us? (optional)', '');
+          if (comment === null) return;
+          try { const r = await AM.api('/api/client', { action: 'quote.respond', id: q.id, decision, comment }); Object.assign(q, r.quote); AM.toast(decision === 'accept' ? 'Accepted — thank you! We will send the payment request shortly.' : 'Thanks for letting us know.'); render(); }
+          catch (ex) { AM.toast(ex.message, 'err'); }
+        };
+        const a = $('[data-accept]', card), d = $('[data-decline]', card);
+        if (a) a.onclick = () => go('accept'); if (d) d.onclick = () => go('decline');
+      });
+    }
     function billing(v) {
       const due = D.invoices.filter((i) => i.status === 'due' || i.status === 'verifying');
       const paid = D.invoices.filter((i) => i.status === 'paid');
@@ -396,7 +420,7 @@
 
     nav(); render();
     // auto refresh: new invoices, meeting links, project updates and replies appear by themselves
-    const sig = () => JSON.stringify([D.projects.map((p) => [p.id, p.updatedAt, p.status]), D.invoices.map((i) => [i.id, i.status, i.total]), D.meetings.map((m) => [m.id, m.status, m.meetLink, m.date, m.time]), D.requests.map((r) => [r.id, r.status, r.adminNote]), D.chat && D.chat.unreadClient, !!D.contact]);
+    const sig = () => JSON.stringify([D.projects.map((p) => [p.id, p.updatedAt, p.status]), D.invoices.map((i) => [i.id, i.status, i.total]), D.meetings.map((m) => [m.id, m.status, m.meetLink, m.date, m.time]), D.requests.map((r) => [r.id, r.status, r.adminNote]), D.chat && D.chat.unreadClient, !!D.contact, (D.quotes || []).map((q) => [q.id, q.status])]);
     let lastSig = sig(), lastUnread = (D.chat && D.chat.unreadClient) || 0;
     const tick = async () => {
       if (document.hidden) return;

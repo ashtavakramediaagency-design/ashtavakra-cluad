@@ -46,3 +46,7 @@
 
 /*.ico
   Cache-Control: public, max-age=2592000, immutable
+
+/quote*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

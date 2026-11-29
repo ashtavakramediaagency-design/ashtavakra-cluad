@@ -136,7 +136,7 @@ const DEFAULT_SETTINGS = {
     terms: 'Payment due within 7 days. Work starts / continues after payment is confirmed.',
     sac: '998361',
   },
-  mail: { paymentRequest: true, taxInvoice: true, claimToAdmin: true, claimRejected: true, progress: true, meeting: true, welcome: true, notifyEmail: '' },
+  mail: { quote: true, quoteResponse: true, paymentRequest: true, taxInvoice: true, claimToAdmin: true, claimRejected: true, progress: true, meeting: true, welcome: true, notifyEmail: '' },
   booking: {
     enabled: true,
     days: [1, 2, 3, 4, 5, 6], // 0 = Sunday

@@ -7,6 +7,7 @@ const {
 const { profileFrom, validateProfile, passwordProblem } = require('./auth');
 const { attFor } = require('./_att');
 const { sendMail } = require('./_mail');
+const { publicQuote, expired } = require('./_quote');
 
 const SERVICES = ['Brand Identity', 'Social Media Management', 'Reels & Video Production', 'Meta & Google Ads', 'Website Development', 'SEO & Local SEO', 'Lead Generation', 'Content & Graphic Design', 'WhatsApp Business API', 'App / Software Development', 'Something else'];
 
@@ -49,6 +50,7 @@ module.exports = async (req, res) => {
           payment: settings.payment,
           business: settings.business,
           chat: meta ? JSON.parse(meta) : null,
+          quotes: (await listRec('quotes', (q) => q.userId === user.id && q.status !== 'draft')).map((q) => ({ ...publicQuote(q), status: expired(q) ? 'expired' : q.status })),
           contact: user.contactApproved ? await (async () => { const ct = (await getContent()).contact || {}; return { phone: ct.phone || '', whatsapp: ct.whatsapp || '', email: ct.email || '' }; })() : null,
         });
       }
@@ -93,6 +95,23 @@ module.exports = async (req, res) => {
         return send(res, 200, { invoice: clientInvoice(inv) });
       }
 
+      case 'quote.respond': {
+        const q = await getRec('quotes', clean(b.id, 40));
+        if (!q || q.userId !== user.id || q.status === 'draft') return send(res, 404, { error: 'Quotation not found' });
+        if (expired(q)) return send(res, 400, { error: 'This quotation has expired — please ask us for an updated one' });
+        if (!['accept', 'decline'].includes(b.decision)) return send(res, 400, { error: 'Choose accept or decline' });
+        q.status = b.decision === 'accept' ? 'accepted' : 'declined'; q.response = { comment: cleanMultiline(b.comment, 1000), at: Date.now(), by: user.name }; q.updatedAt = Date.now();
+        await putRec('quotes', q);
+        { const S = await getSettings(); await sendMail('quoteResponse', (S.mail && S.mail.notifyEmail) || S.business.email, q); }
+        return send(res, 200, { quote: publicQuote(q) });
+      }
+      case 'quote.view': {
+        const q = await getRec('quotes', clean(b.id, 40));
+        if (!q || q.userId !== user.id || q.status === 'draft') return send(res, 404, { error: 'Quotation not found' });
+        if (q.status === 'sent') { q.status = 'viewed'; q.viewedAt = Date.now(); await putRec('quotes', q); }
+        const S = await getSettings();
+        return send(res, 200, { quote: { ...publicQuote(q), status: expired(q) ? 'expired' : q.status }, payment: S.payment });
+      }
       case 'meeting.cancel': {
         const m = await getRec('meetings', clean(b.id, 40));
         if (!m || !(mine(m) || m.email === user.email)) return send(res, 404, { error: 'Meeting not found' });

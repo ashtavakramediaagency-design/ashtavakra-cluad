@@ -49,7 +49,7 @@
       ]
     },
     {
-      "source": "/(admin|dashboard|invoice)(.*)",
+      "source": "/(admin|dashboard|invoice|quote)(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

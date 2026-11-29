@@ -6,11 +6,13 @@
 //   POST {action:'feedback', ...}   star rating (shown after admin approval)
 //   POST {action:'book', ...}       book a meeting
 const {
-  redis, dbConfigured, getContent, getSettings, listRec, putRec, currentUser,
+  redis, dbConfigured, getContent, getSettings, listRec, putRec, getRec, currentUser,
   readBody, clean, cleanMultiline, EMAIL_RE, id, rateLimited, sameOrigin, send, parseCookies, setCookie, sha,
 } = require('./_lib');
 const crypto = require('node:crypto');
 const { uploadChunk, attFor, readAtt } = require('./_att');
+const { publicQuote, expired } = require('./_quote');
+const { sendMail } = require('./_mail');
 
 /* ---------- website live chat ----------
    Logged-in clients use their own support thread; visitors get a private guest thread
@@ -92,6 +94,14 @@ module.exports = async (req, res) => {
         const { phone, whatsapp, ...publicContact } = content.contact || {};
         return res.status(200).json({ ...content, contact: publicContact, reviews, booking: { enabled: settings.booking.enabled && dbConfigured() } });
       }
+      if (action === 'quote') {
+        const q = await getRec('quotes', clean(req.query.id, 40));
+        const tok = String(req.query.t || '');
+        if (!q || !tok || tok.length > 60 || tok !== q.token || q.status === 'draft') return send(res, 404, { error: 'Quotation not found' });
+        if (q.status === 'sent') { q.status = 'viewed'; q.viewedAt = Date.now(); await putRec('quotes', q); }
+        const S = await getSettings();
+        return send(res, 200, { quote: { ...publicQuote(q), status: expired(q) ? 'expired' : q.status }, payment: S.payment });
+      }
       if (action === 'att') {
         const owner = await chatOwner(req); if (!owner) return send(res, 403, { error: 'Not allowed' });
         try { return send(res, 200, await readAtt(String(req.query.id || ''), owner.id)); } catch (e) { return send(res, e.status || 500, { error: e.message }); }
@@ -151,6 +161,18 @@ module.exports = async (req, res) => {
       let att = null; if (b.attId) { try { att = await attFor(owner.id, b.attId); } catch (e) { return send(res, 400, { error: e.message }); } }
       const message = await pushChat(owner, text, 'client', att);
       return send(res, 200, { message, name: owner.name });
+    }
+
+    if (action === 'quote.respond') {
+      const q = await getRec('quotes', clean(b.id, 40));
+      if (!q || !b.t || String(b.t) !== q.token || q.status === 'draft') return send(res, 404, { error: 'Quotation not found' });
+      if (expired(q)) return send(res, 400, { error: 'This quotation has expired — please ask us for an updated one' });
+      if (!['accept', 'decline'].includes(b.decision)) return send(res, 400, { error: 'Choose accept or decline' });
+      if (await rateLimited(req, 'quote-respond', 10, 3600)) return send(res, 429, { error: 'Too many requests' });
+      q.status = b.decision === 'accept' ? 'accepted' : 'declined'; q.response = { comment: cleanMultiline(b.comment, 1000), at: Date.now(), by: q.clientName }; q.updatedAt = Date.now();
+      await putRec('quotes', q);
+      const S = await getSettings(); await sendMail('quoteResponse', (S.mail && S.mail.notifyEmail) || S.business.email, q);
+      return send(res, 200, { quote: publicQuote(q) });
     }
 
     if (action === 'lead') {

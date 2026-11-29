@@ -8,6 +8,7 @@ const {
 } = require('./_lib');
 const { uploadChunk, attFor, readAtt } = require('./_att');
 const { sendMail, mailReady } = require('./_mail');
+const { QUOTE_STATUSES, calcQuote, cleanQuoteText, newToken, expired } = require('./_quote');
 
 const LEAD_STATUSES = ['new', 'contacted', 'in-progress', 'won', 'lost'];
 const MEETING_STATUSES = ['pending', 'confirmed', 'done', 'cancelled', 'no-show'];
@@ -182,7 +183,8 @@ module.exports = async (req, res) => {
           listRec('reviews', (r) => !r.approved), redis(['HVALS', 'chatmeta']),
         ]);
         const unread = (chats || []).map((c) => JSON.parse(c)).reduce((s, c) => s + (c.unreadAdmin || 0), 0);
-        return send(res, 200, { leads: leads.length, meetings: meetings.length, requests: requests.length, invoices: invoices.length, reviews: reviews.length, chats: unread });
+        const quotes = await listRec('quotes', (q) => q.status === 'accepted' && !q.invoiceId);
+        return send(res, 200, { leads: leads.length, meetings: meetings.length, requests: requests.length, invoices: invoices.length, reviews: reviews.length, chats: unread, quotes: quotes.length });
       }
 
       // ---------- leads ----------
@@ -340,6 +342,7 @@ module.exports = async (req, res) => {
         const becamePaid = status === 'paid' && (!old || old.status !== 'paid');
         if (becamePaid) await assignTaxNo(inv, settings);
         await putRec('invoices', inv);
+        if (src.fromQuote) { const fq = await getRec('quotes', clean(src.fromQuote, 40)); if (fq) { fq.invoiceId = inv.id; fq.updatedAt = Date.now(); await putRec('quotes', fq); } }
         if (inv.status === 'paid') await ledgerFromInvoice(inv);
         const mail = becamePaid ? await sendMail('taxInvoice', inv.clientEmail, inv) : becameDue || b.resend ? await sendMail('paymentRequest', inv.clientEmail, inv) : null;
         return send(res, 200, { invoice: inv, mail });
@@ -361,6 +364,32 @@ module.exports = async (req, res) => {
         const mail = b.status === 'paid' ? await sendMail('taxInvoice', inv.clientEmail, inv) : rejected ? await sendMail('claimRejected', inv.clientEmail, inv) : null;
         return send(res, 200, { invoice: inv, mail });
       }
+      // ---------- quotations ----------
+      case 'quotes.list': { const list = await listRec('quotes'); list.forEach((q) => { if (expired(q)) q.status = 'expired'; }); return send(res, 200, { quotes: list }); }
+      case 'quote.save': {
+        const src = b.quote || {};
+        const settings = await getSettings();
+        const old = src.id ? await getRec('quotes', clean(src.id, 40)) : null;
+        const u = src.userId ? await getRec('users', clean(src.userId, 40)) : null;
+        const to = u ? { userId: u.id, clientName: u.name, clientEmail: u.email, clientPhone: u.phone, clientBusiness: u.business, clientAddress: [u.address1, u.city, u.state, u.country].filter(Boolean).join(', ') }
+          : { userId: null, clientName: clean(src.clientName, 120), clientEmail: clean(src.clientEmail, 160).toLowerCase(), clientPhone: clean(src.clientPhone, 40), clientBusiness: clean(src.clientBusiness, 160), clientAddress: clean(src.clientAddress, 300), leadId: clean(src.leadId, 40) };
+        if (!to.clientName) return send(res, 400, { error: 'Choose a client or enter the prospect’s name' });
+        if (!u && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to.clientEmail)) return send(res, 400, { error: 'Enter the prospect’s email so the quotation can be sent' });
+        const totals = calcQuote(src, { sac: settings.invoice.sac, taxRate: settings.invoice.taxRate });
+        if (!totals.fees.length) return send(res, 400, { error: 'Add at least one fee line' });
+        let number = old && old.number;
+        if (!number) { const seq = await redis(['INCR', 'quote:seq']); number = `Q-${new Date().getFullYear()}-${String(seq).padStart(4, '0')}`; }
+        const q = { ...(old || {}), ...to, ...totals, ...cleanQuoteText(src), id: old ? old.id : id(), number, token: (old && old.token) || newToken(),
+          internalNote: cleanMultiline(src.internalNote, 1000), seller: settings.business, status: old ? old.status : 'draft', createdAt: old ? old.createdAt : Date.now(), updatedAt: Date.now() };
+        if (old && ['accepted', 'declined'].includes(old.status) && b.send) { q.status = 'sent'; q.response = null; }
+        let mail = null;
+        if (b.send) { if (q.status === 'draft' || q.status === 'expired') q.status = 'sent'; q.sentAt = Date.now(); }
+        await putRec('quotes', q);
+        if (b.send) mail = await sendMail('quote', q.clientEmail, { ...q, link: q.userId ? `https://ashtavakramedia.agency/quote?id=${q.id}` : `https://ashtavakramedia.agency/quote?id=${q.id}&t=${q.token}` });
+        return send(res, 200, { quote: q, mail });
+      }
+      case 'quote.delete': await delRec('quotes', rid); return send(res, 200, { ok: true });
+      case 'quote.status': { const q = await getRec('quotes', rid); if (!q) return send(res, 404, { error: 'Quotation not found' }); if (!QUOTE_STATUSES.includes(b.status)) return send(res, 400, { error: 'Bad status' }); q.status = b.status; q.updatedAt = Date.now(); await putRec('quotes', q); return send(res, 200, { quote: q }); }
       case 'invoice.email': {
         const inv = await getRec('invoices', rid); if (!inv) return send(res, 404, { error: 'Invoice not found' });
         const r = await sendMail(inv.status === 'paid' ? 'taxInvoice' : 'paymentRequest', inv.clientEmail, inv);

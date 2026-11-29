@@ -112,6 +112,29 @@ const T = {
     body: p('Thank you for creating your client account. From your dashboard you can request work, follow projects and ad results live, pay invoices, book Google Meet calls and chat with our team.') + p('Reply to this email any time — a real person reads it.'),
     cta: 'Open your dashboard', ctaUrl: `${site()}/dashboard`,
   }),
+  quote: (q, S) => {
+    const row = (l, r, bold) => `<tr><td style="padding:8px 0;border-bottom:1px solid #f0e9e1;font-size:14px;${bold ? 'font-weight:800' : ''}">${l}</td><td align="right" style="padding:8px 0;border-bottom:1px solid #f0e9e1;font-size:14px;white-space:nowrap;${bold ? 'font-weight:800' : ''}">${r}</td></tr>`;
+    const fees = (q.fees || []).map((f) => row(`${esc(f.desc)}<br><span style="color:#a8a29e;font-size:11px">${f.qty} × ${inr(f.rate)}${f.unit ? ' / ' + esc(f.unit) : ''}</span>`, inr(f.qty * f.rate))).join('');
+    const ads = (q.ads || []).map((a) => row(`${esc(a.platform)} ads${a.goal ? ' — ' + esc(a.goal) : ''}<br><span style="color:#a8a29e;font-size:11px">${inr(a.monthly)} / month × ${a.months} month${a.months > 1 ? 's' : ''}</span>`, inr(a.monthly * a.months))).join('');
+    return {
+      subject: `Quotation ${q.number} · ${q.title} — ${S.business.name}`,
+      title: `Your quotation: ${q.title}`, preheader: `Our fee ${inr(q.feeTotal)}${q.adTotal ? ' + ad budget ' + inr(q.adTotal) : ''}`,
+      body: p(`Dear ${esc(q.clientName)},`) + (q.intro ? p(esc(q.intro).replace(/\n/g, '<br>')) : p(`Thank you for considering ${esc(S.business.name)}. Here is our quotation for <b>${esc(q.title)}</b>.`))
+        + `<p style="margin:16px 0 4px;font-weight:700;color:#a8622f;font-size:12px;letter-spacing:.1em">OUR FEES</p><table width="100%" cellpadding="0" cellspacing="0">${fees}${row('Subtotal', inr(q.feeSubtotal))}${q.discount ? row('Discount', '− ' + inr(q.discount)) : ''}${q.tax ? row(`GST ${q.taxRate}%`, inr(q.tax)) : ''}${row('Our fee (incl. GST)', inr(q.feeTotal), true)}</table>`
+        + (ads ? `<p style="margin:18px 0 4px;font-weight:700;color:#a8622f;font-size:12px;letter-spacing:.1em">ADVERTISING BUDGET</p><table width="100%" cellpadding="0" cellspacing="0">${ads}${row(q.adsMode === 'via-us' ? 'Ad budget (billed by us)' : 'Ad budget (paid directly to the platforms)', inr(q.adTotal), true)}</table>` : '')
+        + `<table width="100%" style="margin:16px 0"><tr><td style="background:#141210;color:#fff;border-radius:12px;padding:14px 16px;font-size:15px"><b>${q.adsMode === 'via-us' || !q.adTotal ? 'Total investment' : 'Total incl. ad budget'}</b></td><td align="right" style="background:#141210;color:#f4dfbd;border-radius:12px;padding:14px 16px;font-size:18px;font-weight:800">${inr(q.feeTotal + (q.adTotal || 0))}</td></tr></table>`
+        + ((q.scope || []).length ? `<p style="margin:0 0 6px;font-weight:700">What you get</p><ul style="padding-left:18px;margin:0 0 14px;font-size:14px;line-height:1.6">${q.scope.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : '')
+        + (q.timeline ? p(`<b>Timeline:</b> ${esc(q.timeline)}`) : '') + (q.paymentTerms ? p(`<b>Payment terms:</b> ${esc(q.paymentTerms)}`) : '')
+        + p(`<span style="color:#78716c;font-size:13px">This quotation is valid until <b>${esc(q.validUntil)}</b>. Click below to view the full quotation, download it as a PDF and accept it in one click.</span>`),
+      cta: 'View & accept quotation', ctaUrl: q.link,
+    };
+  },
+  quoteResponse: (q, S) => ({
+    subject: `${q.status === 'accepted' ? '✅ Accepted' : '❌ Declined'}: quotation ${q.number} — ${q.clientName}`,
+    title: `${q.clientName} ${q.status} your quotation`, preheader: q.title,
+    body: p(`<b>${esc(q.clientName)}</b> has <b>${esc(q.status)}</b> quotation <b>${esc(q.number)}</b> (${esc(q.title)}) worth ${inr(q.feeTotal)}.`) + (q.response && q.response.comment ? p(`Their message: “${esc(q.response.comment)}”`) : '') + (q.status === 'accepted' ? p('Next step: open the quotation in Admin → Quotations and click “Create payment request”.') : ''),
+    cta: 'Open quotations', ctaUrl: `${site()}/admin#quotes`,
+  }),
   custom: (x, S) => ({ subject: x.subject, title: x.subject, body: String(x.text || '').split(/\n{2,}/).map((t) => p(esc(t).replace(/\n/g, '<br>'))).join(''), cta: x.cta, ctaUrl: x.ctaUrl }),
 };
 

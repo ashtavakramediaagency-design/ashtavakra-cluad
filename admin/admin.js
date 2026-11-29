@@ -62,7 +62,7 @@
     /* ---------------- navigation ---------------- */
     const NAV = [
       ['home', 'Overview', 'home'], ['leads', 'Leads', 'bell', 'leads'], ['clients', 'Clients', 'user'], ['meetings', 'Meetings', 'video', 'meetings'],
-      ['requests', 'Requests', 'list', 'requests'], ['billing', 'Billing', 'file', 'invoices'], ['projects', 'Projects & ads', 'briefcase'],
+      ['requests', 'Requests', 'list', 'requests'], ['quotes', 'Quotations', 'edit', 'quotes'], ['billing', 'Billing', 'file', 'invoices'], ['projects', 'Projects & ads', 'briefcase'],
       ['support', 'Live support', 'headset', 'chats'], ['accounts', 'Hisab book', 'rupee'], ['reviews', 'Reviews', 'star', 'reviews'],
       ['content', 'Site content', 'edit'], ['clock', 'World clock', 'globe'], ['settings', 'Settings', 'settings'],
       ['slides', 'Presentations', 'layers', null, '/admin/slides'],
@@ -72,7 +72,7 @@
       ['main', null, ['home']],
       ['sales', 'Sales & clients', ['leads', 'clients', 'meetings', 'requests']],
       ['work', 'Work & support', ['projects', 'support', 'reviews']],
-      ['money', 'Money', ['billing', 'accounts']],
+      ['money', 'Money', ['quotes', 'billing', 'accounts']],
       ['create', 'Creative studio', ['slides', 'studio']],
       ['site', 'Website & settings', ['content', 'clock', 'settings']],
     ];
@@ -103,8 +103,8 @@
       });
     }
     const route = () => { const h = location.hash.slice(1).split('/')[0]; return NAV.some((x) => x[0] === h && !x[4]) ? h : 'home'; };
-    const BADGE_LABEL = { leads: 'New lead', meetings: 'New meeting booked', requests: 'New service request', invoices: 'Payment to verify', reviews: 'New review', chats: 'New support message' };
-    const SECTION_OF = { leads: 'leads', meetings: 'meetings', requests: 'requests', invoices: 'billing', reviews: 'reviews', chats: 'support' };
+    const BADGE_LABEL = { quotes: 'Quotation accepted', leads: 'New lead', meetings: 'New meeting booked', requests: 'New service request', invoices: 'Payment to verify', reviews: 'New review', chats: 'New support message' };
+    const SECTION_OF = { quotes: 'quotes', leads: 'leads', meetings: 'meetings', requests: 'requests', invoices: 'billing', reviews: 'reviews', chats: 'support' };
     let firstBadges = true;
     async function refreshBadges(auto) {
       try {
@@ -173,7 +173,7 @@
           <div class="flex flex-wrap items-start justify-between gap-3"><div><div class="flex flex-wrap items-center gap-2"><b class="text-white">${esc(l.name)}</b>${badge(l.status)}<span class="b-gray">${esc(l.source || '')}</span></div>
             <p class="mt-1 text-sm text-stone-400">${[l.phone, l.email, l.business, l.service, l.budget].filter(Boolean).map(esc).join(' · ')}</p><p class="text-xs text-stone-500">${fmtDT(l.createdAt)}</p></div>
             <div class="flex flex-wrap gap-2"><a class="btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(l.phone, `Hi ${l.name}, this is Ashtavakra Media. Thanks for your inquiry!`)}">${icon('whatsapp')} WhatsApp</a><a class="btn-ghost btn-sm" href="tel:${esc(l.phone)}">${icon('phone')}</a>
-              <select class="field !w-auto !py-1.5 text-xs" data-status>${opts(['new', 'contacted', 'in-progress', 'won', 'lost'], l.status)}</select><button class="btn-ghost btn-sm !text-rose-300" data-del>${icon('trash')}</button></div></div>
+              <select class="field !w-auto !py-1.5 text-xs" data-status>${opts(['new', 'contacted', 'in-progress', 'won', 'lost'], l.status)}</select><button class="btn-ghost btn-sm" data-quote title="Send a quotation">${icon('edit')} Quote</button><button class="btn-ghost btn-sm !text-rose-300" data-del>${icon('trash')}</button></div></div>
           ${l.message ? `<p class="mt-3 whitespace-pre-line rounded-xl bg-white/[0.03] p-3 text-sm text-stone-300">${esc(l.message)}</p>` : ''}
           <div class="mt-3 flex gap-2"><input class="field !py-2 text-sm" data-notes placeholder="Private notes" value="${esc(l.notes || '')}"><button class="btn-ghost btn-sm" data-save>Save</button></div></article>`).join('') || '<div class="card p-10 text-center text-stone-400">No leads found.</div>';
       };
@@ -181,6 +181,7 @@
       $('#lead-q').addEventListener('input', draw); $('#lead-st').addEventListener('change', draw);
       $('#lead-list').addEventListener('click', async (e) => {
         const card = e.target.closest('[data-id]'); if (!card) return; const l = leads.find((x) => x.id === card.dataset.id);
+        if (e.target.closest('[data-quote]')) { editQuote(null, { clientName: l.name, clientEmail: l.email || '', clientPhone: l.phone || '', clientBusiness: l.business || '', title: l.service || '', leadId: l.id }); return; }
         if (e.target.closest('[data-del]')) { if (!confirm(`Delete lead from ${l.name}?`)) return; await api('lead.delete', { id: l.id }).catch(fail); leads.splice(leads.indexOf(l), 1); draw(); refreshBadges(); }
         if (e.target.closest('[data-save]')) { await api('lead.update', { id: l.id, notes: $('[data-notes]', card).value }).then(() => toast('Note saved')).catch(fail); }
       });
@@ -333,11 +334,12 @@
         } catch (ex) { fail(ex); }
       });
     };
-    async function editInvoice(inv, presetUser) {
+    async function editInvoice(inv, presetUser, prefill) {
       if (!C.clients) await load('clients', 'clients.list');
       if (!C.settings) await load('settings', 'settings.get');
       const S = C.settings;
-      const x = inv ? JSON.parse(JSON.stringify(inv)) : { userId: presetUser || '', title: '', items: [{ desc: '', qty: 1, rate: 0 }], discount: 0, taxRate: S.invoice.taxRate, issueDate: today(), dueDate: '', notes: '', terms: S.invoice.terms, status: 'due' };
+      if (prefill) { const pre = inv; inv = null; var preX = pre; }
+      const x = preX ? JSON.parse(JSON.stringify(preX)) : inv ? JSON.parse(JSON.stringify(inv)) : { userId: presetUser || '', title: '', items: [{ desc: '', qty: 1, rate: 0 }], discount: 0, taxRate: S.invoice.taxRate, issueDate: today(), dueDate: '', notes: '', terms: S.invoice.terms, status: 'due' };
       const b = drawer(inv ? `Edit ${inv.number}` : 'New invoice / payment request', `
         <form id="inv-form" class="space-y-4">
           <div class="grid gap-4 sm:grid-cols-2">${field('Client *', `<select name="userId" class="field" required><option value="">Choose client</option>${C.clients.map((c) => `<option value="${c.id}" ${c.id === x.userId ? 'selected' : ''}>${esc(c.name)} — ${esc(c.email)}</option>`).join('')}</select>`)}${field('Title', inp('title', x.title, 'placeholder="e.g. Website – first milestone"'))}
@@ -368,6 +370,77 @@
         catch (ex) { fail(ex); }
       });
       const del = $('#inv-del', b); if (del) del.addEventListener('click', async () => { if (!confirm('Delete this invoice permanently?')) return; await api('invoice.delete', { id: inv.id }).catch(fail); closeDrawer(); render(); });
+    }
+
+    /* ---------------- quotations ---------------- */
+    const QSTAT = { draft: 'b-gray', sent: 'b-blue', viewed: 'b-amber', accepted: 'b-green', declined: 'b-red', expired: 'b-gray' };
+    SECTIONS.quotes = async (v) => {
+      const [list] = await Promise.all([load('quotes', 'quotes.list'), C.clients ? null : load('clients', 'clients.list'), C.settings ? null : load('settings', 'settings.get')]);
+      const sum = (st) => list.filter((q) => st.includes(q.status)).reduce((s, q) => s + q.feeTotal, 0);
+      v.innerHTML = head('Quotations', 'Send a professional quotation — your fees, GST, ad budget, scope and timeline — to the client’s email and dashboard in one click.', `<button class="btn-primary btn-sm" id="q-new">${icon('plus')} New quotation</button>`) + `
+        <div class="grid gap-3 sm:grid-cols-4">${stat('Sent / viewed', inr(sum(['sent', 'viewed'])), 'text-sky-300')}${stat('Accepted', inr(sum(['accepted'])), 'text-emerald-300')}${stat('Declined', list.filter((q) => q.status === 'declined').length)}${stat('Drafts', list.filter((q) => q.status === 'draft').length)}</div>
+        <div class="card mt-4 overflow-x-auto p-2"><table class="w-full min-w-[820px] text-left text-sm"><thead class="text-xs text-stone-500"><tr><th class="px-3 py-3 font-medium">Quotation</th><th class="font-medium">For</th><th class="font-medium">Our fee</th><th class="font-medium">Ad budget</th><th class="font-medium">Valid until</th><th class="font-medium">Status</th><th class="px-3 text-right font-medium">Actions</th></tr></thead>
+        <tbody id="q-body">${list.map((q) => `<tr data-id="${q.id}"><td class="px-3 py-3"><b class="text-white">${esc(q.number)}</b><span class="block text-xs text-stone-500">${esc(q.title)}</span></td><td class="text-stone-300">${esc(q.clientName)}<span class="block text-xs text-stone-500">${q.userId ? 'Client' : 'Prospect'} · ${esc(q.clientEmail || '')}</span></td><td class="text-white">${inr(q.feeTotal)}</td><td class="text-stone-300">${q.adTotal ? inr(q.adTotal) : '—'}</td><td class="text-stone-400">${AM.date(q.validUntil)}</td><td><span class="${QSTAT[q.status] || 'b-gray'}">${esc(q.status)}</span>${q.invoiceId ? '<span class="block text-[11px] text-emerald-300">payment request created</span>' : ''}</td>
+          <td class="px-3"><div class="flex justify-end gap-1.5">${q.status === 'accepted' && !q.invoiceId ? `<button class="btn-primary btn-sm" data-inv>${icon('file')} Create payment request</button>` : ''}<a class="btn-ghost btn-sm" href="/quote?id=${encodeURIComponent(q.id)}" target="_blank" rel="noopener" title="View / PDF">${icon('eye')}</a><button class="btn-ghost btn-sm" data-send title="Email again">${icon('mail')}</button><button class="btn-ghost btn-sm" data-edit>${icon('edit')}</button></div></td></tr>`).join('') || '<tr><td colspan="7" class="py-10 text-center text-stone-400">No quotations yet. Click “New quotation”.</td></tr>'}</tbody></table></div>`;
+      $('#q-new').onclick = () => editQuote(null);
+      $('#q-body').addEventListener('click', async (e) => {
+        const row = e.target.closest('[data-id]'); if (!row) return; const q = list.find((x) => x.id === row.dataset.id);
+        try {
+          if (e.target.closest('[data-edit]')) editQuote(q);
+          if (e.target.closest('[data-send]')) { const r = await api('quote.save', { quote: q, send: true }); toast('Quotation ' + q.number + mailNote(r.mail)); render(); }
+          if (e.target.closest('[data-inv]')) {
+            if (!q.userId) return toast('This is a prospect — create a client account for them first (Clients → Add client), then edit the quotation and choose the client.', 'err');
+            const items = q.fees.map((f) => ({ desc: f.desc, sac: f.sac, qty: f.qty, rate: f.rate }));
+            if (q.adsMode === 'via-us') q.ads.forEach((a) => items.push({ desc: `${a.platform} ad budget${a.goal ? ' — ' + a.goal : ''} (${a.months} month${a.months > 1 ? 's' : ''})`, sac: '998366', qty: a.months, rate: a.monthly }));
+            editInvoice({ userId: q.userId, title: q.title, items, discount: q.discount, taxRate: q.taxRate, issueDate: today(), dueDate: '', notes: `As per quotation ${q.number}.${q.paymentTerms ? '\n' + q.paymentTerms : ''}`, terms: C.settings.invoice.terms, status: 'due', fromQuote: q.id, clientGstin: '' }, null, true);
+          }
+        } catch (ex) { fail(ex); }
+      });
+    };
+    async function editQuote(q, preset) {
+      if (!C.clients) await load('clients', 'clients.list');
+      if (!C.settings) await load('settings', 'settings.get');
+      const S = C.settings;
+      const plus15 = new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10);
+      const x = q ? JSON.parse(JSON.stringify(q)) : { userId: '', clientName: '', clientEmail: '', clientPhone: '', clientBusiness: '', title: '', intro: '', fees: [{ desc: '', sac: S.invoice.sac, qty: 1, rate: 0, unit: 'month' }], ads: [], adsMode: 'direct', discount: 0, taxRate: S.invoice.taxRate, scope: [], timeline: '', paymentTerms: '50% advance to start, balance on delivery. Monthly services are billed in advance.', notes: '', terms: 'Prices exclude third-party costs unless listed. Ad budget results depend on market conditions; we optimise every week for the best cost per lead.', validUntil: plus15, internalNote: '', ...(preset || {}) };
+      const b = drawer(q ? `Edit ${q.number}` : 'New quotation', `
+        <form id="q-form" class="space-y-5">
+          <div class="card space-y-3 p-4"><p class="text-sm font-semibold text-white">Who is it for?</p>
+            ${field('Existing client', `<select name="userId" class="field"><option value="">— Not a client yet (enter details below) —</option>${C.clients.map((c) => `<option value="${c.id}" ${c.id === x.userId ? 'selected' : ''}>${esc(c.name)} — ${esc(c.email)}</option>`).join('')}</select>`)}
+            <div id="q-prospect" class="grid gap-3 sm:grid-cols-2">${field('Name', inp('clientName', x.userId ? '' : x.clientName))}${field('Email', inp('clientEmail', x.userId ? '' : x.clientEmail, 'type="email"'))}${field('Phone', inp('clientPhone', x.userId ? '' : x.clientPhone))}${field('Business', inp('clientBusiness', x.userId ? '' : x.clientBusiness))}</div>
+            <p class="text-xs text-stone-500">Clients see the quotation in their dashboard and email. Prospects get it by email with a private link — no login needed.</p></div>
+          <div class="grid gap-4 sm:grid-cols-[1fr_170px]">${field('Title', inp('title', x.title, 'placeholder="e.g. Social media & Meta ads – 3 months" required'))}${field('Valid until', inp('validUntil', x.validUntil, 'type="date"'))}</div>
+          ${field('Introduction (optional)', `<textarea name="intro" class="field" rows="2" placeholder="A short note: what you understood about their goals and what you recommend">${esc(x.intro || '')}</textarea>`)}
+          <div><label class="label">1 · Our fees (GST is added)</label><div class="mb-1 hidden grid-cols-[1fr_78px_56px_74px_96px_auto] gap-2 px-1 text-[11px] text-stone-500 sm:grid"><span>Service</span><span>SAC</span><span>Qty</span><span>Unit</span><span>Rate ₹</span><span></span></div><div id="q-fees" class="space-y-2"></div><button type="button" class="btn-ghost btn-sm mt-2" id="q-add-fee">${icon('plus')} Add service</button></div>
+          <div class="grid gap-4 sm:grid-cols-2">${field('Discount on fees (₹)', inp('discount', x.discount, 'type="number" min="0" step="0.01"'))}${field('GST %', inp('taxRate', x.taxRate, 'type="number" min="0" max="50" step="0.01"'))}</div>
+          <div><label class="label">2 · Advertising budget (optional)</label><div id="q-ads" class="space-y-2"></div><button type="button" class="btn-ghost btn-sm mt-2" id="q-add-ad">${icon('plus')} Add platform</button>
+            <div class="mt-3 grid gap-2 sm:grid-cols-2"><label class="flex items-start gap-2 text-sm text-stone-300"><input type="radio" name="adsMode" value="direct" class="mt-1 accent-orange-500" ${x.adsMode !== 'via-us' ? 'checked' : ''}> Client pays the platforms directly (not part of our fee)</label><label class="flex items-start gap-2 text-sm text-stone-300"><input type="radio" name="adsMode" value="via-us" class="mt-1 accent-orange-500" ${x.adsMode === 'via-us' ? 'checked' : ''}> We collect the ad budget and run it</label></div></div>
+          <div class="card grid gap-2 p-4 text-sm sm:grid-cols-3"><div><span class="text-stone-400">Our fee incl. GST</span><b class="block font-display text-xl text-white" id="q-fee">₹0</b></div><div><span class="text-stone-400">Ad budget</span><b class="block font-display text-xl text-white" id="q-ad">₹0</b></div><div><span class="text-stone-400">Total investment</span><b class="block font-display text-xl text-gold-300" id="q-all">₹0</b></div></div>
+          ${field('3 · What you get (one point per line)', `<textarea name="scope" class="field" rows="5" placeholder="12 posts + 8 reels per month&#10;Meta ads setup, pixel & tracking&#10;Weekly optimisation&#10;Monthly report call">${esc((x.scope || []).join('\n'))}</textarea>`)}
+          <div class="grid gap-4 sm:grid-cols-2">${field('Timeline', `<textarea name="timeline" class="field" rows="2" placeholder="Kick-off in 3 days, first campaign live in week 1">${esc(x.timeline || '')}</textarea>`)}${field('Payment terms', `<textarea name="paymentTerms" class="field" rows="2">${esc(x.paymentTerms || '')}</textarea>`)}</div>
+          ${field('Notes', `<textarea name="notes" class="field" rows="2">${esc(x.notes || '')}</textarea>`)}${field('Terms', `<textarea name="terms" class="field" rows="2">${esc(x.terms || '')}</textarea>`)}${field('Internal note (never shown)', `<textarea name="internalNote" class="field" rows="2">${esc(x.internalNote || '')}</textarea>`)}
+          <div class="sticky bottom-0 -mx-1 flex flex-wrap gap-2 bg-ink-900/95 px-1 py-3"><button class="btn-primary" data-sendnow>${icon('send')} Save &amp; email to client</button><button class="btn-ghost" data-draft>Save draft</button>${q ? `<button type="button" class="btn-ghost !text-rose-300" id="q-del">${icon('trash')}</button>` : ''}</div>
+        </form>`);
+      const fees = $('#q-fees', b), ads = $('#q-ads', b), form = $('#q-form', b);
+      const feeRow = (f) => { const r = el('div', 'grid grid-cols-[1fr_78px_56px_74px_96px_auto] gap-2'); r.innerHTML = `<input class="field !py-2" data-k="desc" placeholder="e.g. Social media management" value="${esc(f.desc)}"><input class="field !py-2" data-k="sac" value="${esc(f.sac || '')}" maxlength="8" placeholder="SAC"><input class="field !py-2" data-k="qty" type="number" min="0" step="0.5" value="${f.qty}"><input class="field !py-2" data-k="unit" value="${esc(f.unit || '')}" placeholder="month"><input class="field !py-2" data-k="rate" type="number" min="0" step="0.01" value="${f.rate}"><button type="button" class="btn-ghost btn-sm !px-3">${icon('x')}</button>`; $('button', r).onclick = () => { r.remove(); calc(); }; fees.appendChild(r); };
+      const adRow = (a) => { const r = el('div', 'grid grid-cols-[minmax(150px,170px)_1fr_100px_64px_auto] gap-2'); r.innerHTML = `<select class="field !py-2" data-k="platform">${opts(['Meta (FB + Insta)', 'Google Search', 'YouTube', 'Google Maps / PMax', 'LinkedIn', 'Other'], a.platform || 'Meta (FB + Insta)')}</select><input class="field !py-2" data-k="goal" placeholder="Goal, e.g. leads in Jaipur" value="${esc(a.goal || '')}"><input class="field !py-2" data-k="monthly" type="number" min="0" step="100" placeholder="₹ / month" value="${a.monthly || ''}"><input class="field !py-2" data-k="months" type="number" min="1" max="60" value="${a.months || 1}" title="Months"><button type="button" class="btn-ghost btn-sm !px-3">${icon('x')}</button>`; $('button', r).onclick = () => { r.remove(); calc(); }; ads.appendChild(r); };
+      const readFees = () => $$('#q-fees > div', b).map((r) => ({ desc: $('[data-k=desc]', r).value, sac: $('[data-k=sac]', r).value, qty: +$('[data-k=qty]', r).value || 0, unit: $('[data-k=unit]', r).value, rate: +$('[data-k=rate]', r).value || 0 }));
+      const readAds = () => $$('#q-ads > div', b).map((r) => ({ platform: $('[data-k=platform]', r).value, goal: $('[data-k=goal]', r).value, monthly: +$('[data-k=monthly]', r).value || 0, months: +$('[data-k=months]', r).value || 1 }));
+      const calc = () => { const sub = readFees().reduce((s, f) => s + f.qty * f.rate, 0); const disc = Math.min(sub, +form.discount.value || 0); const fee = (sub - disc) * (1 + (+form.taxRate.value || 0) / 100); const ad = readAds().reduce((s, a) => s + a.monthly * a.months, 0); $('#q-fee', b).textContent = inr(Math.round(fee * 100) / 100); $('#q-ad', b).textContent = inr(ad); $('#q-all', b).textContent = inr(Math.round((fee + ad) * 100) / 100); };
+      (x.fees.length ? x.fees : [{ desc: '', sac: S.invoice.sac, qty: 1, rate: 0, unit: 'month' }]).forEach(feeRow); (x.ads || []).forEach(adRow);
+      $('#q-add-fee', b).onclick = () => { feeRow({ desc: '', sac: S.invoice.sac, qty: 1, rate: 0, unit: 'month' }); };
+      $('#q-add-ad', b).onclick = () => { adRow({ months: 3 }); };
+      const toggleProspect = () => { $('#q-prospect', b).hidden = !!form.userId.value; };
+      form.userId.addEventListener('change', toggleProspect); toggleProspect();
+      form.addEventListener('input', calc); calc();
+      let sendNow = true; $('[data-sendnow]', b).onclick = () => (sendNow = true); $('[data-draft]', b).onclick = () => (sendNow = false);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault(); const f = Object.fromEntries(new FormData(form));
+        const quote = { ...x, ...f, scope: String(f.scope || '').split('\n'), fees: readFees(), ads: readAds(), discount: +f.discount || 0, taxRate: +f.taxRate || 0 };
+        try { const r = await api('quote.save', { quote, send: sendNow }); toast(`${sendNow ? 'Sent' : 'Saved'} ${r.quote.number}` + mailNote(r.mail)); closeDrawer(); if (route() === 'quotes') render(); }
+        catch (ex) { fail(ex); }
+      });
+      const del = $('#q-del', b); if (del) del.onclick = async () => { if (!confirm('Delete this quotation?')) return; await api('quote.delete', { id: q.id }).catch(fail); closeDrawer(); render(); };
     }
 
     /* ---------------- projects & ads ---------------- */

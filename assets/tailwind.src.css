@@ -417,3 +417,19 @@ html.theme-light .chat-file { background: rgba(41,37,36,.04); }
 .inv-end { margin-top: 26px; padding: 14px 36px; background: #f7f2ec; color: #78716c; font-size: 11px; text-align: center; }
 @media (max-width: 720px) { .inv-parties, .inv-bottom, .inv-foot { grid-template-columns: 1fr; } .inv-band, .inv-parties, .inv-bottom, .inv-foot { padding-left: 18px; padding-right: 18px; } .inv-table { width: calc(100% - 36px); margin: 14px 18px 0; } .inv-pay, .inv-paidbox, .inv-subject { margin-left: 18px; margin-right: 18px; } .inv-doc { text-align: left; } }
 @media print { .inv-band, .inv-totals .grand, .inv-rule, .inv-table th, .inv-end, .inv-paidbox { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* ---------- quotation extras ---------- */
+.q-intro { margin: 8px 36px 0; font-size: 13.5px; color: #44403c; line-height: 1.6; }
+.q-h { margin: 26px 36px 0; font: 800 14px Sora, sans-serif; letter-spacing: .06em; color: #1c1917; }
+.q-note { margin: 8px 36px 0; font-size: 12px; color: #78716c; }
+.inv-totals .sub { margin-top: 4px; padding-top: 8px; border-top: 1px solid #e7e0d8; font-weight: 700; color: #1c1917; }
+.q-total { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 22px 36px 0; padding: 18px 22px; border-radius: 16px; background: #141210; color: #fff; }
+.q-total p { margin: 0; font-weight: 700; } .q-total small { color: #d6c8bb; font-size: 12px; } .q-total b { color: #f4dfbd; font: 800 24px Sora, sans-serif; white-space: nowrap; }
+.q-scope { margin: 10px 36px 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; font-size: 13px; color: #292524; }
+.q-scope li { padding-left: 22px; position: relative; } .q-scope li::before { content: "✓"; position: absolute; left: 0; color: #a8622f; font-weight: 800; }
+.q-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 22px 36px 0; font-size: 13px; color: #292524; } .q-grid p { margin: 0; }
+.q-respond { margin: 24px 36px 0; padding: 18px; border-radius: 16px; border: 2px solid #c8834a; background: #fcf6ef; }
+.q-ta { width: 100%; margin: 8px 0; padding: 10px 12px; border-radius: 12px; border: 1px solid #d9d1c8; font: inherit; font-size: 14px; color: #1c1917; background: #fff; }
+.q-btns { display: flex; flex-wrap: wrap; gap: 10px; } .q-decline { padding: 10px 18px; border-radius: 999px; border: 1px solid #d9d1c8; background: #fff; color: #57534e; font-weight: 600; cursor: pointer; }
+@media (max-width: 720px) { .q-intro, .q-h, .q-note, .q-total, .q-scope, .q-grid, .q-respond { margin-left: 18px; margin-right: 18px; } .q-scope, .q-grid { grid-template-columns: 1fr; } }
+@media print { .q-total { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

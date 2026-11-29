@@ -3,6 +3,7 @@ Allow: /
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /invoice
+Disallow: /quote
 Disallow: /api/
 
 Sitemap: https://ashtavakramedia.agency/sitemap.xml

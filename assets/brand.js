@@ -274,7 +274,7 @@
 
   /* ---------------- premium motion: progress bar, spotlight, tilt, magnetic buttons, word reveals ---------------- */
   AM.fx = () => {
-    if (/^\/(admin|invoice)/.test(location.pathname)) return;
+    if (/^\/(admin|invoice|quote)/.test(location.pathname)) return;
     const bar = AM.el('div'); bar.id = 'am-progress'; document.body.appendChild(bar);
     const aur = AM.el('div'); aur.className = 'am-aurora'; aur.setAttribute('aria-hidden', 'true'); aur.innerHTML = '<i></i><i></i><i></i>'; document.body.prepend(aur);
     let tick = false;
@@ -330,7 +330,7 @@
     $$('button', b).forEach((x) => x.addEventListener('click', () => { setConsent(x.dataset.c); b.remove(); if (x.dataset.c === 'all') loadGA(); }));
   }
   function startAnalytics() {
-    if (/^\/(admin|invoice)/.test(location.pathname)) return; // no analytics on private pages
+    if (/^\/(admin|invoice|quote)/.test(location.pathname)) return; // no analytics on private pages
     if (getConsent() === 'all') {
       const go = () => ('requestIdleCallback' in window ? requestIdleCallback(loadGA, { timeout: 4000 }) : setTimeout(loadGA, 2500));
       document.readyState === 'complete' ? go() : addEventListener('load', go);
@@ -512,7 +512,7 @@
       } catch {}
       schedule();
     }
-    return { init() { if (/^\/(admin|invoice|dashboard)/.test(location.pathname)) return; build(); }, open: () => toggle(true) };
+    return { init() { if (/^\/(admin|invoice|quote|dashboard)/.test(location.pathname)) return; build(); }, open: () => toggle(true) };
   })();
 
   /* ---------------- whatsapp links ---------------- */
