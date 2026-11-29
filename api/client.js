@@ -6,6 +6,7 @@ const {
 } = require('./_lib');
 const { profileFrom, validateProfile, passwordProblem } = require('./auth');
 const { attFor } = require('./_att');
+const { sendMail } = require('./_mail');
 
 const SERVICES = ['Brand Identity', 'Social Media Management', 'Reels & Video Production', 'Meta & Google Ads', 'Website Development', 'SEO & Local SEO', 'Lead Generation', 'Content & Graphic Design', 'WhatsApp Business API', 'App / Software Development', 'Something else'];
 
@@ -88,6 +89,7 @@ module.exports = async (req, res) => {
         if (!inv.claim.ref) return send(res, 400, { error: 'Please enter the UPI reference / UTR / transaction ID' });
         inv.status = 'verifying';
         await putRec('invoices', inv);
+        { const S = await getSettings(); const to = (S.mail && S.mail.notifyEmail) || S.business.email; await sendMail('claimToAdmin', to, inv); }
         return send(res, 200, { invoice: clientInvoice(inv) });
       }
 

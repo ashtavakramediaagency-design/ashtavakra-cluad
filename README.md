@@ -45,6 +45,17 @@ Local test with the Cloudflare runtime: `npx wrangler pages dev . --compatibilit
 5. **Settings → Domains:** add `ashtavakramedia.agency` and `www.ashtavakramedia.agency`, set the DNS records Vercel shows, and **turn off GitHub Pages** (repo Settings → Pages) so the domain points only to Vercel.
 6. Log in at `/admin` → **Settings**: fill business details, UPI ID, bank details, GST, invoice prefix and meeting availability.
 
+## Emails (payment requests, tax invoices, progress reports)
+
+Emails are sent from your own domain through [Resend](https://resend.com) (free: 3,000 emails / month).
+
+1. Create a free Resend account → **Domains → Add domain** → `ashtavakramedia.agency` → add the DNS records it shows in Cloudflare → **Verify**.
+2. Resend → **API Keys → Create** (sending access).
+3. Cloudflare → Pages project → **Settings → Variables and secrets**: add `RESEND_API_KEY` (secret) and `MAIL_FROM` = `Ashtavakra Media <info@ashtavakramedia.agency>` → redeploy.
+4. Admin → Settings → *Emails to clients*: send a test email and choose which emails go out.
+
+Flow: invoice status **Due** → client gets a payment request (services, SAC, charges, GST) → client pays and clicks *I have paid* → you get an alert → **Approve & email invoice** → a numbered GST tax invoice (`AM/2026-27/0001`) is emailed automatically. Same state as your business → CGST + SGST; other states / abroad → IGST (set your state in Settings).
+
 ## Daily workflow
 
 - **Meeting booked** → Admin › Meetings → “Create Meet” (opens meet.google.com/new) → paste link → “Save & confirm” → “Send link on WhatsApp / email”. The client also sees a **Join** button in their dashboard.

@@ -7,6 +7,7 @@ const {
   readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
 } = require('./_lib');
 const { uploadChunk, attFor, readAtt } = require('./_att');
+const { sendMail, mailReady } = require('./_mail');
 
 const LEAD_STATUSES = ['new', 'contacted', 'in-progress', 'won', 'lost'];
 const MEETING_STATUSES = ['pending', 'confirmed', 'done', 'cancelled', 'no-show'];
@@ -42,12 +43,13 @@ function cleanSettings(s) {
   const bz = src.business || {}, p = src.payment || {}, iv = src.invoice || {}, bk = src.booking || {};
   const time = (v, d) => (/^\d{2}:\d{2}$/.test(v) ? v : d);
   return deepMerge(DEFAULT_SETTINGS, {
-    business: { name: clean(bz.name, 120) || DEFAULT_SETTINGS.business.name, email: clean(bz.email, 160), phone: clean(bz.phone, 40), address: cleanMultiline(bz.address, 400), gstin: clean(bz.gstin, 20).toUpperCase(), website: clean(bz.website, 200) },
+    business: { name: clean(bz.name, 120) || DEFAULT_SETTINGS.business.name, email: clean(bz.email, 160), phone: clean(bz.phone, 40), address: cleanMultiline(bz.address, 400), gstin: clean(bz.gstin, 20).toUpperCase(), state: clean(bz.state, 60), website: clean(bz.website, 200) },
     payment: {
       upi: clean(p.upi, 80).replace(/\s/g, ''), payee: clean(p.payee, 120), bankName: clean(p.bankName, 120), accountName: clean(p.accountName, 120),
       accountNo: clean(p.accountNo, 34).replace(/\s/g, ''), ifsc: clean(p.ifsc, 15).toUpperCase(), note: cleanMultiline(p.note, 300),
     },
-    invoice: { prefix: clean(iv.prefix, 8).replace(/[^A-Za-z0-9]/g, '') || 'AM', taxLabel: clean(iv.taxLabel, 20) || 'GST', taxRate: iv.taxRate == null || iv.taxRate === '' ? 18 : num(iv.taxRate, 0, 50), terms: iv.terms == null ? DEFAULT_SETTINGS.invoice.terms : cleanMultiline(iv.terms, 600) },
+    invoice: { prefix: clean(iv.prefix, 8).replace(/[^A-Za-z0-9]/g, '') || 'AM', taxLabel: clean(iv.taxLabel, 20) || 'GST', taxRate: iv.taxRate == null || iv.taxRate === '' ? 18 : num(iv.taxRate, 0, 50), terms: iv.terms == null ? DEFAULT_SETTINGS.invoice.terms : cleanMultiline(iv.terms, 600), sac: clean(iv.sac, 10).replace(/\D/g, '') || '998361' },
+    mail: Object.fromEntries([...Object.keys(DEFAULT_SETTINGS.mail).filter((k) => k !== 'notifyEmail').map((k) => [k, (src.mail || {})[k] !== false]), ['notifyEmail', clean((src.mail || {}).notifyEmail, 160)]]),
     booking: {
       enabled: Boolean(bk.enabled),
       days: (Array.isArray(bk.days) ? bk.days : []).map(Number).filter((d) => d >= 0 && d <= 6),
@@ -62,7 +64,7 @@ function cleanSettings(s) {
 
 function calcInvoice(inv) {
   const items = (Array.isArray(inv.items) ? inv.items : []).slice(0, 50).map((it) => ({
-    desc: cleanMultiline(it && it.desc, 300), qty: num(it && it.qty, 0, 1e6), rate: Math.round(num(it && it.rate, 0, 1e10) * 100) / 100,
+    desc: cleanMultiline(it && it.desc, 300), qty: num(it && it.qty, 0, 1e6), rate: Math.round(num(it && it.rate, 0, 1e10) * 100) / 100, sac: clean(it && it.sac, 10).replace(/\D/g, ''),
   })).filter((it) => it.desc);
   const subtotal = items.reduce((s, it) => s + it.qty * it.rate, 0);
   const discount = Math.min(subtotal, num(inv.discount, 0, 1e10));
@@ -70,6 +72,21 @@ function calcInvoice(inv) {
   const tax = Math.round((subtotal - discount) * taxRate) / 100;
   const total = Math.round((subtotal - discount + tax) * 100) / 100;
   return { items, subtotal: Math.round(subtotal * 100) / 100, discount, taxRate, tax, total };
+}
+// Indian GST: same state as the seller → CGST + SGST (half each); other state or abroad → IGST
+function gstSplit(inv, sellerState, client) {
+  const norm = (s) => String(s || '').trim().toLowerCase();
+  const india = !client.countryCode || client.countryCode === 'IN' || /india/i.test(client.country || '');
+  const pos = india ? (client.state || '') : `${client.country || 'Outside India'} (export)`;
+  const intra = india && sellerState && client.state && norm(sellerState) === norm(client.state);
+  const half = Math.round((inv.tax / 2) * 100) / 100;
+  return { placeOfSupply: pos, gst: intra ? { cgst: half, sgst: Math.round((inv.tax - half) * 100) / 100, igst: 0 } : { cgst: 0, sgst: 0, igst: inv.tax } };
+}
+function finYear(d = new Date()) { const y = d.getFullYear(), m = d.getMonth(); const s = m >= 3 ? y : y - 1; return `${s}-${String((s + 1) % 100).padStart(2, '0')}`; }
+async function assignTaxNo(inv, settings) {
+  if (inv.taxNo) return;
+  const fy = finYear(); const seq = await redis(['INCR', `taxinv:seq:${fy}`]);
+  inv.taxNo = `${settings.invoice.prefix}/${fy}/${String(seq).padStart(4, '0')}`; inv.taxDate = new Date().toISOString().slice(0, 10);
 }
 
 function cleanProject(p, old) {
@@ -266,7 +283,10 @@ module.exports = async (req, res) => {
         }
         if (m.status === 'cancelled') await redis(['DEL', `mlock:${m.date}:${m.time}`]);
         m.updatedAt = Date.now();
+        const confirmedNow = m.status === 'confirmed' && m.meetLink && (m.mailedLink !== m.meetLink || m.mailedAt !== m.date + m.time);
+        if (confirmedNow) { m.mailedLink = m.meetLink; m.mailedAt = m.date + m.time; }
         await putRec('meetings', m);
+        if (confirmedNow) await sendMail('meeting', m.email, m);
         return send(res, 200, { meeting: m });
       }
       case 'meeting.delete': {
@@ -304,7 +324,8 @@ module.exports = async (req, res) => {
         const status = INVOICE_STATUSES.includes(src.status) ? src.status : 'due';
         const inv = {
           ...(old || {}), id: old ? old.id : id(), number, userId: u.id,
-          clientName: u.name, clientEmail: u.email, clientPhone: u.phone, clientBusiness: u.business, clientAddress: [u.city, u.country].filter(Boolean).join(', '),
+          clientName: u.name, clientEmail: u.email, clientPhone: u.phone, clientBusiness: u.business, clientGstin: clean(src.clientGstin, 20).toUpperCase() || (old && old.clientGstin) || '',
+          clientAddress: [u.address1, u.address2, u.city, [u.state, u.postal].filter(Boolean).join(' '), u.country].filter(Boolean).join(', '),
           title: clean(src.title, 140) || 'Services', ...totals, taxLabel: settings.invoice.taxLabel, currency: 'INR',
           issueDate: /^\d{4}-\d{2}-\d{2}$/.test(src.issueDate) ? src.issueDate : new Date().toISOString().slice(0, 10),
           dueDate: /^\d{4}-\d{2}-\d{2}$/.test(src.dueDate) ? src.dueDate : '',
@@ -312,10 +333,16 @@ module.exports = async (req, res) => {
           internalNote: cleanMultiline(src.internalNote, 1000), status,
           seller: settings.business, createdAt: old ? old.createdAt : Date.now(), updatedAt: Date.now(),
         };
+        inv.items = inv.items.map((it) => ({ ...it, sac: it.sac || settings.invoice.sac || '' }));
+        Object.assign(inv, gstSplit(inv, settings.business.state, u));
         if (status === 'paid' && !inv.paidAt) { inv.paidAt = Date.now(); inv.paidVia = inv.paidVia || 'UPI'; }
+        const becameDue = status === 'due' && (!old || old.status === 'draft');
+        const becamePaid = status === 'paid' && (!old || old.status !== 'paid');
+        if (becamePaid) await assignTaxNo(inv, settings);
         await putRec('invoices', inv);
         if (inv.status === 'paid') await ledgerFromInvoice(inv);
-        return send(res, 200, { invoice: inv });
+        const mail = becamePaid ? await sendMail('taxInvoice', inv.clientEmail, inv) : becameDue || b.resend ? await sendMail('paymentRequest', inv.clientEmail, inv) : null;
+        return send(res, 200, { invoice: inv, mail });
       }
       case 'invoice.status': {
         const inv = await getRec('invoices', rid); if (!inv) return send(res, 404, { error: 'Invoice not found' });
@@ -325,10 +352,36 @@ module.exports = async (req, res) => {
           inv.paidAt = Date.now(); inv.paidVia = PAY_MODES.includes(b.paidVia) ? b.paidVia : (inv.claim && inv.claim.method) || 'UPI';
           inv.paidRef = clean(b.paidRef, 80) || (inv.claim && inv.claim.ref) || '';
         }
-        if (b.status === 'due' && inv.claim) inv.claimRejected = { ...inv.claim, at: Date.now() };
+        const rejected = b.status === 'due' && inv.claim;
+        if (rejected) inv.claimRejected = { ...inv.claim, at: Date.now() };
+        const settings = await getSettings();
+        if (b.status === 'paid') await assignTaxNo(inv, settings);
         await putRec('invoices', inv);
         if (inv.status === 'paid') await ledgerFromInvoice(inv);
-        return send(res, 200, { invoice: inv });
+        const mail = b.status === 'paid' ? await sendMail('taxInvoice', inv.clientEmail, inv) : rejected ? await sendMail('claimRejected', inv.clientEmail, inv) : null;
+        return send(res, 200, { invoice: inv, mail });
+      }
+      case 'invoice.email': {
+        const inv = await getRec('invoices', rid); if (!inv) return send(res, 404, { error: 'Invoice not found' });
+        const r = await sendMail(inv.status === 'paid' ? 'taxInvoice' : 'paymentRequest', inv.clientEmail, inv);
+        return send(res, 200, { mail: r });
+      }
+      case 'project.report': {
+        const p = await getRec('projects', rid); if (!p) return send(res, 404, { error: 'Project not found' });
+        const u = await getRec('users', p.userId); if (!u) return send(res, 404, { error: 'Client not found' });
+        return send(res, 200, { mail: await sendMail('progress', u.email, p, { name: u.name }) });
+      }
+      case 'mail.status': {
+        const log = ((await redis(['LRANGE', 'mail:log', '0', '49'])) || []).map((x) => JSON.parse(x));
+        return send(res, 200, { ready: mailReady(), from: mailReady() ? process.env.MAIL_FROM : '', log });
+      }
+      case 'mail.test': {
+        const to = clean(b.to, 160); return send(res, 200, { mail: await sendMail('custom', to, { subject: 'Test email from your Ashtavakra admin', text: 'If you can read this, invoice and report emails are working. 🎉' }) });
+      }
+      case 'mail.custom': {
+        const u = await getRec('users', rid); if (!u) return send(res, 404, { error: 'Client not found' });
+        const subject = clean(b.subject, 160), text = cleanMultiline(b.text, 5000); if (!subject || !text) return send(res, 400, { error: 'Subject and message are required' });
+        return send(res, 200, { mail: await sendMail('custom', u.email, { subject, text, cta: 'Open your dashboard', ctaUrl: 'https://ashtavakramedia.agency/dashboard' }) });
       }
       case 'invoice.delete': await delRec('invoices', rid); return send(res, 200, { ok: true });
 
@@ -342,7 +395,9 @@ module.exports = async (req, res) => {
         if (!p.title) return send(res, 400, { error: 'Project title is required' });
         Object.assign(p, { id: old ? old.id : id(), userId: u.id, clientName: u.name, createdAt: old ? old.createdAt : Date.now(), updatedAt: Date.now() });
         await putRec('projects', p);
-        return send(res, 200, { project: p });
+        const newUpdate = p.visible && (p.updates || []).length > ((old && old.updates) || []).length;
+        const mail = newUpdate && b.notify !== false ? await sendMail('progress', u.email, p, { name: u.name }) : null;
+        return send(res, 200, { project: p, mail });
       }
       case 'project.delete': await delRec('projects', rid); return send(res, 200, { ok: true });
 

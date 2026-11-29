@@ -71,6 +71,7 @@ module.exports = async (req, res) => {
       const user = { id: uid, email, passHash: hashPassword(b.password), ...p, status: 'active', notes: '', createdAt: Date.now(), lastLogin: Date.now() };
       await putRec('users', user);
       await createSession(req, res, uid);
+      await require('./_mail').sendMail('welcome', user.email, user).catch(() => {});
       return send(res, 200, { user: publicUser(user) });
     }
 

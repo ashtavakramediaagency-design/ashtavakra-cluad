@@ -104,7 +104,7 @@ const DEFAULT_CONTENT = {
   contact: {
     phone: '+91 84629 42003',
     whatsapp: '918462942003',
-    email: 'ashtavakramedia.agency@gmail.com',
+    email: 'info@ashtavakramedia.agency',
     instagram: 'ashtavakramedia',
     linkedin: '',
   },
@@ -113,10 +113,11 @@ const DEFAULT_CONTENT = {
 const DEFAULT_SETTINGS = {
   business: {
     name: 'Ashtavakra Media',
-    email: 'ashtavakramedia.agency@gmail.com',
+    email: 'info@ashtavakramedia.agency',
     phone: '+91 84629 42003',
     address: 'India',
     gstin: '',
+    state: '',
     website: 'https://ashtavakramedia.agency',
   },
   payment: {
@@ -133,7 +134,9 @@ const DEFAULT_SETTINGS = {
     taxLabel: 'GST',
     taxRate: 18,
     terms: 'Payment due within 7 days. Work starts / continues after payment is confirmed.',
+    sac: '998361',
   },
+  mail: { paymentRequest: true, taxInvoice: true, claimToAdmin: true, claimRejected: true, progress: true, meeting: true, welcome: true, notifyEmail: '' },
   booking: {
     enabled: true,
     days: [1, 2, 3, 4, 5, 6], // 0 = Sunday

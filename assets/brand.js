@@ -23,7 +23,7 @@
   };
   AM.time12 = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
   // Phone / WhatsApp are not public: they are shared with a client in the dashboard after the admin approves them.
-  AM.CONTACT = { phone: '', whatsapp: '', email: 'ashtavakramedia.agency@gmail.com', instagram: 'ashtavakramedia' };
+  AM.CONTACT = { phone: '', whatsapp: '', email: 'info@ashtavakramedia.agency', instagram: 'ashtavakramedia' };
   AM.wa = (text, num) => `https://wa.me/${num || AM.CONTACT.whatsapp}${text ? '?text=' + encodeURIComponent(text) : ''}`;
 
   AM.api = async (path, body) => {

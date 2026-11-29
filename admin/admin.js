@@ -305,6 +305,7 @@
     };
 
     /* ---------------- billing ---------------- */
+    const mailNote = (m) => (!m ? '' : m.status === 'sent' ? ' · emailed to client ✓' : m.skipped ? ` · email not sent (${m.skipped})` : m.status ? ` · email ${m.status}` : '');
     SECTIONS.billing = async (v) => {
       const [list] = await Promise.all([load('invoices', 'invoices.list'), C.clients ? null : load('clients', 'clients.list'), C.settings ? null : load('settings', 'settings.get')]);
       const sum = (st) => list.filter((i) => st.includes(i.status)).reduce((s, i) => s + i.total, 0);
@@ -316,7 +317,7 @@
         const q = $('#inv-q').value.toLowerCase(), st = $('#inv-st').value;
         $('#inv-body').innerHTML = list.filter((i) => (!st || i.status === st) && (!q || (i.number + ' ' + i.clientName).toLowerCase().includes(q))).map((i) => `<tr data-id="${i.id}"><td class="px-3 py-3"><b class="text-white">${esc(i.number)}</b><span class="block text-xs text-stone-500">${esc(i.title || '')}</span></td><td class="text-stone-300">${esc(i.clientName)}</td><td class="text-stone-400">${AM.date(i.issueDate)}</td><td class="font-semibold text-white">${inr(i.total)}</td>
           <td>${badge(i.status)}${i.status === 'verifying' && i.claim ? `<span class="block text-xs text-sky-300">${esc(i.claim.method)} ref: ${esc(i.claim.ref)}</span>` : ''}</td>
-          <td class="px-3"><div class="flex justify-end gap-1.5">${i.status === 'verifying' ? '<button class="btn-primary btn-sm" data-paid>Mark paid</button><button class="btn-ghost btn-sm" data-reject>Reject</button>' : ''}${i.status === 'due' ? '<button class="btn-ghost btn-sm" data-paid>Mark paid</button><button class="btn-wa btn-sm" data-remind>' + icon('whatsapp') + '</button>' : ''}<a class="btn-ghost btn-sm" href="/invoice?id=${encodeURIComponent(i.id)}" target="_blank">${icon('printer')}</a><button class="btn-ghost btn-sm" data-edit>${icon('edit')}</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="py-10 text-center text-stone-400">No invoices.</td></tr>';
+          <td class="px-3"><div class="flex justify-end gap-1.5">${i.status === 'verifying' ? '<button class="btn-primary btn-sm" data-paid title="Payment found in your bank / UPI — mark paid and email the tax invoice">Approve &amp; email invoice</button><button class="btn-ghost btn-sm" data-reject>Reject</button>' : ''}${['due', 'paid', 'verifying'].includes(i.status) ? `<button class="btn-ghost btn-sm" data-email title="Email ${i.status === 'paid' ? 'the tax invoice' : 'the payment request'} again">${icon('mail')}</button>` : ''}${i.status === 'due' ? '<button class="btn-ghost btn-sm" data-paid>Mark paid</button><button class="btn-wa btn-sm" data-remind>' + icon('whatsapp') + '</button>' : ''}<a class="btn-ghost btn-sm" href="/invoice?id=${encodeURIComponent(i.id)}" target="_blank">${icon('printer')}</a><button class="btn-ghost btn-sm" data-edit>${icon('edit')}</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="py-10 text-center text-stone-400">No invoices.</td></tr>';
       };
       draw(); $('#inv-q').addEventListener('input', draw); $('#inv-st').addEventListener('change', draw);
       $('#inv-new').addEventListener('click', () => editInvoice(null));
@@ -325,8 +326,9 @@
         const row = e.target.closest('[data-id]'); if (!row) return; const inv = list.find((i) => i.id === row.dataset.id);
         try {
           if (e.target.closest('[data-edit]')) editInvoice(inv);
-          if (e.target.closest('[data-paid]')) { const via = prompt('Paid via? (UPI / Bank transfer / Cash / Card / Razorpay / Cheque / Other)', (inv.claim && inv.claim.method) || 'UPI'); if (via === null) return; const ref = prompt('Reference / UTR (optional)', (inv.claim && inv.claim.ref) || '') ?? ''; Object.assign(inv, (await api('invoice.status', { id: inv.id, status: 'paid', paidVia: via, paidRef: ref })).invoice); toast('Marked paid · added to Hisab book'); draw(); refreshBadges(); }
-          if (e.target.closest('[data-reject]')) { if (!confirm('Reject this payment claim? The invoice goes back to "due".')) return; Object.assign(inv, (await api('invoice.status', { id: inv.id, status: 'due' })).invoice); draw(); refreshBadges(); }
+          if (e.target.closest('[data-paid]')) { const via = prompt('Paid via? (UPI / Bank transfer / Cash / Card / Razorpay / Cheque / Other)', (inv.claim && inv.claim.method) || 'UPI'); if (via === null) return; const ref = prompt('Reference / UTR (optional)', (inv.claim && inv.claim.ref) || '') ?? ''; const pr = await api('invoice.status', { id: inv.id, status: 'paid', paidVia: via, paidRef: ref }); Object.assign(inv, pr.invoice); toast('Marked paid · added to Hisab book' + mailNote(pr.mail).replace('emailed to client', 'tax invoice emailed')); draw(); refreshBadges(); }
+          if (e.target.closest('[data-reject]')) { if (!confirm('Reject this payment claim? The invoice goes back to "due" and the client is emailed.')) return; const r = await api('invoice.status', { id: inv.id, status: 'due' }); Object.assign(inv, r.invoice); toast('Claim rejected' + mailNote(r.mail)); draw(); refreshBadges(); }
+          if (e.target.closest('[data-email]')) { const r = await api('invoice.email', { id: inv.id }); toast((inv.status === 'paid' ? 'Tax invoice' : 'Payment request') + mailNote(r.mail)); }
           if (e.target.closest('[data-remind]')) { const P = (C.settings || {}).payment || {}; window.open(waLink(inv.clientPhone, `Hi ${inv.clientName}, a payment request from Ashtavakra Media:\n\nInvoice ${inv.number}: ${inr(inv.total)}${inv.dueDate ? `\nDue: ${AM.date(inv.dueDate)}` : ''}${P.upi ? `\nUPI: ${P.upi}` : ''}\n\nPay & download the bill here: ${location.origin}/dashboard#billing`), '_blank', 'noopener'); }
         } catch (ex) { fail(ex); }
       });
@@ -339,7 +341,8 @@
       const b = drawer(inv ? `Edit ${inv.number}` : 'New invoice / payment request', `
         <form id="inv-form" class="space-y-4">
           <div class="grid gap-4 sm:grid-cols-2">${field('Client *', `<select name="userId" class="field" required><option value="">Choose client</option>${C.clients.map((c) => `<option value="${c.id}" ${c.id === x.userId ? 'selected' : ''}>${esc(c.name)} — ${esc(c.email)}</option>`).join('')}</select>`)}${field('Title', inp('title', x.title, 'placeholder="e.g. Website – first milestone"'))}
-            ${field('Issue date', inp('issueDate', x.issueDate, 'type="date"'))}${field('Due date', inp('dueDate', x.dueDate, 'type="date"'))}</div>
+            ${field('Issue date', inp('issueDate', x.issueDate, 'type="date"'))}${field('Due date', inp('dueDate', x.dueDate, 'type="date"'))}${field("Client's GSTIN (if registered)", inp('clientGstin', x.clientGstin || '', 'maxlength="15" placeholder="optional"'))}</div>
+          <p class="text-xs text-stone-500">Status “Due” emails the client a payment request with every service, charge and GST. When you mark it Paid, a numbered GST tax invoice is emailed automatically.</p>
           <div><label class="label">Items</label><div id="items" class="space-y-2"></div><button type="button" class="btn-ghost btn-sm mt-2" id="add-item">${icon('plus')} Add item</button></div>
           <div class="grid gap-4 sm:grid-cols-3">${field('Discount (₹)', inp('discount', x.discount, 'type="number" min="0" step="0.01"'))}${field(`${esc(S.invoice.taxLabel)} %`, inp('taxRate', x.taxRate, 'type="number" min="0" max="50" step="0.01"'))}${field('Status', `<select name="status" class="field">${opts([['draft', 'Draft (hidden from client)'], ['due', 'Due — send payment request'], ['verifying', 'Verifying'], ['paid', 'Paid'], ['cancelled', 'Cancelled']], x.status)}</select>`)}</div>
           <div class="card flex items-center justify-between p-4"><span class="text-stone-400">Total</span><span class="font-display text-2xl font-bold text-white" id="inv-total">₹0</span></div>
@@ -349,19 +352,19 @@
         </form>`);
       const items = $('#items', b);
       const addRow = (it) => {
-        const r = el('div', 'grid grid-cols-[1fr_70px_110px_auto] gap-2');
-        r.innerHTML = `<input class="field !py-2" data-k="desc" placeholder="Description" value="${esc(it.desc)}"><input class="field !py-2" data-k="qty" type="number" min="0" step="0.01" value="${it.qty}"><input class="field !py-2" data-k="rate" type="number" min="0" step="0.01" value="${it.rate}" placeholder="Rate ₹"><button type="button" class="btn-ghost btn-sm !px-3" aria-label="Remove">${icon('x')}</button>`;
+        const r = el('div', 'grid grid-cols-[1fr_84px_60px_100px_auto] gap-2');
+        r.innerHTML = `<input class="field !py-2" data-k="desc" placeholder="Service / description" value="${esc(it.desc)}"><input class="field !py-2" data-k="sac" placeholder="SAC" title="SAC code (e.g. 998361 advertising, 998314 IT/web design)" value="${esc(it.sac || S.invoice.sac || '')}" maxlength="8"><input class="field !py-2" data-k="qty" type="number" min="0" step="0.01" value="${it.qty}" title="Qty"><input class="field !py-2" data-k="rate" type="number" min="0" step="0.01" value="${it.rate}" placeholder="Rate ₹"><button type="button" class="btn-ghost btn-sm !px-3" aria-label="Remove">${icon('x')}</button>`;
         $('button', r).addEventListener('click', () => { r.remove(); total(); });
         items.appendChild(r);
       };
-      const read = () => $$('#items > div', b).map((r) => ({ desc: $('[data-k=desc]', r).value, qty: +$('[data-k=qty]', r).value || 0, rate: +$('[data-k=rate]', r).value || 0 }));
+      const read = () => $$('#items > div', b).map((r) => ({ desc: $('[data-k=desc]', r).value, sac: $('[data-k=sac]', r).value, qty: +$('[data-k=qty]', r).value || 0, rate: +$('[data-k=rate]', r).value || 0 }));
       const total = () => { const f = $('#inv-form', b); const sub = read().reduce((s, i) => s + i.qty * i.rate, 0); const disc = Math.min(sub, +f.discount.value || 0); const tax = (sub - disc) * (+f.taxRate.value || 0) / 100; $('#inv-total', b).textContent = inr(Math.round((sub - disc + tax) * 100) / 100); };
       (x.items.length ? x.items : [{ desc: '', qty: 1, rate: 0 }]).forEach(addRow);
       $('#add-item', b).addEventListener('click', () => addRow({ desc: '', qty: 1, rate: 0 }));
       $('#inv-form', b).addEventListener('input', total); total();
       $('#inv-form', b).addEventListener('submit', async (e) => {
         e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
-        try { const r = await api('invoice.save', { invoice: { ...x, ...f, discount: +f.discount || 0, taxRate: +f.taxRate || 0, items: read() } }); toast(`Saved ${r.invoice.number}`); closeDrawer(); if (route() === 'billing') render(); else refreshBadges(); }
+        try { const r = await api('invoice.save', { invoice: { ...x, ...f, discount: +f.discount || 0, taxRate: +f.taxRate || 0, items: read() } }); toast(`Saved ${r.invoice.number}` + mailNote(r.mail)); closeDrawer(); if (route() === 'billing') render(); else refreshBadges(); }
         catch (ex) { fail(ex); }
       });
       const del = $('#inv-del', b); if (del) del.addEventListener('click', async () => { if (!confirm('Delete this invoice permanently?')) return; await api('invoice.delete', { id: inv.id }).catch(fail); closeDrawer(); render(); });
@@ -378,7 +381,9 @@
           <div class="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full" style="width:${p.progress}%;background:var(--grad)"></div></div>
           <div class="mt-3 flex flex-wrap gap-3 text-xs text-stone-400"><span>${p.progress}% done</span>${(p.campaigns || []).length ? `<span>${p.campaigns.length} campaigns · ${inr(spend)} spent · ${leads} leads</span>` : ''}<span>${p.showAds ? '👁 ads visible to client' : (p.campaigns || []).length ? '🔒 ads hidden from client' : ''}</span>${p.visible === false ? '<span class="text-rose-300">hidden project</span>' : ''}</div>`;
         d.addEventListener('click', () => editProject(p));
-        $('#pj').appendChild(d);
+        const wrap = el('div', 'flex flex-col gap-2'); const rep = el('button', 'btn-ghost btn-sm self-start'); rep.innerHTML = `${icon('mail')} Email progress report`;
+        rep.onclick = async () => { try { const r = await api('project.report', { id: p.id }); toast('Progress report' + mailNote(r.mail)); } catch (ex) { fail(ex); } };
+        wrap.append(d, rep); $('#pj').appendChild(wrap);
       });
       if (!list.length) $('#pj').innerHTML = '<div class="card p-10 text-center text-stone-400 xl:col-span-2">No projects yet. Create one for a client — they will see it in their dashboard.</div>';
       $('#pj-new').addEventListener('click', () => editProject(null));
@@ -431,7 +436,7 @@
           deliverables: $$('#dl > div', b).map((r) => ({ done: $('input[type=checkbox]', r).checked, text: $('input:not([type=checkbox])', r).value })),
           campaigns: $$('#cp > div', b).map((r) => { const o = { id: r.dataset.id || undefined, updatedAt: Date.now() }; $$('[data-k]', r).forEach((i) => (o[i.dataset.k] = i.type === 'number' ? +i.value : i.value)); return o; }),
         };
-        try { await api('project.save', { project }); toast('Project saved — client dashboard updated'); closeDrawer(); if (route() === 'projects') render(); }
+        try { const r = await api('project.save', { project }); toast('Project saved — client dashboard updated' + (r.mail ? mailNote(r.mail).replace('to client', 'progress update') : '')); closeDrawer(); if (route() === 'projects') render(); }
         catch (ex) { fail(ex); }
       });
       const del = $('#pj-del', b); if (del) del.onclick = async () => { if (!confirm('Delete this project?')) return; await api('project.delete', { id: p.id }).catch(fail); closeDrawer(); render(); };
@@ -568,6 +573,8 @@
     };
 
     /* ---------------- settings ---------------- */
+    const IN_STATES = ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
+    const MAIL_KINDS = [['paymentRequest', 'Payment request (when an invoice is set to Due)'], ['taxInvoice', 'GST tax invoice after you approve the payment'], ['claimRejected', 'Payment not found (when you reject a claim)'], ['progress', 'Progress report when you post a project update'], ['meeting', 'Meeting confirmed with the Google Meet link'], ['welcome', 'Welcome email after sign-up'], ['claimToAdmin', 'Alert to me when a client says they paid']];
     SECTIONS.settings = async (v) => {
       const S = await load('settings', 'settings.get');
       const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -575,16 +582,29 @@
         <form id="st" class="space-y-5">
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">${icon('briefcase', 'ic text-saffron-400')} Business (printed on invoices)</h2><div class="grid gap-4 sm:grid-cols-2">${field('Business name', inp('business.name', S.business.name))}${field('GSTIN (optional)', inp('business.gstin', S.business.gstin))}${field('Email', inp('business.email', S.business.email))}${field('Phone', inp('business.phone', S.business.phone))}${field('Website', inp('business.website', S.business.website))}${field('Address', `<textarea name="business.address" class="field" rows="2">${esc(S.business.address)}</textarea>`)}</div></div>
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">${icon('wallet', 'ic text-saffron-400')} Payment details (shown to clients)</h2><div class="grid gap-4 sm:grid-cols-2">${field('UPI ID', inp('payment.upi', S.payment.upi, 'placeholder="yourname@okhdfcbank"'))}${field('Payee name', inp('payment.payee', S.payment.payee))}${field('Bank name', inp('payment.bankName', S.payment.bankName))}${field('Account holder', inp('payment.accountName', S.payment.accountName))}${field('Account number', inp('payment.accountNo', S.payment.accountNo))}${field('IFSC', inp('payment.ifsc', S.payment.ifsc))}</div>${field('Note shown on payment screen', inp('payment.note', S.payment.note))}</div>
-          <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">${icon('file', 'ic text-saffron-400')} Invoices</h2><div class="grid gap-4 sm:grid-cols-3">${field('Number prefix', inp('invoice.prefix', S.invoice.prefix))}${field('Tax name', inp('invoice.taxLabel', S.invoice.taxLabel))}${field('Default tax %', inp('invoice.taxRate', S.invoice.taxRate, 'type="number" min="0" max="50" step="0.01"'))}</div>${field('Default terms', `<textarea name="invoice.terms" class="field" rows="2">${esc(S.invoice.terms)}</textarea>`)}</div>
+          <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">${icon('file', 'ic text-saffron-400')} Invoices</h2><div class="grid gap-4 sm:grid-cols-3">${field('Number prefix', inp('invoice.prefix', S.invoice.prefix))}${field('Tax name', inp('invoice.taxLabel', S.invoice.taxLabel))}${field('Default tax %', inp('invoice.taxRate', S.invoice.taxRate, 'type="number" min="0" max="50" step="0.01"'))}${field('Default SAC code', inp('invoice.sac', S.invoice.sac || '998361', 'maxlength="8" placeholder="998361"'))}${field('Your business state (for CGST/SGST vs IGST)', `<select name="business.state" class="field"><option value="">Choose state</option>${IN_STATES.map((st) => `<option ${st === S.business.state ? 'selected' : ''}>${esc(st)}</option>`).join('')}</select>`)}</div>
+          <p class="text-xs text-stone-500">Clients in your state are billed CGST + SGST (half each); other states and foreign clients are billed IGST. Common SAC codes: 998361 advertising, 998314 web / IT design, 998391 photography & video, 998397 branding.</p>${field('Default terms', `<textarea name="invoice.terms" class="field" rows="2">${esc(S.invoice.terms)}</textarea>`)}</div>
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">${icon('calendar', 'ic text-saffron-400')} Meeting availability (IST)</h2>
             <label class="flex items-center gap-2 text-sm text-stone-300"><input type="checkbox" name="booking.enabled" class="h-4 w-4 accent-orange-500" ${S.booking.enabled ? 'checked' : ''}> Allow online booking</label>
             <div class="flex flex-wrap gap-2">${days.map((d, i) => `<label class="chip cursor-pointer"><input type="checkbox" data-day="${i}" class="accent-orange-500" ${S.booking.days.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div>
             <div class="grid gap-4 sm:grid-cols-5">${field('From', inp('booking.start', S.booking.start, 'type="time"'))}${field('Until', inp('booking.end', S.booking.end, 'type="time"'))}${field('Slot length', `<select name="booking.slot" class="field">${opts([[15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']], S.booking.slot)}</select>`)}${field('Min notice (hours)', inp('booking.leadHours', S.booking.leadHours, 'type="number" min="0" max="168"'))}${field('Book up to (days)', inp('booking.maxDays', S.booking.maxDays, 'type="number" min="1" max="90"'))}</div>
             ${field('Holidays / blocked dates (comma separated, YYYY-MM-DD)', inp('booking.blocked', (S.booking.blocked || []).join(', '), 'placeholder="2026-12-25, 2027-01-01"'))}</div>
           <div class="sticky bottom-4 flex justify-end"><button class="btn-primary">Save settings</button></div></form>
+        <div class="card mt-5 space-y-4 p-5" id="mail-card"><h2 class="font-display font-bold text-white">${icon('mail', 'ic text-saffron-400')} Emails to clients</h2><div id="mail-state" class="text-sm text-stone-400">Checking…</div></div>
         <form id="apw" class="card mt-5 space-y-4 p-5" autocomplete="off"><h2 class="font-display font-bold text-white">${icon('key', 'ic text-saffron-400')} Change admin password</h2>
           <div class="grid gap-4 sm:grid-cols-3">${field('Current password', '<input name="current" type="password" class="field" autocomplete="current-password" required>')}${field('New password (12+ characters)', '<input name="next" type="password" class="field" autocomplete="new-password" minlength="12" required>')}${field('Repeat new password', '<input name="again" type="password" class="field" autocomplete="new-password" required>')}</div>
           <div class="flex flex-wrap items-center gap-3"><button class="btn-primary">Update password</button><p class="text-xs text-stone-500">Forgot it later? In Cloudflare → Settings → Variables add <b>ADMIN_RESET</b> = <b>yes</b>, redeploy, log in with your original ADMIN_PASSWORD, change the password here, then delete ADMIN_RESET.</p></div></form>`;
+      (async () => {
+        try {
+          const ms = await api('mail.status'); const M = S.mail || {};
+          $('#mail-state').innerHTML = `${ms.ready ? `<p class="b-green">Connected — sending as ${esc(ms.from)}</p>` : `<p class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200">Not connected yet. Add <b>RESEND_API_KEY</b> and <b>MAIL_FROM</b> (e.g. <code>Ashtavakra Media &lt;info@ashtavakramedia.agency&gt;</code>) in Cloudflare → Settings → Variables and secrets, then redeploy. Until then everything works, only emails are not sent.</p>`}
+            <div class="grid gap-2 sm:grid-cols-2">${MAIL_KINDS.map(([k, l]) => `<label class="flex items-start gap-2 text-sm text-stone-300"><input type="checkbox" form="st" name="mail.${k}" class="mt-1 h-4 w-4 accent-orange-500" ${M[k] !== false ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
+            <div class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">${field('Payment alerts go to', `<input name="mail.notifyEmail" form="st" class="field" value="${esc(M.notifyEmail || '')}" placeholder="${esc(S.business.email || 'info@ashtavakramedia.agency')}">`)}${field('Send a test email to', '<input id="mail-to" class="field" type="email" placeholder="you@example.com">')}<button type="button" class="btn-ghost" id="mail-test">${icon('send')} Send test</button></div>
+            <p class="text-xs text-stone-500">Toggles and the alert address are saved with “Save settings” above.</p>
+            ${ms.log.length ? `<details><summary class="cursor-pointer text-sm text-stone-300">Recent emails (${ms.log.length})</summary><div class="mt-2 max-h-64 space-y-1 overflow-y-auto text-xs">${ms.log.map((x) => `<div class="flex flex-wrap justify-between gap-2 border-b border-white/[0.05] py-1.5"><span class="text-stone-300">${esc(x.subject)}<span class="block text-stone-500">${esc(x.to || '')}</span></span><span class="${x.status === 'sent' ? 'text-emerald-300' : 'text-amber-300'}">${esc(x.status)} · ${fmtDT(x.at)}</span></div>`).join('')}</div></details>` : ''}`;
+          $('#mail-test').onclick = async () => { const to = $('#mail-to').value.trim(); if (!to) return toast('Type an email address', 'err'); try { const r = await api('mail.test', { to }); toast(r.mail && r.mail.status === 'sent' ? 'Test email sent ✓ — check the inbox' : 'Not sent: ' + ((r.mail && (r.mail.skipped || r.mail.status)) || 'unknown'), r.mail && r.mail.status === 'sent' ? '' : 'err'); } catch (ex) { fail(ex); } };
+        } catch (ex) { $('#mail-state').textContent = ex.message; }
+      })();
       $('#apw').addEventListener('submit', async (e) => {
         e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
         if (f.next !== f.again) return toast('The two new passwords do not match', 'err');
@@ -593,9 +613,10 @@
       $('#st').addEventListener('submit', async (e) => {
         e.preventDefault(); const f = e.target; const g = (k) => f.elements[k].value;
         const settings = {
-          business: { name: g('business.name'), gstin: g('business.gstin'), email: g('business.email'), phone: g('business.phone'), website: g('business.website'), address: g('business.address') },
+          business: { name: g('business.name'), gstin: g('business.gstin'), state: g('business.state'), email: g('business.email'), phone: g('business.phone'), website: g('business.website'), address: g('business.address') },
           payment: { upi: g('payment.upi'), payee: g('payment.payee'), bankName: g('payment.bankName'), accountName: g('payment.accountName'), accountNo: g('payment.accountNo'), ifsc: g('payment.ifsc'), note: g('payment.note') },
-          invoice: { prefix: g('invoice.prefix'), taxLabel: g('invoice.taxLabel'), taxRate: g('invoice.taxRate'), terms: g('invoice.terms') },
+          invoice: { prefix: g('invoice.prefix'), taxLabel: g('invoice.taxLabel'), taxRate: g('invoice.taxRate'), terms: g('invoice.terms'), sac: g('invoice.sac') },
+          mail: { ...Object.fromEntries(MAIL_KINDS.map(([k]) => [k, f.elements['mail.' + k].checked])), notifyEmail: g('mail.notifyEmail') },
           booking: { enabled: f.elements['booking.enabled'].checked, days: $$('[data-day]', f).filter((x) => x.checked).map((x) => +x.dataset.day), start: g('booking.start'), end: g('booking.end'), slot: +g('booking.slot'), leadHours: g('booking.leadHours'), maxDays: g('booking.maxDays'), blocked: g('booking.blocked').split(',').map((s) => s.trim()).filter(Boolean) },
         };
         try { C.settings = (await api('settings.save', { settings })).settings; toast('Settings saved'); } catch (ex) { fail(ex); }

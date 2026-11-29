@@ -194,9 +194,9 @@
       v.innerHTML = section('Billing', 'Payment requests, invoices and receipts.') + `
         <div class="grid gap-4 sm:grid-cols-3">${kpi('wallet', 'Outstanding', inr(due.reduce((s, i) => s + i.total, 0)), '#billing')}${kpi('check', 'Paid so far', inr(paid.reduce((s, i) => s + i.total, 0)), '#billing')}${kpi('file', 'Invoices', D.invoices.length, '#billing')}</div>
         <div class="card mt-5 overflow-x-auto p-2"><table class="w-full min-w-[640px] text-left text-sm"><thead class="text-xs text-stone-500"><tr><th class="px-4 py-3 font-medium">Invoice</th><th class="font-medium">Date</th><th class="font-medium">Due</th><th class="font-medium">Amount</th><th class="font-medium">Status</th><th class="px-4 text-right font-medium">Actions</th></tr></thead>
-        <tbody class="divide-y divide-white/[0.05]">${D.invoices.map((i) => `<tr><td class="px-4 py-3"><b class="text-white">${esc(i.number)}</b><span class="block text-xs text-stone-500">${esc(i.title || '')}</span></td><td class="text-stone-300">${AM.date(i.issueDate)}</td><td class="text-stone-300">${i.dueDate ? AM.date(i.dueDate) : '—'}</td><td class="font-semibold text-white">${inr(i.total)}</td><td>${badge('invoice', i.status)}</td>
+        <tbody class="divide-y divide-white/[0.05]">${D.invoices.map((i) => `<tr><td class="px-4 py-3"><b class="text-white">${esc(i.status === 'paid' && i.taxNo ? i.taxNo : i.number)}</b><span class="block text-xs text-stone-500">${i.status === 'paid' ? 'Tax invoice' : 'Payment request'} · ${esc(i.title || '')}</span></td><td class="text-stone-300">${AM.date(i.issueDate)}</td><td class="text-stone-300">${i.dueDate ? AM.date(i.dueDate) : '—'}</td><td class="font-semibold text-white">${inr(i.total)}</td><td>${badge('invoice', i.status)}</td>
           <td class="px-4 text-right"><div class="flex justify-end gap-2">${i.status === 'due' ? `<button class="btn-primary btn-sm" data-pay="${i.id}">Pay</button>` : ''}<a class="btn-ghost btn-sm" href="/invoice?id=${encodeURIComponent(i.id)}" target="_blank" rel="noopener">${icon('download')} ${i.status === 'paid' ? 'Receipt' : 'Invoice'}</a></div></td></tr>`).join('') || '<tr><td colspan="6" class="px-4 py-10 text-center text-stone-400">No invoices yet.</td></tr>'}</tbody></table></div>
-        <p class="mt-4 text-xs text-stone-500">Payments are verified manually by our team, usually within a few hours. Questions? Use <a href="#support" class="underline">Live support</a>.</p>`;
+        <p class="mt-4 text-xs text-stone-500">After you pay and click “I have paid”, our team checks the payment (usually within a few hours). Once confirmed, your GST tax invoice appears here and is emailed to ${esc(D.user.email)}. Questions? Use <a href="#support" class="underline">Live support</a>.</p>`;
       bindPay(v);
     }
     function bindPay(root) { $$('[data-pay]', root).forEach((b) => b.addEventListener('click', () => openPay(D.invoices.find((i) => i.id === b.dataset.pay)))); }
@@ -207,6 +207,18 @@
       qrLib = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; s.onload = () => res(window.qrcode); s.onerror = rej; document.head.appendChild(s); });
       return qrLib;
     }
+    // what the client is paying for: every service, its SAC code and charge, and the GST split
+    function breakdown(inv) {
+      const g = inv.gst || {}; const half = (inv.taxRate || 0) / 2;
+      const line = (l, v, cls = '') => `<div class="flex justify-between gap-3 py-1 ${cls}"><span>${l}</span><span class="tabular-nums">${v}</span></div>`;
+      return `<div class="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm">
+        <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-500">${esc(inv.title || 'Services')}</p>
+        ${(inv.items || []).map((it) => line(`<span class="text-stone-200">${esc(it.desc)}</span>${it.sac ? `<span class="block text-[11px] text-stone-500">SAC ${esc(it.sac)} · ${it.qty} × ${inr(it.rate)}</span>` : `<span class="block text-[11px] text-stone-500">${it.qty} × ${inr(it.rate)}</span>`}`, inr(it.qty * it.rate), 'border-b border-white/[0.06] text-stone-200')).join('')}
+        <div class="mt-2 text-stone-400">${line('Subtotal', inr(inv.subtotal))}${inv.discount ? line('Discount', '− ' + inr(inv.discount)) : ''}
+        ${g.cgst ? line(`CGST ${half}%`, inr(g.cgst)) + line(`SGST ${half}%`, inr(g.sgst)) : ''}${g.igst ? line(`IGST ${inv.taxRate}%`, inr(g.igst)) : ''}${!g.cgst && !g.igst && inv.tax ? line(`${esc(inv.taxLabel || 'GST')} ${inv.taxRate}%`, inr(inv.tax)) : ''}</div>
+        ${line('<b class="text-white">Total payable</b>', `<b class="text-white">${inr(inv.total)}</b>`, 'mt-1 border-t border-white/10 pt-2')}
+      </div>`;
+    }
     async function openPay(inv) {
       if (!inv) return;
       const P = D.payment || {}; const m = $('#pay-modal'); const body = $('#pay-body');
@@ -215,7 +227,8 @@
       body.innerHTML = `
         <p class="text-sm text-saffron-300">Payment request</p>
         <h2 class="mt-1 font-display text-2xl font-bold text-white">${inr(inv.total)}</h2>
-        <p class="text-sm text-stone-400">Invoice ${esc(inv.number)}${inv.dueDate ? ' · due ' + AM.date(inv.dueDate) : ''}</p>
+        <p class="text-sm text-stone-400">Request ${esc(inv.number)}${inv.dueDate ? ' · due ' + AM.date(inv.dueDate) : ''}</p>
+        ${breakdown(inv)}
         ${P.upi ? `<div class="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center"><p class="text-sm font-semibold text-white">Scan with any UPI app</p><div id="qr" class="mx-auto mt-3 grid h-48 w-48 place-items-center rounded-xl bg-white p-2"><div class="skeleton h-full w-full"></div></div>
           <p class="mt-3 text-sm text-stone-300">UPI ID: <b class="text-white">${esc(P.upi)}</b>${copy(P.upi)}</p><a href="${esc(upiUrl)}" class="btn-primary btn-sm mt-3 sm:hidden">Open UPI app</a></div>` : ''}
         ${P.accountNo ? `<div class="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm"><p class="font-semibold text-white">Bank transfer (NEFT / IMPS / RTGS)</p><dl class="mt-3 grid grid-cols-[110px_1fr] gap-y-1.5 text-stone-300">
@@ -286,7 +299,7 @@
           </div>
           <div class="space-y-3">
             ${contactCard()}
-            <a href="mailto:${esc((D.contact && D.contact.email) || 'ashtavakramedia.agency@gmail.com')}" class="card card-hover flex items-center gap-3 break-all p-4 text-sm text-stone-200">${icon('mail', 'ic h-5 w-5 text-saffron-400')} Email us</a>
+            <a href="mailto:${esc((D.contact && D.contact.email) || 'info@ashtavakramedia.agency')}" class="card card-hover flex items-center gap-3 break-all p-4 text-sm text-stone-200">${icon('mail', 'ic h-5 w-5 text-saffron-400')} Email us</a>
             <a href="/book" class="card card-hover flex items-center gap-3 p-4 text-sm text-stone-200">${icon('video', 'ic h-5 w-5 text-saffron-400')} Book a call</a>
           </div>
         </div>`;
