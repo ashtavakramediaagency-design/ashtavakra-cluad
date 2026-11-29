@@ -73,7 +73,7 @@
     svg.innerHTML = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a8622f"/><stop offset=".55" stop-color="#e3b778"/><stop offset="1" stop-color="#f4dfbd"/></linearGradient></defs>
       <path class="bend-glow" fill="none" stroke="url(#${id})" stroke-linecap="round"/>
       <path class="bend-main" fill="none" stroke="url(#${id})" stroke-linecap="round" pathLength="1"/>
-      <path class="bend-pulse" fill="none" stroke="#fff7ed" stroke-linecap="round" pathLength="1" stroke-dasharray="0.05 0.95"/>
+      <path class="bend-pulse" fill="none" stroke="#fff7ed" stroke-linecap="round" pathLength="1" stroke-dasharray="0.05 0.95" style="transition:stroke .25s"/>
       <g class="bend-nodes"></g><circle class="bend-end" fill="#f4dfbd"/>`;
     if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
     box.appendChild(svg);
@@ -89,6 +89,9 @@
     }
     let W = 0, H = 0, p = opt.start, target = opt.start, visible = true, t0 = performance.now(), drawn = reduced ? 1 : 0;
     const jitter = Array.from({ length: N + 2 }, (_, i) => 0.75 + ((i * 37) % 10) / 40);
+    // the travelling light changes colour every time it touches a numbered bend
+    const PULSE = ['#fff7ed', '#f59e0b', '#22c55e', '#38bdf8', '#a78bfa', '#f43f5e', '#e3b778', '#2dd4bf', '#fb7185'];
+    let pulseIdx = 0, lastHit = -1;
     function size() {
       const r = box.getBoundingClientRect(); W = Math.max(10, r.width); H = Math.max(10, r.height);
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -126,6 +129,20 @@
       main.setAttribute('stroke-dasharray', `${drawn} 1`);
       pulse.setAttribute('stroke-dashoffset', String(-((time * 0.22) % 1)));
       pulse.style.opacity = drawn < 1 ? 0 : 1;
+      if (nodes.length && drawn >= 1 && !reduced) {
+        try {
+          const total = main.getTotalLength(); const f = (time * 0.22) % 1;
+          const head = main.getPointAtLength(Math.min(total, (f + 0.05) * total));
+          let hit = -1; nodes.forEach((g, i) => { const [x, y] = pts[i + 1]; if (Math.hypot(head.x - x, head.y - y) < 12) hit = i; });
+          if (hit >= 0 && hit !== lastHit) {
+            pulseIdx = (pulseIdx + 1) % PULSE.length; const col = PULSE[pulseIdx];
+            pulse.setAttribute('stroke', col); pulse.style.filter = `drop-shadow(0 0 6px ${col})`;
+            const c = nodes[hit].querySelector('circle'); c.setAttribute('stroke', col); c.setAttribute('fill', col + '33');
+            setTimeout(() => { c.setAttribute('stroke', '#e3b778'); c.setAttribute('fill', '#0c0c13'); }, 650);
+          }
+          if (hit >= 0 || f < 0.02) lastHit = hit >= 0 ? hit : -1;
+        } catch {}
+      }
       nodes.forEach((g, i) => {
         const [x, y] = pts[i + 1];
         g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${(1 - p * 0.6).toFixed(3)})`);
@@ -161,17 +178,17 @@
 
   /* ---------------- header & footer ---------------- */
   function user() { try { return JSON.parse(localStorage.getItem('am_user') || 'null'); } catch { return null; } }
-  AM.setUser = (u) => { try { u ? localStorage.setItem('am_user', JSON.stringify({ name: u.name })) : localStorage.removeItem('am_user'); } catch {} };
+  AM.setUser = (u) => { try { u ? localStorage.setItem('am_user', JSON.stringify({ name: u.name })) : localStorage.removeItem('am_user'); } catch {} if ($('#site-header')) header(); };
 
   function header() {
-    const slot = $('#am-header'); if (!slot) return;
+    const slot = $('#am-header') || $('#site-header'); if (!slot) return;
     const u = user();
     const page = location.pathname.replace(/\/$/, '') || '/';
     const link = (href, label) => `<a href="${href}" class="nav-link${page === href ? ' !text-white' : ''}">${label}</a>`;
     slot.outerHTML = `
 <header id="site-header" class="sticky top-0 z-50 border-b border-white/[0.06] bg-ink-950/75 backdrop-blur-md no-print">
-  <div class="wrap flex h-16 items-center justify-between gap-4">
-    <a href="/" class="flex items-center gap-2.5" aria-label="Ashtavakra Media home">
+  <div class="wrap flex h-16 items-center justify-between gap-2 sm:gap-4">
+    <a href="/" class="flex min-w-0 items-center gap-2.5" aria-label="Ashtavakra Media home">
       <span class="grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-white shadow-[0_0_18px_rgba(200,131,74,.35)]"><img src="/assets/img/icon-96.webp" width="36" height="36" alt="" class="h-full w-full object-cover"></span>
       <span class="font-display text-[15px] font-bold leading-none tracking-wide text-white">ASHTAVAKRA<span class="block text-[10px] font-semibold tracking-[0.32em] text-saffron-400">MEDIA</span></span>
     </a>
@@ -179,10 +196,13 @@
       ${link('/#services', 'Services')}${link('/#work', 'Work')}${link('/#process', 'Process')}${link('/book', 'Book a call')}
     </nav>
     <div class="hidden items-center gap-2 lg:flex">
-      ${u ? `<a href="/dashboard" class="btn-ghost btn-sm">${AM.icon('user')} ${AM.esc((u.name || 'My').split(' ')[0])}'s dashboard</a>` : `<a href="/login" class="btn-ghost btn-sm">${AM.icon('lock')} Client login</a>`}
+      ${u ? `<a href="/dashboard" class="btn-ghost btn-sm">${AM.icon('user')} ${AM.esc((u.name || 'My').split(' ')[0])}'s dashboard</a>` : `<a href="/login" class="btn-ghost btn-sm">${AM.icon('lock')} Client login</a><a href="/signup" class="btn-ghost btn-sm">${AM.icon('user')} Sign up</a>`}
       <a href="/#contact" class="btn-primary btn-sm">Start a project ${AM.icon('arrow')}</a>
     </div>
-    <button id="am-menu-btn" class="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-stone-200 lg:hidden" aria-label="Open menu" aria-expanded="false">${AM.icon('menu', 'ic h-5 w-5')}</button>
+    <div class="flex items-center gap-1.5 lg:hidden">
+      ${u ? `<a href="/dashboard" class="btn-primary btn-sm !px-3">${AM.icon('user')} Dashboard</a>` : `<a href="/login" class="btn-ghost btn-sm !px-3">Login</a><a href="/signup" class="btn-primary btn-sm !px-3">Sign up</a>`}
+      <button id="am-menu-btn" class="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-stone-200" aria-label="Open menu" aria-expanded="false">${AM.icon('menu', 'ic h-5 w-5')}</button>
+    </div>
   </div>
   <div id="am-menu" class="hidden border-t border-white/5 bg-ink-950 lg:hidden">
     <nav class="wrap flex flex-col gap-1 py-4">

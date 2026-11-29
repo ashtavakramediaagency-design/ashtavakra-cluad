@@ -50,8 +50,13 @@
         a.innerHTML = `${icon(ic)}<span>${name}</span>${counts[id] ? `<span class="ml-auto rounded-full bg-saffron-500 px-1.5 text-[11px] font-bold text-ink-950">${counts[id]}</span>` : ''}`;
         n.appendChild(a);
       });
-      const out = el('button', 'flex flex-none items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm text-stone-400 transition hover:bg-white/5 hover:text-white lg:mt-2');
+      const th = el('button', 'flex flex-none items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm text-stone-400 transition hover:bg-white/5 hover:text-white lg:mt-2');
+      th.type = 'button'; th.setAttribute('data-theme-toggle', ''); th.innerHTML = `<svg class="ic"><use data-theme-icon href="/assets/icons.svg#i-moon"/></svg><span data-theme-label>Dark mode</span>`; n.appendChild(th);
+      const site = el('a', 'flex flex-none items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm text-stone-400 transition hover:bg-white/5 hover:text-white');
+      site.href = '/'; site.innerHTML = `${icon('external')}<span>Back to website</span>`; n.appendChild(site);
+      const out = el('button', 'flex flex-none items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm text-stone-400 transition hover:bg-white/5 hover:text-white');
       out.innerHTML = `${icon('logout')}<span>Log out</span>`; out.onclick = logout; n.appendChild(out);
+      if (window.AMTheme) window.AMTheme.apply();
       highlight();
     }
     function highlight() { const cur = route(); $$('#dnav a').forEach((a) => { const on = a.dataset.id === cur; a.classList.toggle('bg-saffron-500/15', on); a.classList.toggle('!text-white', on); }); }
@@ -311,11 +316,10 @@
           <div class="grid gap-4 sm:grid-cols-2">
             <div><label class="label">Email</label><input class="field opacity-60" value="${esc(u.email)}" disabled></div>
             <div><label class="label" for="p-name">Full name</label><input id="p-name" name="name" class="field" maxlength="100" value="${esc(u.name)}"></div>
-            <div><label class="label" for="p-phone">Phone / WhatsApp</label><input id="p-phone" name="phone" class="field" maxlength="30" value="${esc(u.phone)}"></div>
+            <div><label class="label" for="p-phone">Phone / WhatsApp</label><div id="p-phone-box"></div></div>
             <div><label class="label" for="p-age">Age</label><input id="p-age" name="age" type="number" min="18" max="120" class="field" value="${esc(u.age || '')}"></div>
             <div><label class="label" for="p-gender">Gender</label><select id="p-gender" name="gender" class="field">${opt(['Male', 'Female', 'Other', 'Prefer not to say'], u.gender)}</select></div>
-            <div><label class="label" for="p-city">City</label><input id="p-city" name="city" class="field" maxlength="80" value="${esc(u.city)}"></div>
-            <div><label class="label" for="p-country">Country</label><input id="p-country" name="country" class="field" maxlength="80" value="${esc(u.country)}"></div>
+            <div class="sm:col-span-2" id="p-address"></div>
             <div><label class="label" for="p-occ">Work / occupation</label><input id="p-occ" name="occupation" class="field" maxlength="120" value="${esc(u.occupation)}"></div>
             <div><label class="label" for="p-biz">Business name</label><input id="p-biz" name="business" class="field" maxlength="160" value="${esc(u.business)}"></div>
             <div><label class="label" for="p-ind">What the business does</label><input id="p-ind" name="industry" class="field" maxlength="120" value="${esc(u.industry)}"></div>
@@ -335,8 +339,11 @@
           <p class="mt-2 text-sm text-stone-400">You can download a copy of your profile or permanently delete your account. Invoices are kept as required by Indian tax law.</p>
           <div class="mt-4 flex flex-wrap gap-3"><button id="export" class="btn-ghost btn-sm">${icon('download')} Download my data</button><button id="del" class="btn-ghost btn-sm !border-rose-500/40 !text-rose-300">${icon('trash')} Delete account</button></div>
         </div>`;
+      const pPhone = AM.geo.phoneField($('#p-phone-box'), { value: u.phone, id: 'p-phone' });
+      const pAddr = AM.geo.addressFields($('#p-address'), u, { prefix: 'p', required: false });
       $('#pf').addEventListener('submit', async (e) => {
         e.preventDefault(); const err = $('#pf-err'); err.hidden = true;
+        pPhone.sync(); const aErr = pAddr.validate(); if (aErr) { err.textContent = aErr; err.hidden = false; return; }
         const d = Object.fromEntries(new FormData(e.target).entries()); d.age = Number(d.age);
         try { const { user } = await AM.api('/api/client', { action: 'profile.update', ...d }); D.user = user; AM.setUser(user); AM.toast('Profile saved'); }
         catch (ex) { err.textContent = ex.message; err.hidden = false; }

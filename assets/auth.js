@@ -45,6 +45,11 @@
     if (!form) return;
     let stepN = 1;
     const sets = $$('fieldset', form);
+    const phone = AM.geo.phoneField($('#s-phone-box'), { id: 's-phone' });
+    const addr = AM.geo.addressFields($('#s-address'), {}, { prefix: 's' });
+    // keep the phone country code in step with the chosen country (until the user picks a code themselves)
+    let dialTouched = false; phone.picker && $('#s-phone-box [data-dial]').addEventListener('change', () => (dialTouched = true));
+    $('#s-address [data-cp]').addEventListener('change', () => { if (!dialTouched) { phone.picker.set(addr.picker.value.code); phone.sync(); } });
     const showStep = (n) => {
       stepN = n;
       sets.forEach((f) => (f.hidden = +f.dataset.step !== n));
@@ -68,13 +73,13 @@
       if (n === 1) {
         if ((d.name || '').trim().length < 2) return 'Please enter your full name';
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email || '')) return 'Please enter a valid email';
-        if ((d.phone || '').replace(/\D/g, '').length < 8) return 'Please enter a valid phone / WhatsApp number';
+        if (phone.digits.length < 6) return 'Please enter a valid phone / WhatsApp number';
         if ((d.password || '').length < 8 || !/[A-Za-z]/.test(d.password) || !/\d/.test(d.password)) return 'Password needs 8+ characters with letters and numbers';
       }
       if (n === 2) {
         if (!(+d.age >= 18 && +d.age <= 120)) return 'You must be 18 or older to create an account';
         if (!d.gender) return 'Please choose your gender';
-        if (!(d.city || '').trim() || !(d.country || '').trim()) return 'Please enter your city and country';
+        const a = addr.validate(); if (a) return a;
       }
       if (n === 3) {
         if (!(d.occupation || '').trim()) return 'Please tell us what work you do';

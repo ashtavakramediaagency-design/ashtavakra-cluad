@@ -9,9 +9,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/site.css?v=7d32bf0936" />
-  <script src="/assets/brand.js?v=e0e8efbfe8" defer></script>
-  <script src="/assets/auth.js?v=f2875a86b3" defer></script>
+  <link rel="stylesheet" href="/assets/site.css?v=c40710cf39" />
+  <script src="/assets/brand.js?v=b5b0e878a6" defer></script>
+  <script src="/assets/geo.js?v=a9b31b7f62" defer></script>
+  <script src="/assets/auth.js?v=5c974c94a2" defer></script>
 </head>
 <body class="site">
   <div id="am-header" class="h-16"></div>
@@ -38,7 +39,7 @@
           <fieldset data-step="1" class="space-y-4">
             <div><label class="label" for="s-name">Full name *</label><input id="s-name" name="name" class="field" maxlength="100" autocomplete="name" required></div>
             <div><label class="label" for="s-email">Email *</label><input id="s-email" name="email" type="email" class="field" maxlength="160" autocomplete="email" required></div>
-            <div><label class="label" for="s-phone">WhatsApp / phone *</label><input id="s-phone" name="phone" type="tel" class="field" maxlength="30" autocomplete="tel" placeholder="+91 98765 43210" required></div>
+            <div><label class="label" for="s-phone">WhatsApp / phone *</label><div id="s-phone-box"></div></div>
             <div><label class="label" for="s-pass">Password * <span class="text-stone-500">(8+ characters, letters &amp; numbers)</span></label>
               <div class="relative"><input id="s-pass" name="password" type="password" class="field pr-12" minlength="8" maxlength="128" autocomplete="new-password" required><button type="button" class="pw-toggle absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white" aria-label="Show password"><svg class="ic"><use href="/assets/icons.svg#i-eye"/></svg></button></div>
               <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div id="pw-meter" class="h-full w-0 rounded-full transition-all"></div></div></div>
@@ -47,9 +48,8 @@
             <div class="grid gap-4 sm:grid-cols-2">
               <div><label class="label" for="s-age">Age *</label><input id="s-age" name="age" type="number" min="18" max="120" class="field" required></div>
               <div><label class="label" for="s-gender">Gender *</label><select id="s-gender" name="gender" class="field" required><option value="">Choose</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
-              <div><label class="label" for="s-city">City *</label><input id="s-city" name="city" class="field" maxlength="80" autocomplete="address-level2" required></div>
-              <div><label class="label" for="s-country">Country *</label><input id="s-country" name="country" class="field" maxlength="80" list="countries" value="India" autocomplete="country-name" required></div>
             </div>
+            <div id="s-address"></div>
           </fieldset>
           <fieldset data-step="3" class="space-y-4" hidden>
             <div><label class="label" for="s-occ">What work do you do? *</label><input id="s-occ" name="occupation" class="field" maxlength="120" placeholder="e.g. Business owner, Doctor, Freelancer" required></div>
@@ -64,7 +64,6 @@
           <p id="s-err" class="err mt-4" hidden></p>
           <div class="mt-6 flex gap-3"><button type="button" id="s-back" class="btn-ghost" hidden>Back</button><button class="btn-primary flex-1" id="s-next">Continue <svg class="ic"><use href="/assets/icons.svg#i-arrow"/></svg></button></div>
         </form>
-        <datalist id="countries"><option>India</option><option>United Arab Emirates</option><option>United States</option><option>United Kingdom</option><option>Canada</option><option>Australia</option><option>Singapore</option><option>Saudi Arabia</option><option>Qatar</option><option>Nepal</option><option>Bangladesh</option><option>Sri Lanka</option><option>Germany</option><option>New Zealand</option><option>South Africa</option></datalist>
       </div>
     </div>
   </main>

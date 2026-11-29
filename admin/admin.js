@@ -44,6 +44,7 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
 
     /* ---------------- auth ---------------- */
+    const codeBg = window.AMCodeBg && $('#code-bg') ? window.AMCodeBg($('#code-bg')) : null;
     const loginLine = AM.bend($('#login-line'), { mode: 'manual', amp: 0.4, nodes: true });
     $('#pw').addEventListener('input', (e) => loginLine.set(Math.min(1, e.target.value.length / 12)));
     $('#login-form').addEventListener('submit', async (e) => {
@@ -53,7 +54,7 @@
       catch (ex) { err.textContent = ex.message; err.hidden = false; loginLine.set(0); }
       btn.disabled = false;
     });
-    function logout() { setToken(''); clearInterval(chatTimer); $('#app-view').hidden = true; $('#login-view').hidden = false; $('#pw').value = ''; }
+    function logout() { setToken(''); clearInterval(chatTimer); $('#app-view').hidden = true; $('#login-view').hidden = false; $('#pw').value = ''; if (codeBg) codeBg.start(); }
     $('#logout').addEventListener('click', logout);
     $('#side-btn').addEventListener('click', () => $('#side').classList.toggle('hidden'));
 
@@ -111,7 +112,7 @@
     window.addEventListener('hashchange', render);
 
     async function start(dbOk) {
-      $('#login-view').hidden = true; $('#app-view').hidden = false;
+      $('#login-view').hidden = true; $('#app-view').hidden = false; if (codeBg) codeBg.stop();
       $('#db-warning').hidden = dbOk;
       await refreshBadges(); render();
       setInterval(refreshBadges, 60000);
@@ -183,7 +184,7 @@
       };
       draw(); $('#cl-q').addEventListener('input', draw);
       $('#cl-body').addEventListener('click', (e) => { const r = e.target.closest('[data-id]'); if (r) openClient(r.dataset.id); });
-      $('#cl-csv').addEventListener('click', () => csv([['Name', 'Email', 'Phone', 'Age', 'Gender', 'City', 'Country', 'Occupation', 'Business', 'Industry', 'Turnover', 'Website', 'Status', 'Joined'], ...clients.map((c) => [c.name, c.email, c.phone, c.age, c.gender, c.city, c.country, c.occupation, c.business, c.industry, c.turnover, c.website, c.status, new Date(c.createdAt).toISOString()])], `clients-${today()}.csv`));
+      $('#cl-csv').addEventListener('click', () => csv([['Name', 'Email', 'Phone', 'Age', 'Gender', 'Address', 'City', 'State', 'PIN / ZIP', 'Country', 'Occupation', 'Business', 'Industry', 'Turnover', 'Website', 'Status', 'Joined'], ...clients.map((c) => [c.name, c.email, c.phone, c.age, c.gender, [c.address1, c.address2].filter(Boolean).join(', '), c.city, c.state, c.postal, c.country, c.occupation, c.business, c.industry, c.turnover, c.website, c.status, new Date(c.createdAt).toISOString()])], `clients-${today()}.csv`));
       $('#cl-add').addEventListener('click', () => {
         const b = drawer('Add client', `<form id="nc" class="space-y-4"><div class="grid gap-4 sm:grid-cols-2">${field('Name *', inp('name'))}${field('Email *', inp('email', '', 'type="email"'))}${field('Phone', inp('phone'))}${field('Business', inp('business'))}${field('City', inp('city'))}${field('Country', inp('country', 'India'))}</div><button class="btn-primary">Create account</button><p class="text-xs text-stone-500">A temporary password is generated — share it with the client so they can log in and change it.</p></form>`);
         $('#nc', b).addEventListener('submit', async (e) => {
@@ -202,7 +203,7 @@
       b.innerHTML = `
         <div class="flex flex-wrap gap-2"><a class="btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(c.phone, `Hi ${c.name}, `)}">${icon('whatsapp')} WhatsApp</a><a class="btn-ghost btn-sm" href="mailto:${esc(c.email)}">${icon('mail')} Email</a><a class="btn-ghost btn-sm" href="#support/${c.id}" data-close>${icon('message')} Chat</a>
           <button class="btn-ghost btn-sm" data-act="invoice">${icon('file')} New invoice</button><button class="btn-ghost btn-sm" data-act="project">${icon('briefcase')} New project</button></div>
-        <dl class="card mt-5 grid gap-4 p-5 sm:grid-cols-3">${row('Email', c.email)}${row('Phone', c.phone)}${row('Age / gender', [c.age, c.gender].filter(Boolean).join(' · '))}${row('City', c.city)}${row('Country', c.country)}${row('Work', c.occupation)}${row('Business', c.business)}${row('Industry', c.industry)}${row('Turnover', c.turnover)}${row('Website', c.website)}${row('Joined', AM.date(c.createdAt))}${row('Last login', c.lastLogin ? fmtDT(c.lastLogin) : '')}</dl>
+        <dl class="card mt-5 grid gap-4 p-5 sm:grid-cols-3">${row('Email', c.email)}${row('Phone', c.phone)}${row('Age / gender', [c.age, c.gender].filter(Boolean).join(' · '))}${row('Address', [c.address1, c.address2].filter(Boolean).join(', '))}${row('City', c.city)}${row('State / PIN', [c.state, c.postal].filter(Boolean).join(' · '))}${row('Country', c.country)}${row('Work', c.occupation)}${row('Business', c.business)}${row('Industry', c.industry)}${row('Turnover', c.turnover)}${row('Website', c.website)}${row('Joined', AM.date(c.createdAt))}${row('Last login', c.lastLogin ? fmtDT(c.lastLogin) : '')}</dl>
         <div class="mt-5"><label class="label">Private notes</label><textarea id="c-notes" class="field" rows="3">${esc(c.notes || '')}</textarea><button class="btn-ghost btn-sm mt-2" data-act="notes">Save notes</button></div>
         <h3 class="mt-6 font-display font-bold text-white">Projects (${d.projects.length})</h3><div class="mt-2 space-y-2">${d.projects.map((p) => `<button class="flex w-full items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2.5 text-left text-sm hover:bg-white/[0.07]" data-project="${p.id}"><span class="text-white">${esc(p.title)}</span><span class="flex items-center gap-2 text-xs text-stone-400">${p.progress}% ${badge(p.status)}</span></button>`).join('') || '<p class="text-sm text-stone-500">None</p>'}</div>
         <h3 class="mt-6 font-display font-bold text-white">Invoices (${d.invoices.length})</h3><div class="mt-2 space-y-2">${d.invoices.map((i) => `<button class="flex w-full items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2.5 text-left text-sm hover:bg-white/[0.07]" data-invoice="${i.id}"><span class="text-white">${esc(i.number)} · ${inr(i.total)}</span>${badge(i.status)}</button>`).join('') || '<p class="text-sm text-stone-500">None</p>'}</div>
@@ -556,7 +557,15 @@
             <div class="flex flex-wrap gap-2">${days.map((d, i) => `<label class="chip cursor-pointer"><input type="checkbox" data-day="${i}" class="accent-orange-500" ${S.booking.days.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div>
             <div class="grid gap-4 sm:grid-cols-5">${field('From', inp('booking.start', S.booking.start, 'type="time"'))}${field('Until', inp('booking.end', S.booking.end, 'type="time"'))}${field('Slot length', `<select name="booking.slot" class="field">${opts([[15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']], S.booking.slot)}</select>`)}${field('Min notice (hours)', inp('booking.leadHours', S.booking.leadHours, 'type="number" min="0" max="168"'))}${field('Book up to (days)', inp('booking.maxDays', S.booking.maxDays, 'type="number" min="1" max="90"'))}</div>
             ${field('Holidays / blocked dates (comma separated, YYYY-MM-DD)', inp('booking.blocked', (S.booking.blocked || []).join(', '), 'placeholder="2026-12-25, 2027-01-01"'))}</div>
-          <div class="sticky bottom-4 flex justify-end"><button class="btn-primary">Save settings</button></div></form>`;
+          <div class="sticky bottom-4 flex justify-end"><button class="btn-primary">Save settings</button></div></form>
+        <form id="apw" class="card mt-5 space-y-4 p-5" autocomplete="off"><h2 class="font-display font-bold text-white">${icon('key', 'ic text-saffron-400')} Change admin password</h2>
+          <div class="grid gap-4 sm:grid-cols-3">${field('Current password', '<input name="current" type="password" class="field" autocomplete="current-password" required>')}${field('New password (12+ characters)', '<input name="next" type="password" class="field" autocomplete="new-password" minlength="12" required>')}${field('Repeat new password', '<input name="again" type="password" class="field" autocomplete="new-password" required>')}</div>
+          <div class="flex flex-wrap items-center gap-3"><button class="btn-primary">Update password</button><p class="text-xs text-stone-500">Forgot it later? In Cloudflare → Settings → Variables add <b>ADMIN_RESET</b> = <b>yes</b>, redeploy, log in with your original ADMIN_PASSWORD, change the password here, then delete ADMIN_RESET.</p></div></form>`;
+      $('#apw').addEventListener('submit', async (e) => {
+        e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+        if (f.next !== f.again) return toast('The two new passwords do not match', 'err');
+        try { await api('admin.password', { current: f.current, next: f.next }); e.target.reset(); toast('Admin password changed — use the new one next time you log in'); } catch (ex) { fail(ex); }
+      });
       $('#st').addEventListener('submit', async (e) => {
         e.preventDefault(); const f = e.target; const g = (k) => f.elements[k].value;
         const settings = {

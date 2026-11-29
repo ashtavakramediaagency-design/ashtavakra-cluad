@@ -217,6 +217,18 @@ function checkPassword(pw) {
   const real = process.env.ADMIN_PASSWORD;
   return Boolean(real) && typeof pw === 'string' && safeEqual(pw, real);
 }
+// The admin can change the password from Settings; the new one is stored hashed in Redis and
+// replaces ADMIN_PASSWORD. Setting ADMIN_RESET=yes in the hosting settings ignores it (recovery).
+async function adminPasswordOk(pw) {
+  if (typeof pw !== 'string' || !pw) return false;
+  const reset = /^(1|yes|true)$/i.test(String(env().ADMIN_RESET || ''));
+  if (!reset && dbConfigured()) {
+    let stored = null; try { stored = await redis(['GET', 'admin:pass']); } catch {}
+    if (stored) return verifyPassword(pw, stored);
+  }
+  return checkPassword(pw);
+}
+async function setAdminPassword(pw) { await redis(['SET', 'admin:pass', hashPassword(pw)]); }
 function isAdmin(req) {
   const h = req.headers.authorization || '';
   return verifyToken(h.startsWith('Bearer ') ? h.slice(7) : '');
@@ -330,7 +342,7 @@ function send(res, status, data) {
 module.exports = {
   redis, dbConfigured, dbDiag, getRec, putRec, delRec, listRec,
   DEFAULT_CONTENT, DEFAULT_SETTINGS, deepMerge, mergeContent, getContent, getSettings,
-  createToken, checkPassword, isAdmin,
+  createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin,
   hashPassword, verifyPassword, createSession, destroySession, currentUser, publicUser,
   readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
 };

@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const {
   redis, dbConfigured, getRec, putRec, delRec, listRec, getContent, mergeContent, getSettings, deepMerge,
-  DEFAULT_SETTINGS, dbDiag, createToken, checkPassword, isAdmin, hashPassword, publicUser,
+  DEFAULT_SETTINGS, dbDiag, createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin, hashPassword, publicUser,
   readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
 } = require('./_lib');
 
@@ -132,7 +132,7 @@ module.exports = async (req, res) => {
   if (action === 'login') {
     if (!process.env.ADMIN_PASSWORD) return send(res, 503, { error: 'ADMIN_PASSWORD is not set in your hosting settings (Vercel or Cloudflare)' });
     if (dbConfigured() && (await rateLimited(req, 'admin-login', 10, 900).catch(() => false))) return send(res, 429, { error: 'Too many attempts. Wait 15 minutes.' });
-    if (!checkPassword(b.password)) {
+    if (!(await adminPasswordOk(b.password))) {
       await new Promise((r) => setTimeout(r, 800));
       return send(res, 401, { error: 'Wrong password' });
     }
@@ -146,6 +146,16 @@ module.exports = async (req, res) => {
   try {
     const rid = clean(b.id, 40);
     switch (action) {
+      case 'admin.password': {
+        if (await rateLimited(req, 'admin-pw', 5, 900)) return send(res, 429, { error: 'Too many attempts. Wait 15 minutes.' });
+        if (!(await adminPasswordOk(b.current))) return send(res, 400, { error: 'Current password is wrong' });
+        const nx = typeof b.next === 'string' ? b.next : '';
+        if (nx.length < 12 || nx.length > 128) return send(res, 400, { error: 'New password needs at least 12 characters' });
+        if (!/[A-Za-z]/.test(nx) || !/\d/.test(nx)) return send(res, 400, { error: 'Use letters and numbers in the new password' });
+        if (nx === b.current) return send(res, 400, { error: 'New password must be different' });
+        await setAdminPassword(nx);
+        return send(res, 200, { ok: true });
+      }
       // ---------- badges ----------
       case 'badges': {
         const [leads, meetings, requests, invoices, reviews, chats] = await Promise.all([
