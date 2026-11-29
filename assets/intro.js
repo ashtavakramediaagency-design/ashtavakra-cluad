@@ -14,7 +14,7 @@
   const el = document.createElement('div');
   el.id = 'am-intro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Welcome to Ashtavakra Media');
   const n = ITEMS.length;
-  el.innerHTML = `<div class="ai-bg"></div><div class="ai-ring">${ITEMS.map(([ic, label], i) => {
+  el.innerHTML = `<div class="ai-bg"></div><canvas class="ai-dna l" aria-hidden="true"></canvas><canvas class="ai-dna r" aria-hidden="true"></canvas><div class="ai-ring">${ITEMS.map(([ic, label], i) => {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2; const side = i % 4; // fly in from top, right, bottom, left in turn
     const from = [['0', '-70vh'], ['80vw', '0'], ['0', '70vh'], ['-80vw', '0']][side];
     return `<div class="ai-chip" style="--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)};--fx:${from[0]};--fy:${from[1]};--d:${(i * 0.07).toFixed(2)}s;--r:${((i % 2 ? 1 : -1) * (20 + (i * 13) % 40))}deg"><svg class="ic"><use href="/assets/icons.svg#i-${ic}"/></svg><span>${label}</span></div>`;
@@ -37,7 +37,8 @@
     <button type="button" class="ai-skip">Skip intro</button>`;
   if (reduced) el.classList.add('ai-static');
   document.documentElement.classList.add('ai-lock');
-  document.body ? document.body.appendChild(el) : document.addEventListener('DOMContentLoaded', () => document.body.appendChild(el));
+  const mount = () => { document.body.appendChild(el); if (window.AMDna) el.querySelectorAll('.ai-dna').forEach((c, i) => window.AMDna(c, { colors: i ? ['#f4dfbd', '#c8834a'] : ['#e3b778', '#a8622f'], twist: 2.2, speed: i ? 0.9 : 1.1 })); };
+  document.body ? mount() : document.addEventListener('DOMContentLoaded', mount);
   let closed = false;
   const close = () => { if (closed) return; closed = true; el.classList.add('ai-out'); document.documentElement.classList.remove('ai-lock'); setTimeout(() => el.remove(), 700); removeEventListener('keydown', onKey); };
   const onKey = (e) => { if (['Escape', 'Enter', ' '].includes(e.key)) close(); };

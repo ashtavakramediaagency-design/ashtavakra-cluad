@@ -45,6 +45,7 @@
 
     /* ---------------- auth ---------------- */
     const codeBg = window.AMCodeBg && $('#code-bg') ? window.AMCodeBg($('#code-bg')) : null;
+    const dnas = window.AMDna ? $$('.login-dna').map((c, i) => window.AMDna(c, { colors: i ? ['#86efac', '#22c55e'] : ['#4ade80', '#15803d'], rung: 'rgba(74,222,128,.35)', glow: '#22c55e', twist: 2.4, speed: i ? 0.8 : 1 })) : [];
     const loginLine = AM.bend($('#login-line'), { mode: 'manual', amp: 0.4, nodes: true });
     $('#pw').addEventListener('input', (e) => loginLine.set(Math.min(1, e.target.value.length / 12)));
     $('#login-form').addEventListener('submit', async (e) => {
@@ -54,7 +55,7 @@
       catch (ex) { err.textContent = ex.message; err.hidden = false; loginLine.set(0); }
       btn.disabled = false;
     });
-    function logout() { setToken(''); clearInterval(chatTimer); $('#app-view').hidden = true; $('#login-view').hidden = false; $('#pw').value = ''; if (codeBg) codeBg.start(); }
+    function logout() { setToken(''); clearInterval(chatTimer); $('#app-view').hidden = true; $('#login-view').hidden = false; $('#pw').value = ''; if (codeBg) codeBg.start(); dnas.forEach((d) => d.start()); }
     $('#logout').addEventListener('click', logout);
     $('#side-btn').addEventListener('click', () => $('#side').classList.toggle('hidden'));
 
@@ -128,7 +129,7 @@
     window.addEventListener('hashchange', render);
 
     async function start(dbOk) {
-      $('#login-view').hidden = true; $('#app-view').hidden = false; if (codeBg) codeBg.stop();
+      $('#login-view').hidden = true; $('#app-view').hidden = false; if (codeBg) codeBg.stop(); dnas.forEach((d) => d.stop());
       $('#db-warning').hidden = dbOk;
       await refreshBadges(); render();
       setInterval(() => { if (!document.hidden) refreshBadges(true); }, 15000);
@@ -456,13 +457,15 @@
       const poll = async () => {
         try {
           const r = await api('chat.get', { userId: sel, after: next });
-          r.messages.forEach((m) => { const mine = m.from === 'admin'; const d = el('div', `flex ${mine ? 'justify-end' : ''}`); d.innerHTML = `<div class="max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${mine ? 'rounded-br-md bg-saffron-500 text-ink-950' : 'rounded-bl-md bg-white/[0.07] text-stone-100'}"><p class="whitespace-pre-line break-words">${esc(m.text)}</p><p class="mt-1 text-[10px] opacity-60">${fmtDT(m.at)}</p></div>`; log.appendChild(d); });
+          r.messages.forEach((m) => { const mine = m.from === 'admin'; const d = el('div', `flex ${mine ? 'justify-end' : ''}`); d.innerHTML = `<div class="max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${mine ? 'rounded-br-md bg-saffron-500 text-ink-950' : 'rounded-bl-md bg-white/[0.07] text-stone-100'}">${m.text ? `<p class="whitespace-pre-line break-words">${esc(m.text)}</p>` : ''}<p class="mt-1 text-[10px] opacity-60">${fmtDT(m.at)}</p></div>`; if (m.att) d.firstChild.insertBefore(AM.att.render(m.att, (id) => api('att.get', { attId: id })), d.firstChild.firstChild); log.appendChild(d); });
           if (r.messages.length) log.scrollTop = log.scrollHeight; next = r.next;
         } catch {}
       };
       await poll(); refreshBadges();
       chatTimer = setInterval(() => { if (!document.hidden) poll(); }, 5000);
       const ta = $('#send textarea');
+      $('#send').classList.add('flex-wrap');
+      AM.att.composer($('#send'), { post: (body) => api(body.action, { ...body, userId: sel }), send: async (attId) => { await api('chat.send', { userId: sel, text: '', attId }); await poll(); } });
       ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#send').requestSubmit(); } });
       $('#send').addEventListener('submit', async (e) => { e.preventDefault(); const text = ta.value.trim(); if (!text) return; ta.value = ''; try { await api('chat.send', { userId: sel, text }); await poll(); } catch (ex) { fail(ex); ta.value = text; } });
     };

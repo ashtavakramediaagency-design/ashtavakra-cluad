@@ -10,6 +10,7 @@ const {
   readBody, clean, cleanMultiline, EMAIL_RE, id, rateLimited, sameOrigin, send, parseCookies, setCookie, sha,
 } = require('./_lib');
 const crypto = require('node:crypto');
+const { uploadChunk, attFor, readAtt } = require('./_att');
 
 /* ---------- website live chat ----------
    Logged-in clients use their own support thread; visitors get a private guest thread
@@ -26,13 +27,13 @@ async function chatOwner(req) {
   const m = meta ? JSON.parse(meta) : {};
   return { id: gid, name: m.name || 'Visitor', email: m.email || '', guest: true };
 }
-async function pushChat(owner, text, from) {
-  const msg = { from, text, at: Date.now() };
+async function pushChat(owner, text, from, att) {
+  const msg = { from, text, at: Date.now() }; if (att) msg.att = att;
   await redis(['RPUSH', `chat:${owner.id}`, JSON.stringify(msg)]);
   await redis(['LTRIM', `chat:${owner.id}`, '-1000', '-1']);
   const metaRaw = await redis(['HGET', 'chatmeta', owner.id]);
   const meta = metaRaw ? JSON.parse(metaRaw) : { unreadAdmin: 0, unreadClient: 0 };
-  Object.assign(meta, { name: owner.name, email: owner.email, guest: owner.guest, lastText: text.slice(0, 120), lastAt: msg.at, lastFrom: from, unreadAdmin: (meta.unreadAdmin || 0) + 1 });
+  Object.assign(meta, { name: owner.name, email: owner.email, guest: owner.guest, lastText: (text || (att ? '📎 ' + att.name : '')).slice(0, 120), lastAt: msg.at, lastFrom: from, unreadAdmin: (meta.unreadAdmin || 0) + 1 });
   if (owner.page) meta.page = owner.page;
   await redis(['HSET', 'chatmeta', owner.id, JSON.stringify(meta)]);
   return msg;
@@ -91,6 +92,10 @@ module.exports = async (req, res) => {
         const { phone, whatsapp, ...publicContact } = content.contact || {};
         return res.status(200).json({ ...content, contact: publicContact, reviews, booking: { enabled: settings.booking.enabled && dbConfigured() } });
       }
+      if (action === 'att') {
+        const owner = await chatOwner(req); if (!owner) return send(res, 403, { error: 'Not allowed' });
+        try { return send(res, 200, await readAtt(String(req.query.id || ''), owner.id)); } catch (e) { return send(res, e.status || 500, { error: e.message }); }
+      }
       if (action === 'chat') {
         if (!dbConfigured()) return send(res, 200, { messages: [], started: false });
         const owner = await chatOwner(req);
@@ -120,9 +125,15 @@ module.exports = async (req, res) => {
     if (b.website) return send(res, 200, { ok: true }); // honeypot field: silently drop bots
     const action = String(b.action || '');
 
+    if (action === 'att.upload') {
+      const owner = await chatOwner(req); if (!owner) return send(res, 400, { error: 'Start the chat first, then attach files' });
+      if (Number(b.index) === 0 && await rateLimited(req, 'att', 30, 3600, owner.id)) return send(res, 429, { error: 'Too many files — please wait a little' });
+      try { return send(res, 200, await uploadChunk(owner.id, b)); } catch (e) { return send(res, e.status || 500, { error: e.message }); }
+    }
+
     if (action === 'chat.start' || action === 'chat.send') {
       const text = cleanMultiline(b.text, 2000);
-      if (!text) return send(res, 400, { error: 'Please type a message' });
+      if (!text && !(action === 'chat.send' && b.attId)) return send(res, 400, { error: 'Please type a message' });
       let owner = await chatOwner(req);
       if (!owner) {
         if (action !== 'chat.start') return send(res, 400, { error: 'Please start the chat first' });
@@ -137,7 +148,8 @@ module.exports = async (req, res) => {
         owner = { id: gid, name, email, guest: true, page: clean(b.page, 120) };
       }
       if (await rateLimited(req, 'chat', 20, 60, owner.id)) return send(res, 429, { error: 'You are sending messages too fast' });
-      const message = await pushChat(owner, text, 'client');
+      let att = null; if (b.attId) { try { att = await attFor(owner.id, b.attId); } catch (e) { return send(res, 400, { error: e.message }); } }
+      const message = await pushChat(owner, text, 'client', att);
       return send(res, 200, { message, name: owner.name });
     }
 

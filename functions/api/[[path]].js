@@ -6,7 +6,7 @@ import clientHandler from '../../api/client.js';
 import adminHandler from '../../api/admin.js';
 
 const HANDLERS = { public: publicHandler, auth: authHandler, client: clientHandler, admin: adminHandler };
-const MAX_BODY = 256 * 1024;
+const MAX_BODY = 1024 * 1024;
 
 export async function onRequest({ request, env, params }) {
   // expose Cloudflare environment variables to the shared code (it reads process.env)

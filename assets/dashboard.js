@@ -275,6 +275,7 @@
         <p class="rounded-xl bg-white/[0.04] p-3 text-xs leading-relaxed text-stone-400">🙏 <b class="text-stone-200">A small request:</b> for questions, updates or anything you need, please send us a WhatsApp message — we reply quickly and keep a record for you. Kindly keep phone calls for urgent matters only, so that we can give every client our full attention.</p>
       </div>`;
     }
+    const fetchAtt = async (id) => { const r = await fetch('/api/public?action=att&id=' + encodeURIComponent(id), { credentials: 'same-origin' }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Could not load file'); return d; };
     function support(v) {
       v.innerHTML = section('Live support', 'Chat with our team — we usually reply within working hours (10am–7pm IST).') + `
         <div class="grid gap-5 xl:grid-cols-[1fr_260px]">
@@ -294,7 +295,8 @@
       const bubble = (m) => {
         const mine = m.from === 'client';
         const d = el('div', `flex ${mine ? 'justify-end' : 'justify-start'}`);
-        d.innerHTML = `<div class="max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${mine ? 'rounded-br-md bg-saffron-500 text-ink-950' : 'rounded-bl-md bg-white/[0.07] text-stone-100'}"><p class="whitespace-pre-line break-words">${esc(m.text)}</p><p class="mt-1 text-[10px] ${mine ? 'text-ink-950/60' : 'text-stone-500'}">${new Date(m.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p></div>`;
+        d.innerHTML = `<div class="max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${mine ? 'rounded-br-md bg-saffron-500 text-ink-950' : 'rounded-bl-md bg-white/[0.07] text-stone-100'}">${m.text ? `<p class="whitespace-pre-line break-words">${esc(m.text)}</p>` : ''}<p class="mt-1 text-[10px] ${mine ? 'text-ink-950/60' : 'text-stone-500'}">${new Date(m.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p></div>`;
+        if (m.att) d.firstChild.insertBefore(AM.att.render(m.att, fetchAtt), d.firstChild.firstChild);
         return d;
       };
       async function poll() {
@@ -308,6 +310,8 @@
       }
       poll(); chatTimer = setInterval(() => { if (!document.hidden) poll(); }, 4000);
       const f = $('#chat-form'); const ta = $('textarea', f);
+      f.classList.add('flex-wrap');
+      AM.att.composer(f, { post: (body) => AM.api('/api/public', body), send: async (attId) => { await AM.api('/api/client', { action: 'chat.send', text: '', attId }); await poll(); } });
       ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } });
       f.addEventListener('submit', async (e) => {
         e.preventDefault(); const text = ta.value.trim(); if (!text) return;

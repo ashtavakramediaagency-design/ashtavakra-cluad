@@ -6,6 +6,7 @@ const {
   DEFAULT_SETTINGS, dbDiag, createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin, hashPassword, publicUser,
   readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
 } = require('./_lib');
+const { uploadChunk, attFor, readAtt } = require('./_att');
 
 const LEAD_STATUSES = ['new', 'contacted', 'in-progress', 'won', 'lost'];
 const MEETING_STATUSES = ['pending', 'confirmed', 'done', 'cancelled', 'no-show'];
@@ -346,6 +347,8 @@ module.exports = async (req, res) => {
       case 'project.delete': await delRec('projects', rid); return send(res, 200, { ok: true });
 
       // ---------- live support ----------
+      case 'att.upload': { const uid = clean(b.userId, 40); if (!uid) return send(res, 400, { error: 'Pick a conversation' }); try { return send(res, 200, await uploadChunk(uid, b)); } catch (e) { return send(res, e.status || 500, { error: e.message }); } }
+      case 'att.get': { try { return send(res, 200, await readAtt(String(b.attId || ''), null)); } catch (e) { return send(res, e.status || 500, { error: e.message }); } }
       case 'chat.delete': { const uid = clean(b.userId, 40); await redis(['DEL', `chat:${uid}`]); await redis(['HDEL', 'chatmeta', uid]); return send(res, 200, { ok: true }); }
       case 'client.contact': {
         const u = await getRec('users', rid); if (!u) return send(res, 404, { error: 'Client not found' });
@@ -371,13 +374,15 @@ module.exports = async (req, res) => {
         const uid = clean(b.userId, 40);
         let u = await getRec('users', uid);
         if (!u) { const gm = await redis(['HGET', 'chatmeta', uid]); if (!gm) return send(res, 404, { error: 'Chat not found' }); const g = JSON.parse(gm); u = { name: g.name, email: g.email, guest: true }; }
-        const text = cleanMultiline(b.text, 2000); if (!text) return send(res, 400, { error: 'Message is empty' });
-        const msg = { from: 'admin', text, at: Date.now() };
+        const text = cleanMultiline(b.text, 2000);
+        let att = null; if (b.attId) { try { att = await attFor(uid, b.attId); } catch (e) { return send(res, 400, { error: e.message }); } }
+        if (!text && !att) return send(res, 400, { error: 'Message is empty' });
+        const msg = { from: 'admin', text, at: Date.now() }; if (att) msg.att = att;
         await redis(['RPUSH', `chat:${uid}`, JSON.stringify(msg)]);
         await redis(['LTRIM', `chat:${uid}`, '-1000', '-1']);
         const metaRaw = await redis(['HGET', 'chatmeta', uid]);
         const meta = metaRaw ? JSON.parse(metaRaw) : { unreadAdmin: 0, unreadClient: 0 };
-        Object.assign(meta, { name: u.name, email: u.email, guest: !!u.guest, lastText: text.slice(0, 120), lastAt: msg.at, lastFrom: 'admin', unreadClient: (meta.unreadClient || 0) + 1 });
+        Object.assign(meta, { name: u.name, email: u.email, guest: !!u.guest, lastText: (text || '📎 ' + att.name).slice(0, 120), lastAt: msg.at, lastFrom: 'admin', unreadClient: (meta.unreadClient || 0) + 1 });
         await redis(['HSET', 'chatmeta', uid, JSON.stringify(meta)]);
         return send(res, 200, { message: msg });
       }

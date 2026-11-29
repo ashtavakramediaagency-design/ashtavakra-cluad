@@ -5,6 +5,7 @@ const {
   hashPassword, verifyPassword, readBody, clean, cleanMultiline, num, id, rateLimited, sameOrigin, send, getContent,
 } = require('./_lib');
 const { profileFrom, validateProfile, passwordProblem } = require('./auth');
+const { attFor } = require('./_att');
 
 const SERVICES = ['Brand Identity', 'Social Media Management', 'Reels & Video Production', 'Meta & Google Ads', 'Website Development', 'SEO & Local SEO', 'Lead Generation', 'Content & Graphic Design', 'WhatsApp Business API', 'App / Software Development', 'Something else'];
 
@@ -110,14 +111,15 @@ module.exports = async (req, res) => {
 
       case 'chat.send': {
         const text = cleanMultiline(b.text, 2000);
-        if (!text) return send(res, 400, { error: 'Message is empty' });
+        let att = null; if (b.attId) { try { att = await attFor(user.id, b.attId); } catch (e) { return send(res, 400, { error: e.message }); } }
+        if (!text && !att) return send(res, 400, { error: 'Message is empty' });
         if (await rateLimited(req, 'chat', 30, 60, user.id)) return send(res, 429, { error: 'You are sending messages too fast' });
-        const msg = { from: 'client', text, at: Date.now() };
+        const msg = { from: 'client', text, at: Date.now() }; if (att) msg.att = att;
         await redis(['RPUSH', `chat:${user.id}`, JSON.stringify(msg)]);
         await redis(['LTRIM', `chat:${user.id}`, '-1000', '-1']);
         const metaRaw = await redis(['HGET', 'chatmeta', user.id]);
         const meta = metaRaw ? JSON.parse(metaRaw) : { unreadAdmin: 0, unreadClient: 0 };
-        Object.assign(meta, { name: user.name, email: user.email, lastText: text.slice(0, 120), lastAt: msg.at, lastFrom: 'client', unreadAdmin: (meta.unreadAdmin || 0) + 1 });
+        Object.assign(meta, { name: user.name, email: user.email, lastText: (text || '📎 ' + att.name).slice(0, 120), lastAt: msg.at, lastFrom: 'client', unreadAdmin: (meta.unreadAdmin || 0) + 1 });
         await redis(['HSET', 'chatmeta', user.id, JSON.stringify(meta)]);
         return send(res, 200, { message: msg });
       }

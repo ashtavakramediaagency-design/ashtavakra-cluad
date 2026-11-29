@@ -46,6 +46,15 @@
 
   /* ---------------- the eight-bends line ---------------- */
   let bendSeq = 0;
+  const bendJobs = new Set(); let bendRaf = 0, bendLast = 0;
+  const lowPower = (navigator.hardwareConcurrency || 4) <= 4 || window.matchMedia('(pointer:coarse)').matches;
+  const BEND_FRAME = lowPower ? 1000 / 20 : 1000 / 40;
+  function bendTick(now) {
+    bendRaf = requestAnimationFrame(bendTick);
+    if (now - bendLast < BEND_FRAME || document.hidden) return; bendLast = now;
+    bendJobs.forEach((fn) => fn(now));
+  }
+  const bendStart = () => { if (!bendRaf) bendRaf = requestAnimationFrame(bendTick); };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const easeIO = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
   function smoothPath(pts) {
@@ -92,7 +101,7 @@
     const jitter = Array.from({ length: N + 2 }, (_, i) => 0.75 + ((i * 37) % 10) / 40);
     // the travelling light changes colour every time it touches a numbered bend
     const PULSE = ['#fff7ed', '#f59e0b', '#22c55e', '#38bdf8', '#a78bfa', '#f43f5e', '#e3b778', '#2dd4bf', '#fb7185'];
-    let pulseIdx = 0, lastHit = -1;
+    let pulseIdx = 0, lastHit = -1, hitTick = 0, settled = false;
     function size() {
       const r = box.getBoundingClientRect(); W = Math.max(10, r.width); H = Math.max(10, r.height);
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -130,7 +139,7 @@
       main.setAttribute('stroke-dasharray', `${drawn} 1`);
       pulse.setAttribute('stroke-dashoffset', String(-((time * 0.22) % 1)));
       pulse.style.opacity = drawn < 1 ? 0 : 1;
-      if (nodes.length && drawn >= 1 && !reduced) {
+      if (nodes.length && drawn >= 1 && !reduced && (++hitTick % 4 === 0)) {
         try {
           const total = main.getTotalLength(); const f = (time * 0.22) % 1;
           const head = main.getPointAtLength(Math.min(total, (f + 0.05) * total));
@@ -160,20 +169,24 @@
       target = clamp(target, 0, 1);
     }
     function loop(now) {
-      if (visible && !document.hidden) { if (opt.mode === 'scroll') scrollTarget(); render(now); }
-      raf = requestAnimationFrame(loop);
+      if (!visible) return;
+      if (opt.mode === 'scroll') scrollTarget();
+      // hover / manual / scroll lines stop redrawing once they have settled
+      if (opt.mode !== 'auto' && drawn >= 1 && Math.abs(target - p) < 0.002) { if (settled) return; settled = true; }
+      else settled = false;
+      render(now);
     }
-    let raf;
+    let raf = 0;
     size();
     new ResizeObserver(size).observe(box);
     new IntersectionObserver((en) => { visible = en[0].isIntersecting; }, { rootMargin: '80px' }).observe(box);
     if (opt.mode === 'hover') { const host = opt.hoverHost || box; host.addEventListener('pointerenter', () => (target = 1)); host.addEventListener('pointerleave', () => (target = 0)); }
     if (reduced) { p = target = opt.mode === 'manual' ? opt.start : 1; render(performance.now()); }
-    else raf = requestAnimationFrame(loop);
+    else { bendJobs.add(loop); bendStart(); }
     return {
-      set(v) { target = clamp(v, 0, 1); if (reduced) { p = target; render(performance.now()); } },
+      set(v) { target = clamp(v, 0, 1); settled = false; if (reduced) { p = target; render(performance.now()); } },
       get value() { return p; },
-      destroy() { cancelAnimationFrame(raf); svg.remove(); },
+      destroy() { bendJobs.delete(loop); svg.remove(); },
     };
   };
 
@@ -342,10 +355,103 @@
   // auto-refresh helper: true when the person is not in the middle of typing or editing
   AM.idle = () => { const a = document.activeElement; const typing = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && a.closest('#view'); const drawerOpen = document.querySelector('#drawer:not([hidden]), #pay-modal:not([hidden])'); return !typing && !drawerOpen; };
 
+  /* ---------------- chat attachments: photo, file, voice note ---------------- */
+  AM.att = (() => {
+    const CHUNK = 600 * 1024;
+    const MAX = 5 * 1024 * 1024;
+    const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+    // photos are resized to ≤1600 px JPEG so they upload fast on mobile data
+    async function shrink(file) {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 350 * 1024) return file;
+      try {
+        const bmp = await createImageBitmap(file); const r = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement('canvas'); c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82));
+        return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+      } catch { return file; }
+    }
+    const b64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+    async function upload(file, post, onProgress) {
+      file = await shrink(file);
+      if (file.size > MAX) throw new Error('File is too large (max 5 MB)');
+      const data = await b64(file); const total = Math.max(1, Math.ceil(data.length / CHUNK)); let attId = '';
+      for (let i = 0; i < total; i++) {
+        const r = await post({ action: 'att.upload', index: i, total, attId, name: file.name || 'file', type: file.type || 'application/octet-stream', size: file.size, data: data.slice(i * CHUNK, (i + 1) * CHUNK) });
+        attId = r.attId; onProgress && onProgress((i + 1) / total);
+      }
+      return attId;
+    }
+    // renders an attachment inside a chat bubble; the file is fetched only when needed
+    const cache = new Map();
+    function render(att, fetchFile) {
+      const box = AM.el('div', 'chat-att');
+      const get = async () => { if (!cache.has(att.id)) cache.set(att.id, fetchFile(att.id).then((d) => { const bin = atob(d.data); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u8], { type: d.type })); })); return cache.get(att.id); };
+      if (/^image\//.test(att.type)) {
+        box.innerHTML = `<button type="button" class="chat-img" aria-label="Open photo"><span>Loading photo…</span></button>`;
+        get().then((u) => { const b = $('.chat-img', box); b.innerHTML = `<img src="${u}" alt="${AM.esc(att.name)}">`; b.onclick = () => window.open(u, '_blank', 'noopener'); }).catch(() => ($('.chat-img span', box).textContent = 'Photo unavailable'));
+      } else if (/^audio\//.test(att.type)) {
+        box.innerHTML = `<div class="chat-voice">${AM.icon('play')}<span>Voice note · ${kb(att.size)}</span></div>`;
+        get().then((u) => { box.innerHTML = `<audio controls preload="metadata" src="${u}"></audio>`; }).catch(() => {});
+      } else if (/^video\//.test(att.type)) {
+        box.innerHTML = `<div class="chat-voice">${AM.icon('film')}<span>Video · ${kb(att.size)}</span></div>`;
+        get().then((u) => { box.innerHTML = `<video controls preload="metadata" playsinline src="${u}"></video>`; }).catch(() => {});
+      } else {
+        box.innerHTML = `<button type="button" class="chat-file">${AM.icon('file', 'ic h-5 w-5')}<span><b>${AM.esc(att.name)}</b><small>${kb(att.size)} · tap to download</small></span></button>`;
+        $('.chat-file', box).onclick = async () => { try { const u = await get(); const a = document.createElement('a'); a.href = u; a.download = att.name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { AM.toast(e.message || 'Could not download', 'err'); } };
+      }
+      return box;
+    }
+    // adds 📎 file, 📷 photo and 🎤 voice buttons to a chat form. send(attId, label) posts the message.
+    function composer(form, { post, send }) {
+      const bar = AM.el('div', 'chat-tools');
+      bar.innerHTML = `<label class="chat-tool" title="Send a photo">${AM.icon('image')}<input type="file" accept="image/*" hidden></label>
+        <label class="chat-tool" title="Send a file (PDF, Word, Excel, ZIP…)">${AM.icon('clip')}<input type="file" accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt,.csv" hidden></label>
+        <button type="button" class="chat-tool chat-mic" title="Record a voice note">${AM.icon('mic')}</button><span class="chat-status" aria-live="polite"></span>`;
+      form.prepend(bar);
+      const status = $('.chat-status', bar);
+      const go = async (file) => {
+        if (!file) return;
+        status.textContent = 'Uploading…'; form.classList.add('busy');
+        try { const id = await upload(file, post, (p) => (status.textContent = `Uploading ${Math.round(p * 100)}%`)); await send(id); status.textContent = ''; }
+        catch (e) { status.textContent = ''; AM.toast(e.message || 'Upload failed', 'err'); }
+        finally { form.classList.remove('busy'); }
+      };
+      $$('input[type=file]', bar).forEach((inp) => inp.addEventListener('change', () => { const f = inp.files[0]; inp.value = ''; go(f); }));
+      // voice notes: tap to start, tap again to send (max 2 minutes)
+      let rec = null, chunks = [], t0 = 0, timer = null;
+      const mic = $('.chat-mic', bar);
+      mic.addEventListener('click', async () => {
+        if (rec) { rec.stop(); return; }
+        if (!navigator.mediaDevices || !window.MediaRecorder) return AM.toast('Voice notes need a recent Chrome, Edge or Safari', 'err');
+        let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return AM.toast('Microphone permission is needed for voice notes', 'err'); }
+        const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
+        rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined); chunks = [];
+        rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        rec.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop()); clearInterval(timer); mic.classList.remove('rec'); const secs = (Date.now() - t0) / 1000; rec = null;
+          if (secs < 1) { status.textContent = ''; return; }
+          const mime = (chunks[0] && chunks[0].type) || type || 'audio/webm'; const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+          go(new File(chunks, `voice-note-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.${ext}`, { type: mime.split(';')[0] }));
+        };
+        rec.start(); t0 = Date.now(); mic.classList.add('rec');
+        timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); status.textContent = `● Recording ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} — tap mic to send`; if (s >= 120) rec && rec.stop(); }, 250);
+      });
+    }
+    return { upload, render, composer };
+  })();
+
   /* ---------------- live chat widget (public pages) ---------------- */
   AM.chat = (() => {
     let box, open = false, next = 0, started = false, timer = null, unread = 0, lastCount = 0;
     const fmtT = (t) => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    const fetchAtt = async (id) => { const r = await fetch('/api/public?action=att&id=' + encodeURIComponent(id), { credentials: 'same-origin' }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Could not load file'); return d; };
+    // keep the chat box above the on-screen keyboard on phones
+    function fitViewport() {
+      if (!box || box.hidden) return; const vv = window.visualViewport; if (!vv || innerWidth > 640) { box.style.removeProperty('--vvh'); box.style.removeProperty('--vvt'); return; }
+      box.style.setProperty('--vvh', vv.height + 'px'); box.style.setProperty('--vvt', vv.offsetTop + 'px');
+      const log = $('.am-chat-log', box); if (log) log.scrollTop = log.scrollHeight;
+    }
     function build() {
       if (box) return;
       const btn = AM.el('button', 'am-chat-btn no-print'); btn.type = 'button'; btn.setAttribute('aria-label', 'Live chat with Ashtavakra Media');
@@ -371,6 +477,9 @@
         catch (ex) { err.textContent = ex.message; err.hidden = false; } finally { b.disabled = false; }
       });
       const sf = $('.am-chat-send', box), ta = $('textarea', sf);
+      AM.att.composer(sf, { post: (body) => AM.api('/api/public', body), send: async (attId) => { await AM.api('/api/public', { action: 'chat.send', text: '', attId }); await poll(); } });
+      if (window.visualViewport) { visualViewport.addEventListener('resize', fitViewport); visualViewport.addEventListener('scroll', fitViewport); }
+      ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; });
       ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sf.requestSubmit(); } });
       sf.addEventListener('submit', async (e) => {
         e.preventDefault(); const text = ta.value.trim(); if (!text) return; ta.value = ''; ta.disabled = true;
@@ -381,7 +490,7 @@
     }
     function showThread() { $('.am-chat-start', box).hidden = true; $('.am-chat-send', box).hidden = false; }
     function toggle(v) {
-      open = v; box.hidden = !v; document.body.classList.toggle('am-chat-open', v);
+      open = v; box.hidden = !v; document.body.classList.toggle('am-chat-open', v); document.documentElement.classList.toggle('am-chat-lock', v && innerWidth <= 640); fitViewport();
       if (v) { unread = 0; paintDot(); const f = started ? $('.am-chat-send textarea', box) : $('.am-chat-start input', box); setTimeout(() => f && f.focus(), 50); poll(); }
       schedule();
     }
@@ -394,7 +503,7 @@
           started = true; showThread();
           const log = $('.am-chat-log', box);
           if (first && !next && !d.messages.length) log.innerHTML = '';
-          d.messages.forEach((m) => { const mine = m.from === 'client'; const row = AM.el('div', 'am-msg ' + (mine ? 'me' : 'them')); row.innerHTML = `<p>${AM.esc(m.text)}</p><time>${fmtT(m.at)}</time>`; log.appendChild(row); if (!mine && !first && !open) unread++; });
+          d.messages.forEach((m) => { const mine = m.from === 'client'; const row = AM.el('div', 'am-msg ' + (mine ? 'me' : 'them')); row.innerHTML = `${m.text ? `<p>${AM.esc(m.text)}</p>` : ''}<time>${fmtT(m.at)}</time>`; if (m.att) row.insertBefore(AM.att.render(m.att, fetchAtt), row.firstChild); log.appendChild(row); if (!mine && !first && !open) unread++; });
           if (d.messages.length) { log.scrollTop = log.scrollHeight; next = d.next; }
           if (!d.messages.length && !log.children.length) log.innerHTML = '';
           if (d.messages.some((m) => m.from === 'admin') && !open && !first) { paintDot(); }
