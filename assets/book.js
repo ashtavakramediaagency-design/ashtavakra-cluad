@@ -19,7 +19,8 @@
 
     const istToDate = (date, time) => new Date(`${date}T${time}:00+05:30`);
     const localLabel = (date, time) => istToDate(date, time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const longDate = (d) => new Date(d + 'T12:00:00+05:30').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+    const bookingDate = (d, format) => istToDate(d, '12:00').toLocaleDateString('en-IN', { ...format, timeZone: 'Asia/Kolkata' });
+    const longDate = (d) => bookingDate(d, { weekday: 'long', day: 'numeric', month: 'long' });
 
     // prefill for logged-in clients
     AM.api('/api/auth').then(({ user }) => {
@@ -36,10 +37,9 @@
 
     const dayBox = $('#days');
     days.forEach((d) => {
-      const dt = new Date(d + 'T12:00:00+05:30');
       const b = el('button', 'flex w-20 flex-none flex-col items-center rounded-2xl border border-white/10 bg-white/[0.03] py-3 transition hover:border-saffron-400/60');
       b.type = 'button'; b.dataset.d = d;
-      b.innerHTML = `<span class="text-[11px] uppercase text-stone-400">${dt.toLocaleDateString('en-IN', { weekday: 'short' })}</span><span class="font-display text-2xl font-bold text-white">${dt.getDate()}</span><span class="text-[11px] text-stone-400">${dt.toLocaleDateString('en-IN', { month: 'short' })}</span>`;
+      b.innerHTML = `<span class="text-[11px] uppercase text-stone-400">${bookingDate(d, { weekday: 'short' })}</span><span class="font-display text-2xl font-bold text-white">${bookingDate(d, { day: 'numeric' })}</span><span class="text-[11px] text-stone-400">${bookingDate(d, { month: 'short' })}</span>`;
       b.addEventListener('click', () => pickDate(d));
       dayBox.appendChild(b);
     });

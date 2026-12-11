@@ -6,7 +6,7 @@
     const AM = window.AM; const { $, $$ } = AM;
     const line = AM.bend($('#progress-line'), { mode: 'manual', amp: 0.4, rise: true, nodes: true, width: 4 });
     const next = new URLSearchParams(location.search).get('next');
-    const safeNext = next && /^\/[a-z0-9/_-]*$/i.test(next) ? next : '/dashboard';
+    const safeNext = next && /^\/dashboard(?:#[a-z-]+)?$/i.test(next) ? next : '/dashboard';
 
     $$('.pw-toggle').forEach((b) => b.addEventListener('click', () => {
       const i = b.parentElement.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password';
@@ -17,7 +17,7 @@
     AM.api('/api/auth').then(({ user }) => { if (user) { AM.setUser(user); location.replace(safeNext); } }).catch(() => {});
 
     function progress(form) {
-      const fields = $$('input[required], select[required]', form).filter((f) => f.type !== 'checkbox' || true);
+      const fields = $$('input[required], select[required]', form);
       const filled = fields.filter((f) => (f.type === 'checkbox' ? f.checked : String(f.value).trim().length > 0)).length;
       line.set(fields.length ? filled / fields.length : 0);
     }
@@ -78,12 +78,9 @@
       }
       if (n === 2) {
         if (!(+d.age >= 18 && +d.age <= 120)) return 'You must be 18 or older to create an account';
-        if (!d.gender) return 'Please choose your gender';
         const a = addr.validate(); if (a) return a;
       }
       if (n === 3) {
-        if (!(d.occupation || '').trim()) return 'Please tell us what work you do';
-        if (!d.turnover) return 'Please choose your yearly turnover';
         if (!d.consent) return 'Please accept the Terms and Privacy policy';
       }
       return '';

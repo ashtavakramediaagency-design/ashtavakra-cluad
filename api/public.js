@@ -80,19 +80,25 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
       const action = String((req.query && req.query.action) || 'content');
+      if (action === 'theme') {
+        const { theme } = await getContent();
+        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, must-revalidate');
+        return res.status(200).json({ theme });
+      }
       if (action === 'content') {
-        const content = await getContent();
-        const settings = await getSettings();
-        let reviews = [];
-        if (dbConfigured()) {
-          try {
-            reviews = (await listRec('reviews', (r) => r.approved)).slice(0, 12)
-              .map(({ name, rating, message, createdAt }) => ({ name, rating, message, createdAt }));
-          } catch { reviews = []; }
-        }
-        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+        const [content, settings, approved] = await Promise.all([
+          getContent(),
+          getSettings(),
+          dbConfigured() ? listRec('reviews', (r) => r.approved).catch(() => []) : [],
+        ]);
+        const reviews = approved.slice(0, 12)
+          .map(({ name, rating, message, createdAt }) => ({ name, rating, message, createdAt }));
+        // Older site content could contain a second, independently edited discount.
+        const stats = content.stats.map((stat) => /^off your first project[.!]?$/i.test(String(stat?.label || '').trim())
+          ? { value: '1', suffix: ':1', label: 'Direct founder access' } : stat);
+        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, must-revalidate');
         const { phone, whatsapp, ...publicContact } = content.contact || {};
-        return res.status(200).json({ ...content, contact: publicContact, reviews, booking: { enabled: settings.booking.enabled && dbConfigured() } });
+        return res.status(200).json({ ...content, stats, contact: publicContact, reviews, booking: { enabled: settings.booking.enabled && dbConfigured() } });
       }
       if (action === 'quote') {
         const q = await getRec('quotes', clean(req.query.id, 40));

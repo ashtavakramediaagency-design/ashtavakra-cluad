@@ -8,7 +8,7 @@
     let token = ''; try { token = localStorage.getItem(KEY) || ''; } catch {}
     const setToken = (t) => { token = t; try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch {} };
     const C = {}; // cache: leads, clients, meetings, requests, invoices, projects, reviews, ledger, settings, content
-    let badges = {}; let chatTimer = null;
+    let badges = {}; let chatTimer = null; let badgeTimer;
 
     async function api(action, params = {}) {
       const res = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ action, ...params }) });
@@ -44,18 +44,21 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
 
     /* ---------------- auth ---------------- */
-    const codeBg = window.AMCodeBg && $('#code-bg') ? window.AMCodeBg($('#code-bg')) : null;
-    const dnas = window.AMDna ? $$('.login-dna').map((c, i) => window.AMDna(c, { colors: i ? ['#86efac', '#22c55e'] : ['#4ade80', '#15803d'], rung: 'rgba(74,222,128,.35)', glow: '#22c55e', twist: 2.4, speed: i ? 0.8 : 1 })) : [];
-    const loginLine = AM.bend($('#login-line'), { mode: 'manual', amp: 0.4, nodes: true });
-    $('#pw').addEventListener('input', (e) => loginLine.set(Math.min(1, e.target.value.length / 12)));
     $('#login-form').addEventListener('submit', async (e) => {
       e.preventDefault(); const err = $('#login-error'); err.hidden = true;
       const btn = e.target.querySelector('button'); btn.disabled = true;
-      try { const d = await api('login', { password: $('#pw').value }); setToken(d.token); loginLine.set(1); start(d.dbConfigured); }
-      catch (ex) { err.textContent = ex.message; err.hidden = false; loginLine.set(0); }
+      try { const d = await api('login', { password: $('#pw').value }); setToken(d.token); start(d.dbConfigured); }
+      catch (ex) { err.textContent = ex.message; err.hidden = false; }
       btn.disabled = false;
     });
-    function logout() { setToken(''); clearInterval(chatTimer); $('#app-view').hidden = true; $('#login-view').hidden = false; $('#pw').value = ''; if (codeBg) codeBg.start(); dnas.forEach((d) => d.start()); }
+    function logout() {
+      setToken('');
+      clearInterval(chatTimer);
+      clearInterval(badgeTimer);
+      $('#app-view').hidden = true;
+      $('#login-view').hidden = false;
+      $('#pw').value = '';
+    }
     $('#logout').addEventListener('click', logout);
     $('#side-btn').addEventListener('click', () => $('#side').classList.toggle('hidden'));
 
@@ -106,9 +109,17 @@
     const BADGE_LABEL = { quotes: 'Quotation accepted', leads: 'New lead', meetings: 'New meeting booked', requests: 'New service request', invoices: 'Payment to verify', reviews: 'New review', chats: 'New support message' };
     const SECTION_OF = { quotes: 'quotes', leads: 'leads', meetings: 'meetings', requests: 'requests', invoices: 'billing', reviews: 'reviews', chats: 'support' };
     let firstBadges = true;
+    let fetchingBadges = false;
     async function refreshBadges(auto) {
+      if (!token || fetchingBadges) return;
+      fetchingBadges = true;
       try {
         const nb = await api('badges'); const old = badges; badges = nb; nav();
+        $$('[data-overview-badge]').forEach((label) => {
+          const count = nb[label.dataset.overviewBadge] || 0;
+          label.textContent = count;
+          label.className = count ? 'b-orange' : 'b-gray';
+        });
         const total = Object.values(nb).reduce((a, n) => a + (+n || 0), 0); AM.tabBadge(total);
         if (!firstBadges && auto) {
           const grown = Object.keys(BADGE_LABEL).filter((k) => (+nb[k] || 0) > (+old[k] || 0));
@@ -118,7 +129,7 @@
           }
         }
         firstBadges = false;
-      } catch {}
+      } catch {} finally { fetchingBadges = false; }
     }
     async function render() {
       clearInterval(chatTimer); chatTimer = null;
@@ -128,12 +139,16 @@
     }
     window.addEventListener('hashchange', render);
 
-    async function start(dbOk) {
-      $('#login-view').hidden = true; $('#app-view').hidden = false; if (codeBg) codeBg.stop(); dnas.forEach((d) => d.stop());
+    function start(dbOk) {
+      $('#login-view').hidden = true; $('#app-view').hidden = false;
       $('#db-warning').hidden = dbOk;
-      await refreshBadges(); render();
-      setInterval(() => { if (!document.hidden) refreshBadges(true); }, 15000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshBadges(true); });
+      firstBadges = true;
+      render();
+      if (dbOk) {
+        refreshBadges();
+        clearInterval(badgeTimer);
+        badgeTimer = setInterval(() => { if (!document.hidden) refreshBadges(true); }, 30000);
+      }
       try { if ('Notification' in window && Notification.permission === 'default') document.addEventListener('click', function ask() { Notification.requestPermission().catch(() => {}); document.removeEventListener('click', ask); }, { once: true }); } catch {}
     }
     const load = async (key, action, prop) => (C[key] = (await api(action))[prop || key]);
@@ -143,19 +158,15 @@
 
     /* ---------------- overview ---------------- */
     SECTIONS.home = async (v) => {
-      const [meetings, invoices, ledger, clients] = await Promise.all([load('meetings', 'meetings.list'), load('invoices', 'invoices.list'), load('ledger', 'ledger.list', 'entries'), load('clients', 'clients.list')]);
-      const m = today().slice(0, 7);
-      const inc = ledger.filter((e) => e.type === 'income' && e.date.startsWith(m)).reduce((s, e) => s + e.amount, 0);
-      const exp = ledger.filter((e) => e.type === 'expense' && e.date.startsWith(m)).reduce((s, e) => s + e.amount, 0);
-      const due = invoices.filter((i) => i.status === 'due' || i.status === 'verifying').reduce((s, i) => s + i.total, 0);
-      const upcoming = meetings.filter((x) => ['pending', 'confirmed'].includes(x.status) && x.date >= today()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 6);
+      const { income: inc, expense: exp, due, upcoming, clientCount } = await api('overview');
+      if (route() !== 'home' || !token) return;
       v.innerHTML = head('Overview', new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + `
         <div class="card relative mb-5 overflow-hidden p-6"><p class="text-sm text-saffron-300">This month's profit line</p><p class="font-display text-3xl font-bold text-white">${inr(inc - exp)}</p><div class="relative mt-2 h-24" id="home-line"></div></div>
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">${stat('Income this month', inr(inc), 'text-emerald-300', 'trend')}${stat('Expenses this month', inr(exp), 'text-rose-300', 'wallet')}${stat('Outstanding invoices', inr(due), 'text-gold-300', 'file')}${stat('Clients', clients.length, 'text-white', 'user')}</div>
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">${stat('Income this month', inr(inc), 'text-emerald-300', 'trend')}${stat('Expenses this month', inr(exp), 'text-rose-300', 'wallet')}${stat('Outstanding invoices', inr(due), 'text-gold-300', 'file')}${stat('Clients', clientCount, 'text-white', 'user')}</div>
         <div class="mt-5 grid gap-5 xl:grid-cols-2">
           <div class="card p-5"><div class="flex items-center justify-between"><h2 class="font-display font-bold text-white">Needs your attention</h2></div><div class="mt-4 space-y-2 text-sm">
             ${[['leads', 'New leads', '#leads'], ['meetings', 'Meetings to confirm', '#meetings'], ['requests', 'New service requests', '#requests'], ['invoices', 'Payments to verify', '#billing'], ['chats', 'Unread support messages', '#support'], ['reviews', 'Reviews to approve', '#reviews']]
-              .map(([k, l, h]) => `<a href="${h}" class="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2.5 hover:bg-white/[0.07]"><span class="text-stone-300">${l}</span><span class="${badges[k] ? 'b-orange' : 'b-gray'}">${badges[k] || 0}</span></a>`).join('')}</div></div>
+              .map(([k, l, h]) => `<a href="${h}" class="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2.5 hover:bg-white/[0.07]"><span class="text-stone-300">${l}</span><span data-overview-badge="${k}" class="${badges[k] ? 'b-orange' : 'b-gray'}">${badges[k] || 0}</span></a>`).join('')}</div></div>
           <div class="card p-5"><h2 class="font-display font-bold text-white">Upcoming meetings</h2><div class="mt-4 space-y-2 text-sm">${upcoming.map((x) => `<a href="#meetings" class="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5 hover:bg-white/[0.07]"><span><b class="text-white">${esc(x.name)}</b><span class="block text-xs text-stone-400">${AM.date(x.date)} · ${AM.time12(x.time)} IST · ${esc(x.topic || '')}</span></span>${badge(x.status)}</a>`).join('') || '<p class="text-stone-400">No upcoming meetings.</p>'}</div></div>
         </div>`;
       AM.bend($('#home-line'), { mode: 'manual', amp: 0.35 }).set(inc > 0 ? Math.min(1, Math.max(0.15, (inc - exp) / Math.max(inc, 1))) : 0.05);
@@ -629,19 +640,34 @@
     /* ---------------- site content ---------------- */
     SECTIONS.content = async (v) => {
       const { content: c } = await api('content.get');
-      v.innerHTML = head('Site content', 'Changes go live on the homepage within ~30 seconds.') + `
+      v.innerHTML = head('Site content', 'Publish updates to the public website.') + `
         <form id="ct" class="space-y-5">
+          <div class="card space-y-4 p-5">
+            <h2 class="font-display font-bold text-white">Website theme</h2>
+            <p class="text-sm text-stone-400" id="theme-help">The published palette applies to all visitors. Changes can take a minute to appear.</p>
+            <div class="max-w-sm"><label class="label" for="site-theme">Colour palette</label>
+              <select name="theme" id="site-theme" class="field" aria-describedby="theme-help">${opts([['vibrant', 'Vibrant (violet, pink and cyan)'], ['ocean', 'Ocean (blue and mint)'], ['copper', 'Copper (orange, rose and gold)']], c.theme || 'vibrant')}</select>
+            </div>
+            <div id="theme-preview" class="site-palette-preview" data-site-theme="${esc(c.theme || 'vibrant')}" aria-hidden="true"></div>
+            <a href="/" target="_blank" rel="noopener" class="nav-link inline-block">Open public website</a>
+          </div>
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">Offer bar</h2><label class="flex items-center gap-2 text-sm text-stone-300"><input type="checkbox" name="offer.enabled" class="h-4 w-4 accent-orange-500" ${c.offer.enabled ? 'checked' : ''}> Show the offer bar</label><div class="grid gap-4 sm:grid-cols-3">${field('Text', inp('offer.text', c.offer.text), 'sm:col-span-2')}${field('Button', inp('offer.cta', c.offer.cta))}</div></div>
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">Hero</h2>${field('Small label', inp('hero.eyebrow', c.hero.eyebrow))}<div class="grid gap-4 sm:grid-cols-2">${field('Headline line 1', inp('hero.title', c.hero.title))}${field('Headline line 2 (gold)', inp('hero.highlight', c.hero.highlight))}</div>${field('Sub-headline', `<textarea name="hero.subtitle" class="field" rows="3">${esc(c.hero.subtitle)}</textarea>`)}</div>
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">Animated numbers</h2><p class="text-xs text-stone-500">Only use numbers that are true.</p><div class="grid gap-3 md:grid-cols-2">${[0, 1, 2, 3].map((i) => { const s = c.stats[i] || {}; return `<div class="grid grid-cols-4 gap-2 rounded-xl bg-white/[0.03] p-3">${inp(`stats.${i}.value`, s.value, 'placeholder="30"')}${inp(`stats.${i}.suffix`, s.suffix, 'placeholder="+"')}<div class="col-span-2">${inp(`stats.${i}.label`, s.label, 'placeholder="Label"')}</div></div>`; }).join('')}</div></div>
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">Contact</h2><div class="grid gap-4 sm:grid-cols-2">${field('Phone', inp('contact.phone', c.contact.phone))}${field('WhatsApp (digits with country code)', inp('contact.whatsapp', c.contact.whatsapp))}${field('Email', inp('contact.email', c.contact.email))}${field('Instagram username', inp('contact.instagram', c.contact.instagram))}${field('LinkedIn URL', inp('contact.linkedin', c.contact.linkedin), 'sm:col-span-2')}</div></div>
           <div class="sticky bottom-4 flex justify-end"><button class="btn-primary">Save &amp; publish</button></div></form>`;
+      $('#site-theme').addEventListener('change', (event) => {
+        $('#theme-preview').dataset.siteTheme = event.target.value;
+      });
       $('#ct').addEventListener('submit', async (e) => {
         e.preventDefault(); const f = e.target; const g = (k) => f.elements[k].value;
-        const content = { offer: { enabled: f.elements['offer.enabled'].checked, text: g('offer.text'), cta: g('offer.cta') }, hero: { eyebrow: g('hero.eyebrow'), title: g('hero.title'), highlight: g('hero.highlight'), subtitle: g('hero.subtitle') },
+        const content = { theme: g('theme'), offer: { enabled: f.elements['offer.enabled'].checked, text: g('offer.text'), cta: g('offer.cta') }, hero: { eyebrow: g('hero.eyebrow'), title: g('hero.title'), highlight: g('hero.highlight'), subtitle: g('hero.subtitle') },
           stats: [0, 1, 2, 3].map((i) => ({ value: g(`stats.${i}.value`), suffix: g(`stats.${i}.suffix`), label: g(`stats.${i}.label`) })).filter((s) => s.label),
           contact: { phone: g('contact.phone'), whatsapp: g('contact.whatsapp'), email: g('contact.email'), instagram: g('contact.instagram'), linkedin: g('contact.linkedin') } };
-        try { await api('content.save', { content }); toast('Published!'); } catch (ex) { fail(ex); }
+        const submit = f.querySelector('button[type="submit"], button:not([type])');
+        submit.disabled = true;
+        try { await api('content.save', { content }); toast('Published!'); }
+        catch (ex) { fail(ex); } finally { submit.disabled = false; }
       });
     };
 

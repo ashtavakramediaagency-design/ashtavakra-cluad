@@ -35,10 +35,7 @@ function validateProfile(p) {
   if (p.name.length < 2) return 'Please enter your full name';
   if (p.phone.replace(/\D/g, '').length < 8) return 'Please enter a valid phone / WhatsApp number';
   if (!p.age || p.age < 18) return 'You must be 18 or older to create an account';
-  if (!p.gender) return 'Please choose your gender';
   if (!p.city || !p.country) return 'Please enter your city and country';
-  if (!p.occupation) return 'Please tell us what work you do';
-  if (!p.turnover) return 'Please choose your business turnover';
   return '';
 }
 function passwordProblem(pw) {

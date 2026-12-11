@@ -50,20 +50,32 @@ function dbConfigured() {
   return Boolean(redisUrl() && redisToken());
 }
 
-async function redis(command) {
+async function redisRequest(command, path = '') {
   if (!dbConfigured()) throw new Error('Database is not configured');
   if (!redisUrlValid())
     throw new Error(
       'UPSTASH_REDIS_REST_URL is not a valid link. In Cloudflare → Settings → Variables, set it to the "https://….upstash.io" REST URL from console.upstash.com (and the TOKEN separately).'
     );
-  const res = await fetch(redisUrl(), {
+  const res = await fetch(redisUrl() + path, {
     method: 'POST',
     headers: { Authorization: `Bearer ${redisToken()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(command),
   });
   const data = await res.json();
   if (!res.ok || data.error) throw new Error(data.error || `Redis error ${res.status}`);
-  return data.result;
+  return data;
+}
+
+async function redis(command) {
+  return (await redisRequest(command)).result;
+}
+
+async function redisPipeline(commands) {
+  const entries = await redisRequest(commands, '/pipeline');
+  return entries.map((entry) => {
+    if (entry.error) throw new Error(entry.error);
+    return entry.result;
+  });
 }
 
 // ---------- JSON records stored in Redis hashes ----------
@@ -87,7 +99,8 @@ async function listRec(hash, filter) {
 
 // ---------- defaults ----------
 const DEFAULT_CONTENT = {
-  offer: { enabled: true, text: 'New clients get 20% OFF their first project.', cta: 'Claim offer' },
+  theme: 'vibrant',
+  offer: { enabled: false, text: '', cta: 'Claim offer' },
   hero: {
     eyebrow: 'Digital growth agency · India to the world',
     title: 'Crooked roads.',
@@ -97,7 +110,7 @@ const DEFAULT_CONTENT = {
   },
   stats: [
     { value: '30', suffix: '+', label: 'Services under one roof' },
-    { value: '20', suffix: '%', label: 'Off your first project' },
+    { value: '1', suffix: ':1', label: 'Direct founder access' },
     { value: '2', suffix: ' hrs', label: 'Typical reply time' },
     { value: '24', suffix: '/7', label: 'Client dashboard access' },
   ],
@@ -161,6 +174,7 @@ function deepMerge(base, over) {
 function mergeContent(saved) {
   const s = saved && typeof saved === 'object' ? saved : {};
   return {
+    theme: ['vibrant', 'ocean', 'copper'].includes(s.theme) ? s.theme : DEFAULT_CONTENT.theme,
     offer: { ...DEFAULT_CONTENT.offer, ...(s.offer || {}) },
     hero: { ...DEFAULT_CONTENT.hero, ...(s.hero || {}) },
     stats: Array.isArray(s.stats) && s.stats.length ? s.stats.slice(0, 4) : DEFAULT_CONTENT.stats,
@@ -348,6 +362,7 @@ function send(res, status, data) {
 }
 
 module.exports = {
+  redisPipeline,
   redis, dbConfigured, dbDiag, getRec, putRec, delRec, listRec,
   DEFAULT_CONTENT, DEFAULT_SETTINGS, deepMerge, mergeContent, getContent, getSettings,
   createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin,

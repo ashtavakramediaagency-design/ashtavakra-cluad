@@ -2,7 +2,7 @@
 // Body: { action, ...params }. All actions except "login" need the admin Bearer token.
 const crypto = require('node:crypto');
 const {
-  redis, dbConfigured, getRec, putRec, delRec, listRec, getContent, mergeContent, getSettings, deepMerge,
+  redis, redisPipeline, dbConfigured, getRec, putRec, delRec, listRec, getContent, mergeContent, getSettings, deepMerge,
   DEFAULT_SETTINGS, dbDiag, createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin, hashPassword, publicUser,
   readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
 } = require('./_lib');
@@ -27,6 +27,7 @@ function cleanContent(c) {
   const src = c && typeof c === 'object' ? c : {};
   const o = src.offer || {}, h = src.hero || {}, ct = src.contact || {};
   return mergeContent({
+    theme: src.theme,
     offer: { enabled: Boolean(o.enabled), text: clean(o.text, 160), cta: clean(o.cta, 40) },
     hero: { eyebrow: clean(h.eyebrow, 100), title: clean(h.title, 120), highlight: clean(h.highlight, 120), subtitle: cleanMultiline(h.subtitle, 400) },
     stats: (Array.isArray(src.stats) ? src.stats : []).slice(0, 4).map((s) => ({
@@ -177,14 +178,38 @@ module.exports = async (req, res) => {
       }
       // ---------- badges ----------
       case 'badges': {
-        const [leads, meetings, requests, invoices, reviews, chats] = await Promise.all([
-          listRec('leads', (l) => l.status === 'new'), listRec('meetings', (m) => m.status === 'pending'),
-          listRec('requests', (r) => r.status === 'new'), listRec('invoices', (i) => i.status === 'verifying'),
-          listRec('reviews', (r) => !r.approved), redis(['HVALS', 'chatmeta']),
+        const hashes = ['leads', 'meetings', 'requests', 'invoices', 'reviews', 'chatmeta', 'quotes'];
+        const [leads, meetings, requests, invoices, reviews, chats, quotes] =
+          (await redisPipeline(hashes.map((hash) => ['HVALS', hash]))).map((rows) => (rows || []).map(JSON.parse));
+        return send(res, 200, {
+          leads: leads.filter((l) => l.status === 'new').length,
+          meetings: meetings.filter((m) => m.status === 'pending').length,
+          requests: requests.filter((r) => r.status === 'new').length,
+          invoices: invoices.filter((i) => i.status === 'verifying').length,
+          reviews: reviews.filter((r) => !r.approved).length,
+          chats: chats.reduce((sum, chat) => sum + (chat.unreadAdmin || 0), 0),
+          quotes: quotes.filter((q) => q.status === 'accepted' && !q.invoiceId).length,
+        });
+      }
+      case 'overview': {
+        const [meetings, invoices, ledger, clientCount] = await redisPipeline([
+          ['HVALS', 'meetings'], ['HVALS', 'invoices'], ['HVALS', 'ledger'], ['HLEN', 'users'],
         ]);
-        const unread = (chats || []).map((c) => JSON.parse(c)).reduce((s, c) => s + (c.unreadAdmin || 0), 0);
-        const quotes = await listRec('quotes', (q) => q.status === 'accepted' && !q.invoiceId);
-        return send(res, 200, { leads: leads.length, meetings: meetings.length, requests: requests.length, invoices: invoices.length, reviews: reviews.length, chats: unread, quotes: quotes.length });
+        const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+        const month = today.slice(0, 7);
+        const totals = (ledger || []).map(JSON.parse).reduce((sum, entry) => {
+          if (String(entry.date || '').startsWith(month) && (entry.type === 'income' || entry.type === 'expense')) {
+            sum[entry.type] += Number(entry.amount) || 0;
+          }
+          return sum;
+        }, { income: 0, expense: 0 });
+        const due = (invoices || []).map(JSON.parse)
+          .filter((invoice) => ['due', 'verifying'].includes(invoice.status))
+          .reduce((sum, invoice) => sum + (Number(invoice.total) || 0), 0);
+        const upcoming = (meetings || []).map(JSON.parse)
+          .filter((meeting) => ['pending', 'confirmed'].includes(meeting.status) && meeting.date >= today)
+          .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 6);
+        return send(res, 200, { ...totals, due, clientCount, upcoming });
       }
 
       // ---------- leads ----------
@@ -209,7 +234,12 @@ module.exports = async (req, res) => {
       // ---------- site content & settings ----------
       case 'content.get': return send(res, 200, { content: await getContent() });
       case 'content.save': {
-        const content = cleanContent(b.content);
+        const submitted = b.content && typeof b.content === 'object' ? b.content : {};
+        if (submitted.theme !== undefined && !['vibrant', 'ocean', 'copper'].includes(submitted.theme)) {
+          return send(res, 400, { error: 'Choose a valid website theme' });
+        }
+        const theme = submitted.theme ?? (await getContent()).theme;
+        const content = cleanContent({ ...submitted, theme });
         await redis(['SET', 'site:content', JSON.stringify(content)]);
         return send(res, 200, { content });
       }

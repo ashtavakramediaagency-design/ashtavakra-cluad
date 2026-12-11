@@ -1,18 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-site-theme="vibrant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Create Client Account | Ashtavakra Media</title>
   <meta name="description" content="Create your Ashtavakra Media client account to track projects, ad results, invoices and meetings in one dashboard." />
-  <meta name="theme-color" content="#0b0a0a" />
+  <meta name="theme-color" content="#111128" />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/site.css?v=391fcb84cb" />
-  <script src="/assets/brand.js?v=7d7e17ac58" defer></script>
+  <link rel="stylesheet" href="/assets/site.css?v=61fef17ff7" />
+  <script src="/assets/brand.js?v=f56b97bf00" defer></script>
   <script src="/assets/geo.js?v=a9b31b7f62" defer></script>
-  <script src="/assets/auth.js?v=5c974c94a2" defer></script>
+  <script src="/assets/auth.js?v=3c2f4038b6" defer></script>
 </head>
 <body class="site">
   <div id="am-header" class="h-16"></div>
@@ -47,16 +45,16 @@
           <fieldset data-step="2" class="space-y-4" hidden>
             <div class="grid gap-4 sm:grid-cols-2">
               <div><label class="label" for="s-age">Age *</label><input id="s-age" name="age" type="number" min="18" max="120" class="field" required></div>
-              <div><label class="label" for="s-gender">Gender *</label><select id="s-gender" name="gender" class="field" required><option value="">Choose</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
+              <div><label class="label" for="s-gender">Gender (optional)</label><select id="s-gender" name="gender" class="field"><option value="">Choose</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
             </div>
             <div id="s-address"></div>
           </fieldset>
           <fieldset data-step="3" class="space-y-4" hidden>
-            <div><label class="label" for="s-occ">What work do you do? *</label><input id="s-occ" name="occupation" class="field" maxlength="120" placeholder="e.g. Business owner, Doctor, Freelancer" required></div>
+            <div><label class="label" for="s-occ">What work do you do? (optional)</label><input id="s-occ" name="occupation" class="field" maxlength="120" placeholder="e.g. Business owner, Doctor, Freelancer"></div>
             <div class="grid gap-4 sm:grid-cols-2">
               <div><label class="label" for="s-biz">Business name</label><input id="s-biz" name="business" class="field" maxlength="160" autocomplete="organization"></div>
               <div><label class="label" for="s-ind">What does the business do?</label><input id="s-ind" name="industry" class="field" maxlength="120" placeholder="e.g. Sweet shop, Clinic, E-commerce"></div>
-              <div><label class="label" for="s-turn">Yearly turnover *</label><select id="s-turn" name="turnover" class="field" required><option value="">Choose</option><option>Just starting</option><option>Under ₹5 lakh</option><option>₹5–25 lakh</option><option>₹25 lakh – 1 crore</option><option>₹1–10 crore</option><option>Above ₹10 crore</option><option>Prefer not to say</option></select></div>
+              <div><label class="label" for="s-turn">Yearly turnover (optional)</label><select id="s-turn" name="turnover" class="field"><option value="">Choose</option><option>Just starting</option><option>Under ₹5 lakh</option><option>₹5–25 lakh</option><option>₹25 lakh – 1 crore</option><option>₹1–10 crore</option><option>Above ₹10 crore</option><option>Prefer not to say</option></select></div>
               <div><label class="label" for="s-web">Website / Instagram</label><input id="s-web" name="website" class="field" maxlength="200" placeholder="optional"></div>
             </div>
             <label class="flex items-start gap-3 text-sm text-stone-300"><input type="checkbox" name="consent" class="mt-1 h-4 w-4 accent-orange-500" required> <span>I agree to the <a href="/terms" target="_blank" class="text-saffron-300 underline">Terms of service</a> and <a href="/privacy" target="_blank" class="text-saffron-300 underline">Privacy policy</a>.</span></label>

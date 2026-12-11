@@ -29,9 +29,7 @@
         <p class="mt-1 text-sm text-stone-400">${esc(pain)}</p>
         <p class="mt-2 text-sm text-stone-300"><span class="font-semibold text-saffron-300">How we fix it:</span> ${esc(fix)}</p>`;
       grid.appendChild(c);
-      const b = AM.bend($('[data-mini]', c), { mode: 'hover', hoverHost: c, amp: 0.4, nodes: false, width: 3, rise: true });
-      c.addEventListener('focus', () => b.set(1)); c.addEventListener('blur', () => b.set(0));
-      c.addEventListener('touchstart', () => b.set(b.value > 0.5 ? 0 : 1), { passive: true });
+      AM.bend($('[data-mini]', c), { mode: 'static', amp: 0.4, nodes: false, width: 3 });
     });
     AM.reveal(grid);
 
@@ -39,27 +37,17 @@
     try { if (sessionStorage.getItem('am_offer_closed')) $('#offer-bar').remove(); } catch {}
     const oc = $('#offer-close'); if (oc) oc.addEventListener('click', () => { $('#offer-bar').remove(); try { sessionStorage.setItem('am_offer_closed', '1'); } catch {} });
 
-    /* ---------- stats & counters ---------- */
+    /* ---------- stats ---------- */
     function renderStats(stats) {
       const box = $('#stats'); box.textContent = '';
       stats.forEach((s) => {
         const d = el('div');
-        const dec = String(s.value).includes('.') ? String(s.value).split('.')[1].length : 0;
-        d.innerHTML = `<div class="font-display text-4xl font-extrabold text-white sm:text-5xl"><span class="counter" data-to="${esc(s.value)}" data-dec="${dec}">0</span><span class="grad-text">${esc(s.suffix || '')}</span></div><p class="mt-2 text-sm text-stone-400">${esc(s.label)}</p>`;
+        d.innerHTML = `<div class="font-display text-4xl font-extrabold text-white sm:text-5xl">${esc(s.value)}<span class="grad-text">${esc(s.suffix || '')}</span></div><p class="mt-2 text-sm text-stone-400">${esc(s.label)}</p>`;
         box.appendChild(d);
       });
-      const io = new IntersectionObserver((en) => {
-        if (!en[0].isIntersecting) return; io.disconnect();
-        $$('.counter', box).forEach((c) => {
-          const to = parseFloat(c.dataset.to) || 0, dec = +c.dataset.dec; const t0 = performance.now();
-          if (AM.reduced) { c.textContent = to.toFixed(dec); return; }
-          (function step(now) { const p = Math.min(1, (now - t0) / 1400); c.textContent = (to * (1 - Math.pow(1 - p, 3))).toFixed(dec); if (p < 1) requestAnimationFrame(step); })(t0);
-        });
-      }, { threshold: 0.3 });
-      io.observe(box);
     }
     const DEFAULT_STATS = [
-      { value: '30', suffix: '+', label: 'Services under one roof' }, { value: '20', suffix: '%', label: 'Off your first project' },
+      { value: '30', suffix: '+', label: 'Services under one roof' }, { value: '1', suffix: ':1', label: 'Direct founder access' },
       { value: '2', suffix: ' hrs', label: 'Typical reply time' }, { value: '24', suffix: '/7', label: 'Client dashboard access' },
     ];
     renderStats(DEFAULT_STATS);
@@ -77,9 +65,13 @@
     }
 
     /* ---------- editable content from admin ---------- */
-    AM.api('/api/public?action=content').then((c) => {
-      if (c.offer && !c.offer.enabled && $('#offer-bar')) $('#offer-bar').remove();
-      else if (c.offer && $('#offer-bar')) { $('#offer-text').textContent = c.offer.text; $('#offer-cta').textContent = (c.offer.cta || 'Claim offer') + ' →'; }
+    AM.loadSiteContent().then((c) => {
+      const offerBar = $('#offer-bar');
+      if (c.offer?.enabled && c.offer.text && offerBar) {
+        $('#offer-text').textContent = c.offer.text;
+        $('#offer-cta').textContent = (c.offer.cta || 'Claim offer') + ' →';
+        offerBar.hidden = false;
+      }
       if (c.hero) {
         if (c.hero.eyebrow) $('#hero-eyebrow').textContent = c.hero.eyebrow;
         if (c.hero.title) $('#hero-title').textContent = c.hero.title;
@@ -91,7 +83,7 @@
         if (ct.email) { $$('.c-email').forEach((e) => (e.textContent = ct.email)); $('#c-email').href = 'mailto:' + ct.email; }
         if (ct.instagram) { $$('.c-insta').forEach((e) => (e.textContent = '@' + ct.instagram)); $('#c-insta').href = 'https://instagram.com/' + encodeURIComponent(ct.instagram); }
       }
-      if (Array.isArray(c.stats) && c.stats.length) renderStats(c.stats);
+      if (Array.isArray(c.stats) && c.stats.length) renderStats(c.stats.filter((stat) => stat && stat.label));
       renderReviews(c.reviews || []);
     }).catch(() => renderReviews([]));
 
@@ -115,11 +107,29 @@
     /* ---------- rating ---------- */
     let rating = 0;
     const stars = $('#stars');
+    function chooseRating(value, focus = false) {
+      rating = value;
+      $$('button', stars).forEach((button, index) => {
+        const selected = index + 1 === value;
+        button.setAttribute('aria-checked', String(selected));
+        button.tabIndex = selected ? 0 : -1;
+        button.toggleAttribute('data-filled', index < value);
+        if (selected && focus) button.focus();
+      });
+    }
     for (let i = 1; i <= 5; i++) {
-      const b = el('button', 'text-stone-700 transition hover:scale-110'); b.type = 'button';
+      const b = el('button', 'rounded-lg p-1 transition hover:scale-110'); b.type = 'button';
       b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `${i} star${i > 1 ? 's' : ''}`);
+      b.setAttribute('aria-checked', 'false');
+      b.tabIndex = i === 1 ? 0 : -1;
       b.innerHTML = AM.icon('star', 'ic h-8 w-8');
-      b.addEventListener('click', () => { rating = i; $$('button', stars).forEach((x, j) => { x.classList.toggle('text-gold-400', j < i); x.classList.toggle('text-stone-700', j >= i); x.setAttribute('aria-checked', String(j + 1 === i)); }); });
+      b.addEventListener('click', () => chooseRating(i));
+      b.addEventListener('keydown', (event) => {
+        const offsets = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+        if (!(event.key in offsets)) return;
+        event.preventDefault();
+        chooseRating((i - 1 + offsets[event.key] + 5) % 5 + 1, true);
+      });
       stars.appendChild(b);
     }
     $('#fb-form').addEventListener('submit', async (e) => {
@@ -138,9 +148,16 @@
       const slot = $('#rzp-slot'); slot.textContent = 'Loading secure payment…';
       const s = document.createElement('script');
       s.src = 'https://checkout.razorpay.com/v1/payment-button.js';
-      s.dataset.payment_button_id = 'pl_TYrXUbL0b0trLr'; s.async = true;
-      s.onload = () => { if (slot.firstChild && slot.firstChild.nodeType === 3) slot.firstChild.remove(); };
-      s.onerror = () => { slot.textContent = 'Could not load Razorpay. Please pay via the UPI details in your client dashboard.'; };
+      const buttonId = 'pl_TYrXUbL0b0trLr';
+      s.dataset.payment_button_id = buttonId; s.async = true;
+      const fallback = el('a', 'btn-ghost btn-sm mt-3', 'Open Razorpay payment page');
+      fallback.href = 'https://razorpay.com/payment-button/' + buttonId + '/view';
+      const status = el('p', 'text-sm text-stone-400', 'Loading secure checkout…');
+      status.setAttribute('role', 'status');
+      slot.replaceChildren(status);
+      slot.after(fallback);
+      s.onload = () => { status.remove(); };
+      s.onerror = () => { status.textContent = 'The payment widget could not load.'; };
       slot.appendChild(s);
     });
   });

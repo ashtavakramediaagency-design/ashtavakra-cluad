@@ -7,29 +7,21 @@
   <title>Admin | Ashtavakra Media</title>
   <meta name="theme-color" content="#0b0a0a" />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="/assets/theme.js?v=85165ed476"></script>
-  <link rel="stylesheet" href="/assets/site.css?v=391fcb84cb" />
-  <script src="/assets/brand.js?v=7d7e17ac58" defer></script>
-  <script src="/assets/dna.js?v=dd36d8be08" defer></script>
-  <script src="/admin/codebg.js" defer></script>
+  <link rel="stylesheet" href="/assets/site.css?v=61fef17ff7" />
+  <script src="/assets/brand.js?v=f56b97bf00" defer></script>
   <script src="/admin/admin.js" defer></script>
 </head>
 <body class="site">
   <!-- ============ LOGIN ============ -->
   <div id="login-view" class="login-code grid min-h-screen place-items-center p-4">
-    <canvas id="code-bg" aria-hidden="true"></canvas>
-    <canvas class="login-dna l" aria-hidden="true"></canvas><canvas class="login-dna r" aria-hidden="true"></canvas>
     <form id="login-form" class="card relative z-10 w-full max-w-sm space-y-5 p-8">
-      <p class="code-tag">root@ashtavakra:~$ ./secure-login --admin<span class="caret"></span></p>
       <div class="flex items-center gap-3">
         <span class="grid h-11 w-11 place-items-center overflow-hidden rounded-xl bg-white"><img src="/assets/img/icon-96.webp" alt="" class="h-full w-full object-cover"></span>
         <div><h1 class="font-display text-xl font-bold text-white">Admin</h1><p class="text-xs text-stone-400">Ashtavakra Media</p></div>
       </div>
-      <div class="relative h-14" id="login-line"></div>
       <div><label class="label" for="pw">Password</label><input id="pw" type="password" class="field" autocomplete="current-password" required autofocus></div>
-      <p id="login-error" class="err" hidden></p>
+      <p id="login-error" class="err" role="alert" hidden></p>
       <button class="btn-primary w-full" type="submit">Log in</button>
       <a href="/" class="block text-center text-xs text-stone-500 hover:text-stone-300">← Back to website</a>
     </form>

@@ -35,6 +35,21 @@
     return data;
   };
 
+  let siteContent;
+  const publicPage = document.documentElement.hasAttribute('data-site-theme');
+  AM.loadSiteContent = () => {
+    if (!siteContent) {
+      const action = location.pathname === '/' || location.pathname === '/index.html' ? 'content' : 'theme';
+      siteContent = AM.api('/api/public?action=' + action).then((content) => {
+        if (['vibrant', 'ocean', 'copper'].includes(content.theme)) {
+          document.documentElement.dataset.siteTheme = content.theme;
+        }
+        return content;
+      });
+    }
+    return siteContent;
+  };
+
   let toastTimer;
   AM.toast = (msg, kind = 'ok') => {
     let t = $('#am-toast');
@@ -69,7 +84,7 @@
   }
   /**
    * AM.bend(container, options)
-   *  mode: 'auto' (loops crooked→straight), 'scroll' (straightens as you scroll), 'manual' (call .set(p)), 'hover'
+   *  mode: 'auto', 'scroll', 'manual' (call .set(p)), 'hover', or 'static'
    *  amp: bend size (0..1 of height), rise: final line goes up-right like growth, vertical: run top→bottom,
    *  nodes: show the eight bend markers, width: stroke width, labels: array of 8 strings shown on bends
    */
@@ -169,6 +184,7 @@
       target = clamp(target, 0, 1);
     }
     function loop(now) {
+      if (!box.isConnected) { destroy(); return; }
       if (!visible) return;
       if (opt.mode === 'scroll') scrollTarget();
       // hover / manual / scroll lines stop redrawing once they have settled
@@ -176,17 +192,25 @@
       else settled = false;
       render(now);
     }
-    let raf = 0;
     size();
-    new ResizeObserver(size).observe(box);
-    new IntersectionObserver((en) => { visible = en[0].isIntersecting; }, { rootMargin: '80px' }).observe(box);
+    if (opt.mode === 'static') {
+      const paint = () => { size(); drawn = 1; render(t0); };
+      paint();
+      new ResizeObserver(paint).observe(box);
+      return;
+    }
+    const resize = new ResizeObserver(() => { size(); settled = false; if (reduced) render(performance.now()); });
+    resize.observe(box);
+    const intersection = new IntersectionObserver((en) => { visible = en[0].isIntersecting; }, { rootMargin: '80px' });
+    intersection.observe(box);
+    function destroy() { bendJobs.delete(loop); resize.disconnect(); intersection.disconnect(); svg.remove(); }
     if (opt.mode === 'hover') { const host = opt.hoverHost || box; host.addEventListener('pointerenter', () => (target = 1)); host.addEventListener('pointerleave', () => (target = 0)); }
     if (reduced) { p = target = opt.mode === 'manual' ? opt.start : 1; render(performance.now()); }
     else { bendJobs.add(loop); bendStart(); }
     return {
       set(v) { target = clamp(v, 0, 1); settled = false; if (reduced) { p = target; render(performance.now()); } },
       get value() { return p; },
-      destroy() { bendJobs.delete(loop); svg.remove(); },
+      destroy,
     };
   };
 
@@ -204,7 +228,7 @@
   <div class="wrap flex h-16 items-center justify-between gap-2 sm:gap-4">
     <a href="/" class="flex min-w-0 items-center gap-2.5" aria-label="Ashtavakra Media home">
       <span class="grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-white shadow-[0_0_18px_rgba(200,131,74,.35)]"><img src="/assets/img/icon-96.webp" width="36" height="36" alt="" class="h-full w-full object-cover"></span>
-      <span class="font-display text-[15px] font-bold leading-none tracking-wide text-white">ASHTAVAKRA<span class="block text-[10px] font-semibold tracking-[0.32em] text-saffron-400">MEDIA</span></span>
+      <span class="font-display text-[15px] font-bold leading-none tracking-wide text-white">ASHTAVAKRA <span class="block text-[10px] font-semibold tracking-[0.32em] text-saffron-400">MEDIA</span></span>
     </a>
     <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
       ${link('/#services', 'Services')}${link('/#work', 'Work')}${link('/#process', 'Process')}${link('/book', 'Book a call')}
@@ -227,8 +251,19 @@
   </div>
 </header>`;
     const btn = $('#am-menu-btn'), menu = $('#am-menu');
-    btn.addEventListener('click', () => { const open = menu.classList.toggle('hidden') === false; btn.setAttribute('aria-expanded', String(open)); });
-    $$('a', menu).forEach((a) => a.addEventListener('click', () => menu.classList.add('hidden')));
+    const setOpen = (open) => {
+      menu.classList.toggle('hidden', !open);
+      btn.setAttribute('aria-expanded', String(open));
+    };
+    btn.setAttribute('aria-controls', menu.id);
+    btn.addEventListener('click', () => setOpen(menu.classList.contains('hidden')));
+    $$('a', menu).forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    $('#site-header').addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !menu.classList.contains('hidden')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
   }
 
   function footer() {
@@ -311,12 +346,14 @@
   /* ---------------- consent + analytics (loaded only after consent, off the critical path) ---------------- */
   const GA_ID = 'G-7PQVD168G4';
   function loadGA() {
+    if (getConsent() !== 'all') return;
+    window['ga-disable-' + GA_ID] = false;
     if (window.__gaLoaded) return; window.__gaLoaded = true;
     const s = document.createElement('script'); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`; document.head.appendChild(s);
     window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date()); window.gtag('config', GA_ID, { anonymize_ip: true });
   }
-  AM.track = (ev, params) => { try { window.gtag && window.gtag('event', ev, params || {}); } catch {} };
+  AM.track = (ev, params) => { try { if (getConsent() === 'all' && window.gtag) window.gtag('event', ev, params || {}); } catch {} };
   function getConsent() { try { return localStorage.getItem('am_consent'); } catch { return null; } }
   function setConsent(v) { try { localStorage.setItem('am_consent', v); } catch {} }
   function consentBanner(force) {
@@ -327,7 +364,12 @@
     b.innerHTML = `<p>We use essential cookies to keep you logged in, and — only if you allow — Google Analytics to understand how the site is used. See our <a class="text-saffron-300 underline" href="/privacy">Privacy policy</a>.</p>
       <div class="mt-3 flex flex-wrap justify-end gap-2"><button class="btn-ghost btn-sm" data-c="essential">Essential only</button><button class="btn-primary btn-sm" data-c="all">Allow analytics</button></div>`;
     document.body.appendChild(b);
-    $$('button', b).forEach((x) => x.addEventListener('click', () => { setConsent(x.dataset.c); b.remove(); if (x.dataset.c === 'all') loadGA(); }));
+    $$('button', b).forEach((x) => x.addEventListener('click', () => {
+      setConsent(x.dataset.c);
+      b.remove();
+      if (x.dataset.c === 'all') loadGA();
+      else window['ga-disable-' + GA_ID] = true;
+    }));
   }
   function startAnalytics() {
     if (/^\/(admin|invoice|quote)/.test(location.pathname)) return; // no analytics on private pages
@@ -520,7 +562,9 @@
 
   /* ---------------- boot ---------------- */
   function boot() {
-    header(); footer(); AM.refreshWa(); AM.fx(); AM.reveal(); startAnalytics(); AM.chat.init();
+    header(); footer(); AM.refreshWa(); startAnalytics(); AM.chat.init();
+    if (publicPage) AM.loadSiteContent().catch(() => {});
+    else { AM.fx(); AM.reveal(); }
     $$('[data-bend]').forEach((el) => { try { el._bend = AM.bend(el, JSON.parse(el.dataset.bend || '{}')); } catch { el._bend = AM.bend(el); } });
     $$('[data-year]').forEach((e) => (e.textContent = new Date().getFullYear()));
   }
