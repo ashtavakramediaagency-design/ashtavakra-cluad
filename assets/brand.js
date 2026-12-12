@@ -93,6 +93,7 @@
    */
   AM.bend = (box, o = {}) => {
     const opt = Object.assign({ mode: 'auto', amp: 0.32, rise: true, vertical: false, nodes: true, width: 4, pad: 0.04, period: 8, start: 0 }, o);
+    const hasFixedPhase = opt.mode === 'manual' && opt.instant && opt.phase !== undefined;
     const ns = 'http://www.w3.org/2000/svg';
     const id = 'bg' + ++bendSeq;
     const svg = document.createElementNS(ns, 'svg');
@@ -122,13 +123,18 @@
     const PULSE = ['#fff7ed', '#f59e0b', '#22c55e', '#38bdf8', '#a78bfa', '#f43f5e', '#e3b778', '#2dd4bf', '#fb7185'];
     let pulseIdx = 0, lastHit = -1, hitTick = 0, settled = false;
     function size() {
-      const r = box.getBoundingClientRect(); W = Math.max(10, r.width); H = Math.max(10, r.height);
+      // The homepage cards can tilt without changing the line's layout dimensions.
+      const r = hasFixedPhase ? { width: box.clientWidth, height: box.clientHeight } : box.getBoundingClientRect();
+      const w = Math.max(10, r.width), h = Math.max(10, r.height);
+      if (hasFixedPhase && W === w && H === h) return false;
+      W = w; H = h;
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
       const sw = opt.width * (W < 500 ? 0.8 : 1);
       main.setAttribute('stroke-width', sw); glow.setAttribute('stroke-width', sw * 3.2); pulse.setAttribute('stroke-width', sw * 0.7);
       endDot.setAttribute('r', sw * 1.6);
       if (opt.vertical) { grad.setAttribute('x1', 0); grad.setAttribute('y1', 0); grad.setAttribute('x2', 0); grad.setAttribute('y2', H); }
       else { grad.setAttribute('x1', 0); grad.setAttribute('y1', 0); grad.setAttribute('x2', W); grad.setAttribute('y2', 0); }
+      return true;
     }
     function points(time) {
       const pts = []; const L = opt.vertical ? H : W, S = opt.vertical ? W : H;
@@ -228,7 +234,8 @@
       return;
     }
     const resize = new ResizeObserver(() => {
-      size();
+      if (!size()) return;
+      if (hasFixedPhase && settled) { render(performance.now()); return; }
       settled = false;
       if (reduced) render(performance.now());
       else wake();
@@ -244,7 +251,10 @@
     function destroy() { bendJobs.delete(loop); resize.disconnect(); intersection.disconnect(); svg.remove(); }
     if (opt.mode === 'hover') { const host = opt.hoverHost || box; host.addEventListener('pointerenter', () => set(1)); host.addEventListener('pointerleave', () => set(0)); }
     if (reduced) p = target = opt.mode === 'manual' ? opt.start : 1;
-    if (reduced || opt.instant) render(t0);
+    if (reduced || opt.instant) {
+      render(t0);
+      if (hasFixedPhase) settled = true;
+    }
     return {
       set,
       get value() { return p; },

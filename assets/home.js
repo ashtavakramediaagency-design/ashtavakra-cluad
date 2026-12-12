@@ -50,34 +50,40 @@
       ['No idea what is working', 'Money goes out with no clear picture of what comes back.', 'A live client dashboard with spend, leads and results in plain numbers.', 'chart'],
     ];
     const grid = $('#bends');
+    const drawBends = new Map();
     const bendEntrance = new IntersectionObserver((entries, observer) => {
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting) continue;
+        drawBends.get(target)?.();
+        drawBends.delete(target);
         target.setAttribute('data-entered', '');
         observer.unobserve(target);
       }
-    }, { threshold: 0.22 });
+    }, { threshold: 0.12 });
     BENDS.forEach(([problem, pain, fix, icon], i) => {
-      const c = el('article', 'bend-card card card-hover group relative overflow-hidden p-5');
-      c.style.setProperty('--bend-delay', `${(i % 4) * 65}ms`);
+      const c = el('article', 'bend-card card overflow-hidden p-5');
+      c.style.setProperty('--bend-delay', `${(i % 4) * 55}ms`);
       c.innerHTML = `
-        <div class="flex items-center justify-between"><span class="font-display text-xs font-bold tracking-widest text-saffron-400">BEND ${String(i + 1).padStart(2, '0')}</span>${AM.icon(icon, 'bend-icon ic h-5 w-5 text-stone-500 transition group-hover:text-saffron-300')}</div>
+        <div class="flex items-center justify-between"><span class="font-display text-xs font-bold tracking-widest text-saffron-400">BEND ${String(i + 1).padStart(2, '0')}</span><span class="bend-emblem" aria-hidden="true">${AM.icon(icon, 'bend-icon ic h-5 w-5')}</span></div>
         <button type="button" class="bend-motion-trigger" aria-label="Straighten bend ${i + 1}: ${esc(problem)}" aria-pressed="false"></button>
         <h3 class="font-display text-lg font-bold text-white">${esc(problem)}</h3>
         <p class="mt-1 text-sm text-stone-400">${esc(pain)}</p>
         <p class="mt-2 text-sm text-stone-300"><span class="font-semibold text-saffron-300">How we fix it:</span> ${esc(fix)}</p>`;
       grid.appendChild(c);
       const button = $('.bend-motion-trigger', c);
-      const line = AM.bend(button, {
-        mode: 'manual', instant: true, duration: 740, phase: i * 0.8,
-        amp: 0.28 + (i % 4) * 0.025, nodes: false, width: 3,
-      });
+      let line;
+      function drawLine() {
+        return line ||= AM.bend(button, {
+          mode: 'manual', instant: true, duration: 620, phase: i * 0.8,
+          amp: 0.28 + (i % 4) * 0.025, nodes: false, width: 3,
+        });
+      }
       let preview = false;
       let selected = false;
       function showBend() {
         const active = preview || selected;
         c.toggleAttribute('data-straight', active);
-        line.set(active ? 1 : 0);
+        if (active || line) drawLine().set(active ? 1 : 0);
       }
       c.addEventListener('pointerenter', (event) => {
         if (event.pointerType !== 'mouse') return;
@@ -85,12 +91,14 @@
         showBend();
       });
       c.addEventListener('pointerleave', () => { preview = false; showBend(); });
-      button.addEventListener('click', () => {
+      c.addEventListener('click', (event) => {
+        if (!button.contains(event.target) && document.getSelection()?.isCollapsed === false) return;
         preview = false;
         selected = !selected;
         button.setAttribute('aria-pressed', String(selected));
         showBend();
       });
+      drawBends.set(c, drawLine);
       bendEntrance.observe(c);
     });
 

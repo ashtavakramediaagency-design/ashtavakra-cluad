@@ -254,10 +254,28 @@ html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
 [data-site-theme] #services .card:nth-child(3n + 2) { --card-accent: var(--palette-pink); }
 [data-site-theme] #bends .card:nth-child(3n),
 [data-site-theme] #services .card:nth-child(3n) { --card-accent: var(--gold-500); }
-#bends .bend-card { transition: border-color 240ms ease, box-shadow 300ms ease, transform 240ms ease; }
+#bends .bend-card {
+  --bend-accent: var(--card-accent, var(--accent-400));
+  cursor: pointer;
+}
+#bends .bend-card::before {
+  background: radial-gradient(ellipse at 88% 12%, rgb(var(--bend-accent) / .18), transparent 66%);
+  opacity: 0;
+}
+#bends .bend-card[data-straight]::before { opacity: 1; }
 #bends .bend-card[data-straight] {
-  border-color: rgb(var(--card-accent, var(--accent-500)) / .72);
-  box-shadow: 0 10px 36px -25px rgb(var(--card-accent, var(--accent-500)) / .8);
+  border-color: rgb(var(--bend-accent) / .72);
+}
+.bend-emblem {
+  position: relative;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: .75rem;
+  border: 1px solid rgb(var(--bend-accent) / .3);
+  color: rgb(var(--accent-300));
+  background: rgb(var(--bend-accent) / .12);
 }
 .bend-motion-trigger {
   display: block;
@@ -270,17 +288,50 @@ html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
 }
 .bend-motion-trigger:focus-visible { outline-offset: -2px; }
 .bend-motion-trigger .bend-svg { pointer-events: none; }
-.bend-motion-trigger .bend-glow { opacity: .17; transition: opacity 240ms ease; }
+.bend-motion-trigger .bend-glow { opacity: .17; }
 [data-straight] .bend-motion-trigger .bend-glow { opacity: .46; }
 .bend-motion-trigger .bend-pulse { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .bend-card[data-entered] .bend-icon {
-    animation: bend-icon-in 640ms cubic-bezier(.2,.7,.2,1) var(--bend-delay, 0ms) both;
+  #bends .bend-card { transition: transform 230ms cubic-bezier(.2,.75,.25,1), border-color 230ms ease; }
+  #bends .bend-card:not([data-entered]):not(:focus-within) { opacity: .78; translate: 0 12px; }
+  .bend-card[data-entered] { animation: bend-card-in 470ms cubic-bezier(.2,.75,.25,1) var(--bend-delay, 0ms) backwards; }
+  @media (hover: hover) and (pointer: fine) {
+    #bends .bend-card[data-straight]:hover { transform: perspective(900px) translateY(-4px) rotateX(3deg); }
   }
-  .bend-card:nth-child(4n + 1) { --bend-icon-transform: scale(.7) rotate(-24deg); }
-  .bend-card:nth-child(4n + 2) { --bend-icon-transform: translateY(-8px) scale(.8); }
-  .bend-card:nth-child(4n + 3) { --bend-icon-transform: translateX(8px) rotate(15deg); }
-  .bend-card:nth-child(4n) { --bend-icon-transform: scale(.55); }
+  @media (pointer: coarse) {
+    #bends .bend-card:active { transform: scale(.987); }
+  }
+  .bend-card[data-straight]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(108deg, transparent 32%, rgb(var(--bend-accent) / .17) 50%, transparent 68%);
+    animation: bend-card-shine 700ms ease-out both;
+  }
+  [data-straight] .bend-emblem::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid rgb(var(--bend-accent));
+    pointer-events: none;
+    animation: bend-emblem-ring 640ms ease-out both;
+  }
+  .bend-motion-trigger .bend-glow { transition: opacity 240ms ease; }
+  .bend-card[data-entered] .bend-icon {
+    animation: bend-icon-in 580ms cubic-bezier(.2,.7,.2,1) calc(var(--bend-delay, 0ms) + 90ms) backwards;
+  }
+  .bend-card[data-straight] .bend-icon { animation: bend-icon-pop 420ms cubic-bezier(.22,.72,.25,1); }
+  .bend-card:nth-child(1) { --bend-icon-transform: scale(.57); }
+  .bend-card:nth-child(2) { --bend-icon-transform: translateY(-6px) rotate(-15deg); }
+  .bend-card:nth-child(3) { --bend-icon-transform: translate(-5px, 5px) scale(.78); }
+  .bend-card:nth-child(4) { --bend-icon-transform: translateY(6px) scale(.65); }
+  .bend-card:nth-child(5) { --bend-icon-transform: rotate(-75deg); }
+  .bend-card:nth-child(6) { --bend-icon-transform: scale(.55) rotate(32deg); }
+  .bend-card:nth-child(7) { --bend-icon-transform: rotate(35deg); }
+  .bend-card:nth-child(8) { --bend-icon-transform: translateY(6px) scaleY(.55); }
   .bend-card:not([data-entered]) :is(.bend-main, .bend-glow) { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
   .bend-card:not([data-entered]) .bend-end { opacity: 0; }
   .bend-card[data-entered] :is(.bend-main, .bend-glow) {
@@ -300,17 +351,31 @@ html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
     to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
   }
   @keyframes bend-glint-in { from { opacity: 0; } }
+  @keyframes bend-card-in { from { opacity: .78; translate: 0 12px; } }
+  @keyframes bend-card-shine {
+    0% { opacity: 0; transform: translateX(-90%); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(90%); }
+  }
+  @keyframes bend-emblem-ring {
+    from { opacity: .65; transform: scale(.92); }
+    to { opacity: 0; transform: scale(1.42); }
+  }
   @keyframes bend-icon-in {
-    0% { opacity: .5; transform: var(--bend-icon-transform); }
-    66% { transform: scale(1.14); }
+    0% { opacity: .5; transform: var(--bend-icon-transform, scale(.8)); }
+    66% { transform: scale(1.15); }
     100% { opacity: 1; transform: none; }
   }
+  @keyframes bend-icon-pop { 42% { transform: scale(1.23); } }
   @keyframes bend-sweep {
     0% { opacity: 0; stroke-dashoffset: .17; }
     18% { opacity: 1; }
     82% { opacity: .85; }
     100% { opacity: 0; stroke-dashoffset: -1; }
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bends .bend-card::before { transition: none; }
 }
 [data-site-theme] #stars button { color: rgb(var(--accent-300)); opacity: .65; }
 [data-site-theme] #stars button[data-filled] { color: #fde047; opacity: 1; }
