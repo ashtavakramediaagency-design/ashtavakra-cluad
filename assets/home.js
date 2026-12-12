@@ -6,21 +6,7 @@
     const AM = window.AM; const { $, $$, el, esc } = AM;
 
     const marquee = $('.marquee-wrap');
-    const marqueeToggle = $('#marquee-toggle');
-    const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-    function updateMarquee() {
-      const paused = marquee.hasAttribute('data-paused');
-      marqueeToggle.hidden = motionPreference.matches;
-      marqueeToggle.setAttribute('aria-label', paused ? 'Resume services ticker' : 'Pause services ticker');
-    }
     marquee.classList.add('marquee-ready');
-    updateMarquee();
-    if (motionPreference.addEventListener) motionPreference.addEventListener('change', updateMarquee);
-    else motionPreference.addListener(updateMarquee);
-    marqueeToggle.addEventListener('click', () => {
-      marquee.toggleAttribute('data-paused');
-      updateMarquee();
-    });
     new IntersectionObserver(([entry]) => {
       marquee.classList.toggle('marquee-in-view', entry.isIntersecting);
     }).observe(marquee);
@@ -75,7 +61,7 @@
       const c = el('article', 'bend-card card card-hover group relative overflow-hidden p-5');
       c.style.setProperty('--bend-delay', `${(i % 4) * 65}ms`);
       c.innerHTML = `
-        <div class="flex items-center justify-between"><span class="font-display text-xs font-bold tracking-widest text-saffron-400">BEND ${String(i + 1).padStart(2, '0')}</span>${AM.icon(icon, 'ic h-5 w-5 text-stone-500 transition group-hover:text-saffron-300')}</div>
+        <div class="flex items-center justify-between"><span class="font-display text-xs font-bold tracking-widest text-saffron-400">BEND ${String(i + 1).padStart(2, '0')}</span>${AM.icon(icon, 'bend-icon ic h-5 w-5 text-stone-500 transition group-hover:text-saffron-300')}</div>
         <button type="button" class="bend-motion-trigger" aria-label="Straighten bend ${i + 1}: ${esc(problem)}" aria-pressed="false"></button>
         <h3 class="font-display text-lg font-bold text-white">${esc(problem)}</h3>
         <p class="mt-1 text-sm text-stone-400">${esc(pain)}</p>
@@ -83,7 +69,7 @@
       grid.appendChild(c);
       const button = $('.bend-motion-trigger', c);
       const line = AM.bend(button, {
-        mode: 'manual', instant: true, duration: 600, phase: i * 0.8,
+        mode: 'manual', instant: true, duration: 740, phase: i * 0.8,
         amp: 0.28 + (i % 4) * 0.025, nodes: false, width: 3,
       });
       let preview = false;
