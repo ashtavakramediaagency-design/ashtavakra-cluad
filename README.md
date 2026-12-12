@@ -25,7 +25,7 @@ A fast static site + Vercel serverless API + free Upstash Redis database. No bui
 
 The site runs on **either** Cloudflare Pages or Vercel from the same code.
 
-1. Create a free account at dash.cloudflare.com → **Workers & Pages → Create → Pages → Connect to Git** → pick `ashtavakra-cluad`, branch `main`.
+1. Create a free account at dash.cloudflare.com → **Workers & Pages → Create → Pages → Connect to Git** → pick `ashtavakra-cluad`, branch `vercel-redesign`. The existing production project already tracks this branch.
 2. Build settings: Framework preset **None**, Build command **empty**, Build output directory **`/`**.
    Then **Settings → Runtime → Compatibility flags**: add `nodejs_compat` (Production and Preview), compatibility date `2025-06-01` or later.
 3. **Settings → Variables and Secrets** (type: Secret):
@@ -35,6 +35,8 @@ The site runs on **either** Cloudflare Pages or Vercel from the same code.
 5. Remove the domain from Vercel / GitHub Pages so only Cloudflare serves it.
 
 Local test with the Cloudflare runtime: `npx wrangler pages dev . --compatibility-flags nodejs_compat --binding UPSTASH_REDIS_REST_URL=... --binding UPSTASH_REDIS_REST_TOKEN=... --binding ADMIN_PASSWORD=...`
+
+To change the colour palette on the public website, open **Admin → Site content → Website theme** and select **Save & publish**.
 
 ## Alternative: one-time setup on Vercel
 
