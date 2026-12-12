@@ -1,7 +1,7 @@
 // /api/client — everything a logged-in client can do from their dashboard.
 // Body: { action, ...params }. Requires the am_sess cookie.
 const {
-  redis, getRec, putRec, listRec, getSettings, currentUser, publicUser, destroySession,
+  redis, redisPipeline, getRec, putRec, parseRecords, getSettings, currentUser, publicUser, destroySession,
   hashPassword, verifyPassword, readBody, clean, cleanMultiline, num, id, rateLimited, sameOrigin, send, getContent,
 } = require('./_lib');
 const { profileFrom, validateProfile, passwordProblem } = require('./auth');
@@ -33,25 +33,27 @@ module.exports = async (req, res) => {
 
     switch (action) {
       case 'overview': {
-        const [projects, invoices, meetings, requests, settings, meta] = await Promise.all([
-          listRec('projects', (p) => mine(p) && p.visible !== false),
-          listRec('invoices', (i) => mine(i) && i.status !== 'draft'),
-          listRec('meetings', (m) => mine(m) || (m.email && m.email === user.email)),
-          listRec('requests', mine),
+        const [[projects, invoices, meetings, requests, quotes, meta], settings, content] = await Promise.all([
+          redisPipeline([
+            ['HVALS', 'projects'], ['HVALS', 'invoices'], ['HVALS', 'meetings'],
+            ['HVALS', 'requests'], ['HVALS', 'quotes'], ['HGET', 'chatmeta', user.id],
+          ]),
           getSettings(),
-          redis(['HGET', 'chatmeta', user.id]),
+          user.contactApproved ? getContent() : null,
         ]);
+        const ct = content?.contact || {};
         return send(res, 200, {
           user: publicUser(user),
-          projects: projects.map(clientProject),
-          invoices: invoices.map(clientInvoice),
-          meetings, requests,
+          projects: parseRecords(projects, (p) => mine(p) && p.visible !== false).map(clientProject),
+          invoices: parseRecords(invoices, (i) => mine(i) && i.status !== 'draft').map(clientInvoice),
+          meetings: parseRecords(meetings, (m) => mine(m) || (m.email && m.email === user.email)),
+          requests: parseRecords(requests, mine),
           services: SERVICES,
           payment: settings.payment,
           business: settings.business,
           chat: meta ? JSON.parse(meta) : null,
-          quotes: (await listRec('quotes', (q) => q.userId === user.id && q.status !== 'draft')).map((q) => ({ ...publicQuote(q), status: expired(q) ? 'expired' : q.status })),
-          contact: user.contactApproved ? await (async () => { const ct = (await getContent()).contact || {}; return { phone: ct.phone || '', whatsapp: ct.whatsapp || '', email: ct.email || '' }; })() : null,
+          quotes: parseRecords(quotes, (q) => mine(q) && q.status !== 'draft').map((q) => ({ ...publicQuote(q), status: expired(q) ? 'expired' : q.status })),
+          contact: user.contactApproved ? { phone: ct.phone || '', whatsapp: ct.whatsapp || '', email: ct.email || '' } : null,
         });
       }
 

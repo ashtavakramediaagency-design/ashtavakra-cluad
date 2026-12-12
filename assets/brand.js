@@ -26,12 +26,21 @@
   AM.CONTACT = { phone: '', whatsapp: '', email: 'info@ashtavakramedia.agency', instagram: 'ashtavakramedia' };
   AM.wa = (text, num) => `https://wa.me/${num || AM.CONTACT.whatsapp}${text ? '?text=' + encodeURIComponent(text) : ''}`;
 
-  AM.api = async (path, body) => {
+  AM.api = async (path, body, timeoutMs = 0) => {
     const opt = body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-    let res, data = {};
-    try { res = await fetch(path, opt); } catch { throw Object.assign(new Error('Network error — check your internet connection'), { status: 0 }); }
-    try { data = await res.json(); } catch {}
-    if (!res.ok) throw Object.assign(new Error(data.error || `Something went wrong (${res.status})`), { status: res.status });
+    const controller = timeoutMs ? new AbortController() : null;
+    if (controller) opt.signal = controller.signal;
+    const timer = controller && setTimeout(() => controller.abort(), timeoutMs);
+    let res, data;
+    try {
+      res = await fetch(path, opt);
+      data = await res.json();
+    } catch {
+      const message = controller?.signal.aborted ? 'Connection timed out. Please try again.' :
+        res ? 'Could not load the response. Please try again.' : 'Network error — check your internet connection';
+      throw Object.assign(new Error(message), { status: res?.status || 0 });
+    } finally { clearTimeout(timer); }
+    if (!res.ok) throw Object.assign(new Error(data?.error || `Something went wrong (${res.status})`), { status: res.status });
     return data;
   };
 
@@ -275,7 +284,11 @@
 
   /* ---------------- header & footer ---------------- */
   function user() { try { return JSON.parse(localStorage.getItem('am_user') || 'null'); } catch { return null; } }
-  AM.setUser = (u) => { try { u ? localStorage.setItem('am_user', JSON.stringify({ name: u.name })) : localStorage.removeItem('am_user'); } catch {} if ($('#site-header')) header(); };
+  AM.setUser = (u) => {
+    const previous = user();
+    try { u ? localStorage.setItem('am_user', JSON.stringify({ name: u.name })) : localStorage.removeItem('am_user'); } catch {}
+    if ($('#site-header') && (!!previous !== !!u || previous?.name !== u?.name)) header();
+  };
 
   function header() {
     const slot = $('#am-header') || $('#site-header'); if (!slot) return;
@@ -622,6 +635,7 @@
   /* ---------------- boot ---------------- */
   function boot() {
     header(); footer(); AM.refreshWa(); startAnalytics(); AM.chat.init();
+    window.addEventListener('pageshow', (event) => { if (event.persisted) header(); });
     if (publicPage) AM.loadSiteContent().catch(() => {});
     else { AM.fx(); AM.reveal(); }
     $$('[data-bend]').forEach((el) => { try { el._bend = AM.bend(el, JSON.parse(el.dataset.bend || '{}')); } catch { el._bend = AM.bend(el); } });

@@ -21,14 +21,34 @@
     const badge = (kind, s) => `<span class="${STATUS[kind][s] || 'b-gray'}">${esc(label(s === 'verifying' ? 'verifying payment' : s))}</span>`;
 
     /* ---------- load ---------- */
+    let fetching = false;
     async function load() {
-      try { D = await AM.api('/api/client', { action: 'overview' }); }
+      if (fetching) return false;
+      fetching = true;
+      try {
+        const overview = await AM.api('/api/client', { action: 'overview' }, 20000);
+        if (!overview?.user?.id || !['invoices', 'projects', 'meetings', 'requests'].every((k) => Array.isArray(overview[k]))) {
+          throw new Error('Incomplete dashboard data. Please try again.');
+        }
+        D = overview;
+      }
       catch (e) {
-        if (e.status === 401) { AM.setUser(null); location.replace('/login?next=/dashboard'); return false; }
+        if (e.status === 401) {
+          AM.setUser(null);
+          const hash = NAV.some(([id]) => location.hash === '#' + id) ? location.hash : '';
+          location.replace('/login?next=' + encodeURIComponent('/dashboard' + hash));
+          return false;
+        }
+        // Keep the last good view and any unfinished forms during a failed background refresh.
+        if (D) {
+          $('#refresh-status').hidden = false;
+          return false;
+        }
         $('#loading').innerHTML = `<div class="card p-8 text-center"><p class="font-display text-xl font-bold text-white">Couldn't load your dashboard</p><p class="mt-2 text-stone-400">${esc(e.message)}</p><button class="btn-primary mt-6" id="retry">Try again</button></div>`;
         $('#retry').addEventListener('click', () => location.reload());
         return false;
-      }
+      } finally { fetching = false; }
+      $('#refresh-status').hidden = true;
       AM.setUser(D.user);
       if (D.payment && D.business) AM.CONTACT.phone = D.business.phone || AM.CONTACT.phone;
       return true;
@@ -38,7 +58,9 @@
 
     /* ---------- navigation ---------- */
     function nav() {
-      const n = $('#dnav'); n.textContent = '';
+      const n = $('#dnav');
+      const scrollLeft = n.scrollLeft;
+      n.textContent = '';
       const counts = {
         billing: D.invoices.filter((i) => i.status === 'due').length,
         quotes: (D.quotes || []).filter((q) => q.status === 'sent' || q.status === 'viewed').length,
@@ -57,12 +79,17 @@
       site.href = '/'; site.innerHTML = `${icon('external')}<span>Back to website</span>`; n.appendChild(site);
       const out = el('button', 'flex flex-none items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm text-stone-400 transition hover:bg-white/5 hover:text-white');
       out.innerHTML = `${icon('logout')}<span>Log out</span>`; out.onclick = logout; n.appendChild(out);
+      n.scrollLeft = scrollLeft;
       if (window.AMTheme) window.AMTheme.apply();
       highlight();
     }
     function highlight() { const cur = route(); $$('#dnav a').forEach((a) => { const on = a.dataset.id === cur; a.classList.toggle('bg-saffron-500/15', on); a.classList.toggle('!text-white', on); }); }
     const route = () => { const h = location.hash.slice(1); return NAV.some((x) => x[0] === h) ? h : 'overview'; };
-    async function logout() { try { await AM.api('/api/auth', { action: 'logout' }); } catch {} AM.setUser(null); location.assign('/'); }
+    async function logout() {
+      try { await AM.api('/api/auth', { action: 'logout' }, 15000); }
+      catch { AM.toast('Could not confirm logout. Check your connection and try again.', 'err'); return; }
+      AM.setUser(null); location.replace('/');
+    }
 
     function render() {
       clearInterval(chatTimer); chatTimer = null;
@@ -94,7 +121,7 @@
       const nextMeet = D.meetings.filter((m) => (m.status === 'confirmed' || m.status === 'pending') && upcoming(m)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
       const welcome = new URLSearchParams(location.search).has('welcome');
       v.innerHTML = `
-        <div class="card reveal relative overflow-hidden p-6 sm:p-8">
+        <div class="card relative overflow-hidden p-6 sm:p-8">
           <div class="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-saffron-500/15 blur-3xl"></div>
           <p class="text-sm text-saffron-300">${welcome ? 'Welcome aboard 🎉' : greet()}</p>
           <h1 class="mt-1 font-display text-3xl font-bold text-white sm:text-4xl">${esc(first || 'there')}, here's your growth path</h1>
@@ -425,14 +452,15 @@
     const tick = async () => {
       if (document.hidden) return;
       if (!(await load())) return;
-      nav();
       const unread = (D.chat && D.chat.unreadClient) || 0;
       if (unread > lastUnread && route() !== 'support') AM.notify('New message from Ashtavakra Media', 'Open Live support to read it');
       lastUnread = unread; AM.tabBadge(unread + D.invoices.filter((i) => i.status === 'due').length);
       const s2 = sig();
-      if (s2 !== lastSig) { lastSig = s2; if (!['support', 'settings'].includes(route()) && AM.idle()) { const y = scrollY; render(); scrollTo({ top: y }); } }
+      if (s2 !== lastSig) { lastSig = s2; nav(); if (!['support', 'settings'].includes(route()) && AM.idle()) { const y = scrollY; render(); scrollTo({ top: y }); } }
     };
     refreshTimer = setInterval(tick, 20000);
+    window.addEventListener('online', tick);
+    window.addEventListener('pageshow', (event) => { if (event.persisted) location.reload(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   });
 })();

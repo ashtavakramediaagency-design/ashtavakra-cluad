@@ -14,7 +14,12 @@
     }));
 
     // Already logged in? go straight to the dashboard.
-    AM.api('/api/auth').then(({ user }) => { if (user) { AM.setUser(user); location.replace(safeNext); } }).catch(() => {});
+    let submitted = false;
+    AM.api('/api/auth', undefined, 12000).then(({ user }) => {
+      if (submitted) return;
+      AM.setUser(user);
+      if (user) location.replace(safeNext);
+    }).catch(() => {});
 
     function progress(form) {
       const fields = $$('input[required], select[required]', form);
@@ -28,15 +33,25 @@
       login.addEventListener('input', () => progress(login));
       login.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const btn = $('#l-btn');
+        if (btn.disabled) return;
         const err = $('#l-err'); err.hidden = true;
         const d = Object.fromEntries(new FormData(login).entries());
         if (!d.email || !d.password) { err.textContent = 'Please enter your email and password.'; err.hidden = false; return; }
-        const btn = $('#l-btn'); btn.disabled = true;
+        submitted = true;
+        btn.disabled = true;
+        const label = $('span', btn);
+        label.textContent = 'Logging in…';
         try {
-          const { user } = await AM.api('/api/auth', { action: 'login', email: d.email, password: d.password });
+          const { user } = await AM.api('/api/auth', { action: 'login', email: d.email.trim(), password: d.password }, 20000);
+          if (!user?.id) throw new Error('Login could not be confirmed. Please try again.');
           AM.setUser(user); line.set(1); AM.track('login');
-          setTimeout(() => location.assign(safeNext), 350);
-        } catch (ex) { err.textContent = ex.message; err.hidden = false; line.set(0.3); btn.disabled = false; }
+          label.textContent = 'Opening dashboard…';
+          location.replace(safeNext);
+        } catch (ex) {
+          err.textContent = ex.message; err.hidden = false; line.set(0.3);
+          btn.disabled = false; label.textContent = 'Log in';
+        }
       });
     }
 
@@ -94,13 +109,16 @@
       if (stepN < 3) return showStep(stepN + 1);
       const d = Object.fromEntries(new FormData(form).entries());
       d.consent = !!d.consent; d.age = Number(d.age);
-      const btn = $('#s-next'); btn.disabled = true;
+      const btn = $('#s-next');
+      if (btn.disabled) return;
+      submitted = true;
+      btn.disabled = true; $('#s-back').disabled = true; btn.textContent = 'Creating account…';
       try {
         const { user } = await AM.api('/api/auth', { action: 'signup', ...d });
         AM.setUser(user); line.set(1); AM.track('sign_up');
-        setTimeout(() => location.assign('/dashboard?welcome=1'), 450);
+        location.replace('/dashboard?welcome=1');
       } catch (ex) {
-        err.textContent = ex.message; err.hidden = false; btn.disabled = false;
+        err.textContent = ex.message; err.hidden = false; btn.disabled = false; $('#s-back').disabled = false; btn.textContent = 'Create account';
         if (/email|password|name|phone/i.test(ex.message) && ex.status !== 429) showStep(1);
       }
     });

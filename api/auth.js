@@ -75,8 +75,11 @@ module.exports = async (req, res) => {
     if (action === 'login') {
       const email = clean(b.email, 160).toLowerCase();
       if (await rateLimited(req, 'login-ip', 20, 900)) return send(res, 429, { error: 'Too many attempts. Please wait 15 minutes.' });
-      if (await rateLimited(req, 'login-email', 8, 900, email)) return send(res, 429, { error: 'Too many attempts for this account. Please wait 15 minutes.' });
-      const uid = await redis(['HGET', 'useremail', email]);
+      const [limited, uid] = await Promise.all([
+        rateLimited(req, 'login-email', 8, 900, email),
+        redis(['HGET', 'useremail', email]),
+      ]);
+      if (limited) return send(res, 429, { error: 'Too many attempts for this account. Please wait 15 minutes.' });
       const user = uid ? await getRec('users', uid) : null;
       if (!user || !verifyPassword(String(b.password || ''), user.passHash)) {
         await new Promise((r) => setTimeout(r, 500));

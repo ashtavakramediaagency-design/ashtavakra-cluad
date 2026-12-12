@@ -8,9 +8,12 @@
   <meta name="theme-color" content="#111128" />
   <script src="/assets/theme-cache.js?v=b1808ae5f4"></script>
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
-  <link rel="stylesheet" href="/assets/site.css?v=959d2a0d2b" />
-  <script src="/assets/brand.js?v=1e8dffeaec" defer></script>
-  <script src="/assets/auth.js?v=3c2f4038b6" defer></script>
+  <link rel="stylesheet" href="/assets/site.css?v=2116a9f6f5" />
+  <link rel="prefetch" href="/assets/dashboard.js?v=8fba9643d3" as="script" />
+  <link rel="prefetch" href="/assets/geo.js?v=a9b31b7f62" as="script" />
+  <link rel="prefetch" href="/assets/theme.js?v=85165ed476" as="script" />
+  <script src="/assets/brand.js?v=2bb671234f" defer></script>
+  <script src="/assets/auth.js?v=803ac3a682" defer></script>
 </head>
 <body class="site">
   <div id="am-header" class="h-16"></div>
@@ -23,8 +26,8 @@
         <div><label class="label" for="l-email">Email</label><input id="l-email" name="email" type="email" class="field" autocomplete="email" required></div>
         <div><label class="label" for="l-pass">Password</label>
           <div class="relative"><input id="l-pass" name="password" type="password" class="field pr-12" autocomplete="current-password" required><button type="button" class="pw-toggle absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white" aria-label="Show password"><svg class="ic"><use href="/assets/icons.svg#i-eye"/></svg></button></div></div>
-        <p id="l-err" class="err" hidden></p>
-        <button class="btn-primary w-full" id="l-btn">Log in <svg class="ic"><use href="/assets/icons.svg#i-arrow"/></svg></button>
+        <p id="l-err" class="err" role="alert" hidden></p>
+        <button class="btn-primary w-full" id="l-btn"><span aria-live="polite">Log in</span> <svg class="ic"><use href="/assets/icons.svg#i-arrow"/></svg></button>
       </form>
       <div class="mt-6 flex flex-col gap-2 text-sm text-stone-400">
         <a href="#" data-chat="Hi, I forgot my client dashboard password. My email is: " class="hover:text-white">Forgot password? Ask us on live chat</a>

@@ -191,13 +191,15 @@
   gap: .75rem;
   padding-block: .75rem;
 }
+@media (display-mode: standalone) { .app-download { display: none; } }
 .app-download-mark {
   width: 2.875rem;
   height: 2.875rem;
-  padding: .25rem;
-  border: 1px solid rgb(var(--accent-300) / .22);
+  object-fit: contain;
+  padding: .1875rem;
   border-radius: .85rem;
-  background: rgb(var(--ink-950) / .54);
+  background: #fafaf7;
+  box-shadow: 0 0 0 1px rgb(var(--accent-300) / .55), 0 3px 12px #0003;
 }
 .app-download h2, .app-install-help h2 { color: #fff; font-family: Sora, sans-serif; font-weight: 700; }
 .app-download p, .app-install-help p { color: #d5cfde; font-size: .85rem; }
@@ -242,7 +244,10 @@
   #offer-cta { text-underline-offset: 2px; }
   #offer-close { justify-content: center; flex: 0 0 1.875rem; margin: 0; }
   .app-download-inner { gap: .5rem; padding: .3125rem .875rem; }
-  .app-download-mark { width: 1.875rem; height: 1.875rem; padding: .125rem; border-radius: .5rem; background: #fff; }
+  .app-download-mark { width: 1.875rem; height: 1.875rem; padding: .125rem; border-radius: .5rem; }
+  #login .field, #signup .field { font-size: 1rem; }
+  #site-header a[aria-label] > span:first-child { flex-shrink: 0; }
+  #site-header .btn-sm { white-space: nowrap; }
   .app-download h2 { font-size: .8125rem; line-height: 1.25; }
   .app-download p { display: none; }
   .app-download-inner .app-download-action {
@@ -253,6 +258,12 @@
     font-size: .75rem;
   }
   .app-download-inner .ic { width: .875rem; height: .875rem; }
+}
+@media (max-width: 379px) {
+  #site-header > .wrap { padding-inline: .625rem; }
+  #site-header a[aria-label] { gap: .375rem; }
+  #site-header .font-display { font-size: .75rem; }
+  #site-header .btn-sm { padding-inline: .5rem !important; }
 }
 @media (max-width: 359px) {
   .app-download-inner { padding-inline: .625rem; gap: .375rem; }
@@ -290,23 +301,38 @@
 }
 .growth-card-title { padding-right: 5rem; }
 .growth-scene .growth-grid { transform: translateZ(10px); }
-.hero-orbit {
+.growth-sun {
   position: absolute;
   z-index: 1;
-  top: -.9rem;
-  right: .85rem;
-  width: clamp(4rem, 13vw, 6rem);
+  top: -.4rem;
+  right: 1.25rem;
+  width: clamp(3.75rem, 10vw, 5rem);
   aspect-ratio: 1;
   transform: translateZ(35px);
-  transform-style: preserve-3d;
   pointer-events: none;
+  background: radial-gradient(circle, #fff9af 30%, #ff9908aa 46%, #ff580033 60%, transparent 70%);
 }
-.hero-orbit-core {
+.growth-sun::before, .growth-sun::after {
+  content: '';
   position: absolute;
-  inset: 25%;
+  inset: -10%;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 29%, #fff, rgb(var(--accent-400)) 19%, rgb(var(--palette-pink)) 47%, rgb(var(--ink-950)) 82%);
-  box-shadow: 0 0 28px rgb(var(--accent-500) / .48);
+}
+.growth-sun::before {
+  background: repeating-conic-gradient(#ffdf67 0deg, transparent 4deg 9deg, #ffa22e 12deg, transparent 15deg 20deg);
+  mask-image: radial-gradient(circle, #000 31%, #0009 41%, transparent 65%);
+}
+.growth-sun::after {
+  inset: 18%;
+  background: #ffc021 url('/assets/img/sun.svg') center / cover;
+  box-shadow: inset 0 0 3px 1px #fff9ae, 0 0 5px #ffbd20, 0 0 15px #ff7b07, 0 0 34px #ff5a0080;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .growth-sun::before { animation: solar-rotation 32s linear infinite paused; }
+  .growth-sun::after { animation: solar-rotation 55s linear infinite reverse paused; }
+  .scene-visible .growth-sun::before, .scene-visible .growth-sun::after { animation-play-state: running; }
+  html:has(#am-intro[open]) .growth-sun::before, html:has(#am-intro[open]) .growth-sun::after { animation-play-state: paused; }
+  @keyframes solar-rotation { to { transform: rotate(360deg); } }
 }
 .hero-orbit-rings {
   position: absolute;
@@ -315,7 +341,6 @@
   transform-style: preserve-3d;
   animation: hero-orbit-turn 14s linear infinite paused;
 }
-.scene-visible .hero-orbit-rings { animation-play-state: running; }
 html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
 .hero-orbit-rings i { position: absolute; inset: 7%; border: 1px solid rgb(var(--accent-300) / .82); border-radius: 50%; }
 .hero-orbit-rings i:nth-child(1) { transform: rotateX(64deg); }
@@ -355,8 +380,9 @@ html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
 .bend-number { color: rgb(var(--bend-accent)); }
 .bend-planet {
   position: relative;
-  top: auto;
-  right: auto;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  pointer-events: none;
   flex: 0 0 4.5rem;
   width: 4.5rem;
   margin: -.45rem -.25rem -.45rem 0;
@@ -364,6 +390,8 @@ html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
   isolation: isolate;
 }
 .bend-planet .hero-orbit-core {
+  position: absolute;
+  border-radius: 50%;
   inset: var(--planet-inset, 20%);
   background:
     radial-gradient(circle at 30% 24%, rgb(255 247 224 / .58), transparent 42%),

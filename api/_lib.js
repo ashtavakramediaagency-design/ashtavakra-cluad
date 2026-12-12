@@ -94,8 +94,10 @@ async function delRec(hash, id) {
   await redis(['HDEL', hash, String(id)]);
 }
 async function listRec(hash, filter) {
-  const vals = (await redis(['HVALS', hash])) || [];
-  const all = vals.map((v) => JSON.parse(v));
+  return parseRecords(await redis(['HVALS', hash]), filter);
+}
+function parseRecords(vals, filter) {
+  const all = (vals || []).map((v) => JSON.parse(v));
   return (filter ? all.filter(filter) : all).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
@@ -379,7 +381,7 @@ function send(res, status, data) {
 module.exports = {
   PALETTES, isSiteTheme, cleanApkUrl,
   redisPipeline,
-  redis, dbConfigured, dbDiag, getRec, putRec, delRec, listRec,
+  redis, dbConfigured, dbDiag, getRec, putRec, delRec, listRec, parseRecords,
   DEFAULT_CONTENT, DEFAULT_SETTINGS, deepMerge, mergeContent, getContent, getSettings,
   createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin,
   hashPassword, verifyPassword, createSession, destroySession, currentUser, publicUser,

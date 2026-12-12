@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="160" height="160">
+  <defs>
+    <radialGradient id="light" cx=".43" cy=".42" r=".57">
+      <stop stop-color="#ffffc4"/>
+      <stop offset=".5" stop-color="#ffdc49"/>
+      <stop offset=".85" stop-color="#ff8a0b"/>
+      <stop offset="1" stop-color="#f43c02"/>
+    </radialGradient>
+    <filter id="granules" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".14" numOctaves="3" seed="9"/>
+      <feColorMatrix values="0 0 0 0 1  0 2.5 0 0 -.65  0 2 0 0 -1.04  0 0 0 0 .43"/>
+    </filter>
+  </defs>
+  <circle cx="50" cy="50" r="50" fill="url(#light)"/>
+  <circle cx="50" cy="50" r="50" filter="url(#granules)"/>
+</svg>
