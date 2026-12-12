@@ -5,6 +5,26 @@
   ready(() => {
     const AM = window.AM; const { $, $$, el, esc } = AM;
 
+    const marquee = $('.marquee-wrap');
+    const marqueeToggle = $('#marquee-toggle');
+    const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+    function updateMarquee() {
+      const paused = marquee.hasAttribute('data-paused');
+      marqueeToggle.hidden = motionPreference.matches;
+      marqueeToggle.setAttribute('aria-label', paused ? 'Resume services ticker' : 'Pause services ticker');
+    }
+    marquee.classList.add('marquee-ready');
+    updateMarquee();
+    if (motionPreference.addEventListener) motionPreference.addEventListener('change', updateMarquee);
+    else motionPreference.addListener(updateMarquee);
+    marqueeToggle.addEventListener('click', () => {
+      marquee.toggleAttribute('data-paused');
+      updateMarquee();
+    });
+    new IntersectionObserver(([entry]) => {
+      marquee.classList.toggle('marquee-in-view', entry.isIntersecting);
+    }).observe(marquee);
+
     const scene = $('#growth-scene');
     if (scene && !AM.reduced) {
       const visible = new IntersectionObserver(([entry]) => scene.classList.toggle('scene-visible', entry.isIntersecting));
@@ -44,20 +64,49 @@
       ['No idea what is working', 'Money goes out with no clear picture of what comes back.', 'A live client dashboard with spend, leads and results in plain numbers.', 'chart'],
     ];
     const grid = $('#bends');
+    const bendEntrance = new IntersectionObserver((entries, observer) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        target.setAttribute('data-entered', '');
+        observer.unobserve(target);
+      }
+    }, { threshold: 0.22 });
     BENDS.forEach(([problem, pain, fix, icon], i) => {
-      const c = el('article', 'card card-hover reveal group relative overflow-hidden p-5');
-      c.style.setProperty('--d', `${(i % 4) * 0.06}s`);
-      c.tabIndex = 0;
+      const c = el('article', 'bend-card card card-hover group relative overflow-hidden p-5');
+      c.style.setProperty('--bend-delay', `${(i % 4) * 65}ms`);
       c.innerHTML = `
         <div class="flex items-center justify-between"><span class="font-display text-xs font-bold tracking-widest text-saffron-400">BEND ${String(i + 1).padStart(2, '0')}</span>${AM.icon(icon, 'ic h-5 w-5 text-stone-500 transition group-hover:text-saffron-300')}</div>
-        <div class="relative my-3 h-16" data-mini></div>
+        <button type="button" class="bend-motion-trigger" aria-label="Straighten bend ${i + 1}: ${esc(problem)}" aria-pressed="false"></button>
         <h3 class="font-display text-lg font-bold text-white">${esc(problem)}</h3>
         <p class="mt-1 text-sm text-stone-400">${esc(pain)}</p>
         <p class="mt-2 text-sm text-stone-300"><span class="font-semibold text-saffron-300">How we fix it:</span> ${esc(fix)}</p>`;
       grid.appendChild(c);
-      AM.bend($('[data-mini]', c), { mode: 'static', amp: 0.4, nodes: false, width: 3 });
+      const button = $('.bend-motion-trigger', c);
+      const line = AM.bend(button, {
+        mode: 'manual', instant: true, duration: 600, phase: i * 0.8,
+        amp: 0.28 + (i % 4) * 0.025, nodes: false, width: 3,
+      });
+      let preview = false;
+      let selected = false;
+      function showBend() {
+        const active = preview || selected;
+        c.toggleAttribute('data-straight', active);
+        line.set(active ? 1 : 0);
+      }
+      c.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        preview = true;
+        showBend();
+      });
+      c.addEventListener('pointerleave', () => { preview = false; showBend(); });
+      button.addEventListener('click', () => {
+        preview = false;
+        selected = !selected;
+        button.setAttribute('aria-pressed', String(selected));
+        showBend();
+      });
+      bendEntrance.observe(c);
     });
-    AM.reveal(grid);
 
     /* ---------- offer bar ---------- */
     try { if (sessionStorage.getItem('am_offer_closed')) $('#offer-bar').remove(); } catch {}

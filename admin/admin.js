@@ -667,9 +667,10 @@
       const picker = $('#site-theme');
       const publishTheme = $('#publish-theme');
       const themeStatus = $('#theme-status');
+      const preview = $('#theme-preview');
       let publishedTheme = c.theme;
       picker.addEventListener('change', () => {
-        $('#theme-preview').dataset.siteTheme = picker.value;
+        preview.dataset.siteTheme = picker.value;
         publishTheme.disabled = picker.value === publishedTheme;
         themeStatus.textContent = publishTheme.disabled ? 'Published palette selected.' : 'Preview only';
       });
@@ -681,6 +682,7 @@
         try {
           const saved = await api('theme.save', { theme });
           publishedTheme = saved.theme;
+          if (preview.isConnected) window.AMPublicTheme?.remember(saved.theme, preview);
           themeStatus.textContent = 'Theme published. It may take a minute to appear.';
         } catch (error) {
           themeStatus.textContent = error.message;

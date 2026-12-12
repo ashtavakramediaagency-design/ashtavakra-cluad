@@ -42,7 +42,8 @@
       const action = location.pathname === '/' || location.pathname === '/index.html' ? 'content' : 'theme';
       siteContent = AM.api('/api/public?action=' + action).then((content) => {
         if (typeof content.theme === 'string') {
-          document.documentElement.dataset.siteTheme = content.theme;
+          if (window.AMPublicTheme) window.AMPublicTheme.apply(content.theme);
+          else document.documentElement.dataset.siteTheme = content.theme;
         }
         return content;
       });
@@ -63,9 +64,9 @@
   let bendSeq = 0;
   const bendJobs = new Set(); let bendRaf = 0, bendLast = 0;
   const lowPower = (navigator.hardwareConcurrency || 4) <= 4 || window.matchMedia('(pointer:coarse)').matches;
-  const BEND_FRAME = lowPower ? 1000 / 20 : 1000 / 40;
+  const BEND_FRAME = lowPower ? 1000 / 30 : 1000 / 40;
   function bendTick(now) {
-    if (now - bendLast >= BEND_FRAME && !document.hidden) {
+    if (now - bendLast >= BEND_FRAME - 0.5 && !document.hidden) {
       bendLast = now;
       bendJobs.forEach((fn) => fn(now));
     }
@@ -98,7 +99,7 @@
     svg.setAttribute('class', 'bend-svg absolute inset-0 h-full w-full');
     svg.setAttribute('aria-hidden', 'true');
     svg.innerHTML = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a8622f"/><stop offset=".55" stop-color="#e3b778"/><stop offset="1" stop-color="#f4dfbd"/></linearGradient></defs>
-      <path class="bend-glow" fill="none" stroke="url(#${id})" stroke-linecap="round"/>
+      <path class="bend-glow" fill="none" stroke="url(#${id})" stroke-linecap="round" pathLength="1"/>
       <path class="bend-main" fill="none" stroke="url(#${id})" stroke-linecap="round" pathLength="1"/>
       <path class="bend-pulse" fill="none" stroke="#fff7ed" stroke-linecap="round" pathLength="1" stroke-dasharray="0.05 0.95" style="transition:stroke .25s"/>
       <g class="bend-nodes"></g><circle class="bend-end" fill="#f4dfbd"/>`;
@@ -115,6 +116,7 @@
       nodesG.appendChild(g); nodes.push(g);
     }
     let W = 0, H = 0, p = opt.start, target = opt.start, t0 = performance.now(), drawn = reduced || opt.instant ? 1 : 0;
+    let visible = false, motionStart = t0, motionFrom = p;
     const jitter = Array.from({ length: N + 2 }, (_, i) => 0.75 + ((i * 37) % 10) / 40);
     // the travelling light changes colour every time it touches a numbered bend
     const PULSE = ['#fff7ed', '#f59e0b', '#22c55e', '#38bdf8', '#a78bfa', '#f43f5e', '#e3b778', '#2dd4bf', '#fb7185'];
@@ -131,11 +133,12 @@
     function points(time) {
       const pts = []; const L = opt.vertical ? H : W, S = opt.vertical ? W : H;
       const pad = L * opt.pad, amp = S * opt.amp * (1 - p);
+      const phase = opt.phase ?? time * 1.4;
       for (let i = 0; i <= N + 1; i++) {
         const along = pad + (i * (L - 2 * pad)) / (N + 1);
         const f = i / (N + 1);
         const base = opt.rise ? S * (0.72 - 0.44 * f) : S / 2;
-        const wob = reduced ? 1 : 0.9 + 0.1 * Math.sin(time * 1.4 + i * 1.7);
+        const wob = reduced && opt.phase === undefined ? 1 : 0.9 + 0.1 * Math.sin(phase + i * 1.7);
         const side = i === 0 || i === N + 1 ? 0 : (i % 2 ? 1 : -1) * amp * jitter[i] * wob;
         const across = base + side;
         pts.push(opt.vertical ? [across, along] : [along, across]);
@@ -148,6 +151,9 @@
         const c = (time % opt.period) / opt.period;
         target = c < 0.3 ? 0 : c < 0.55 ? easeIO((c - 0.3) / 0.25) : c < 0.85 ? 1 : 1 - easeIO((c - 0.85) / 0.15);
         p = target;
+      } else if (opt.duration && !reduced) {
+        const progress = clamp((now - motionStart) / opt.duration, 0, 1);
+        p = motionFrom + (target - motionFrom) * easeIO(progress);
       } else p += (target - p) * 0.08;
       if (drawn < 1) drawn = Math.min(1, drawn + 0.012);
       const pts = points(time);
@@ -188,10 +194,31 @@
     function loop(now) {
       if (!box.isConnected) { destroy(); return; }
       if (opt.mode === 'scroll') scrollTarget();
-      // hover / manual / scroll lines stop redrawing once they have settled
-      if (opt.mode !== 'auto' && drawn >= 1 && Math.abs(target - p) < 0.002) { if (settled) return; settled = true; }
-      else settled = false;
+      const finished = opt.duration ? now >= motionStart + opt.duration : Math.abs(target - p) < 0.002;
+      if (opt.mode !== 'auto' && drawn >= 1 && finished) {
+        if (settled) return;
+        settled = true;
+        if (opt.mode !== 'scroll') bendJobs.delete(loop);
+      } else settled = false;
       render(now);
+    }
+    function wake() {
+      if (visible && !reduced) {
+        bendJobs.add(loop);
+        bendStart();
+      }
+    }
+    function set(v) {
+      const next = clamp(v, 0, 1);
+      if (next === target) return;
+      motionStart = performance.now();
+      motionFrom = p;
+      target = next;
+      settled = false;
+      if (reduced) {
+        p = target;
+        render(motionStart);
+      } else wake();
     }
     size();
     if (opt.mode === 'static') {
@@ -200,24 +227,26 @@
       new ResizeObserver(paint).observe(box);
       return;
     }
-    const resize = new ResizeObserver(() => { size(); settled = false; if (reduced) render(performance.now()); });
+    const resize = new ResizeObserver(() => {
+      size();
+      settled = false;
+      if (reduced) render(performance.now());
+      else wake();
+    });
     resize.observe(box);
     const intersection = new IntersectionObserver(([entry]) => {
       if (!box.isConnected) { destroy(); return; }
-      if (entry.isIntersecting && !reduced) {
-        bendJobs.add(loop);
-        bendStart();
-      } else {
-        bendJobs.delete(loop);
-      }
+      visible = entry.isIntersecting;
+      if (visible && (!settled || opt.mode === 'scroll')) wake();
+      else if (!visible) bendJobs.delete(loop);
     }, { rootMargin: '80px' });
     intersection.observe(box);
     function destroy() { bendJobs.delete(loop); resize.disconnect(); intersection.disconnect(); svg.remove(); }
-    if (opt.mode === 'hover') { const host = opt.hoverHost || box; host.addEventListener('pointerenter', () => (target = 1)); host.addEventListener('pointerleave', () => (target = 0)); }
+    if (opt.mode === 'hover') { const host = opt.hoverHost || box; host.addEventListener('pointerenter', () => set(1)); host.addEventListener('pointerleave', () => set(0)); }
     if (reduced) p = target = opt.mode === 'manual' ? opt.start : 1;
     if (reduced || opt.instant) render(t0);
     return {
-      set(v) { target = clamp(v, 0, 1); settled = false; if (reduced) { p = target; render(performance.now()); } },
+      set,
       get value() { return p; },
       destroy,
     };
