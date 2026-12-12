@@ -88,12 +88,15 @@
   /**
    * AM.bend(container, options)
    *  mode: 'auto', 'scroll', 'manual' (call .set(p)), 'hover', or 'static'
+   *  Auto bends can hold a position with .set(p) and resume cycling with .set(null).
    *  amp: bend size (0..1 of height), rise: final line goes up-right like growth, vertical: run top→bottom,
    *  nodes: show the eight bend markers, width: stroke width, labels: array of 8 strings shown on bends
    */
   AM.bend = (box, o = {}) => {
-    const opt = Object.assign({ mode: 'auto', amp: 0.32, rise: true, vertical: false, nodes: true, width: 4, pad: 0.04, period: 8, start: 0 }, o);
-    const hasFixedPhase = opt.mode === 'manual' && opt.instant && opt.phase !== undefined;
+    const opt = Object.assign({ mode: 'auto', amp: 0.32, rise: true, vertical: false, nodes: true, width: 4, pad: 0.04, period: 8, start: 0, offset: 0 }, o);
+    const auto = opt.mode === 'auto';
+    const hasFixedPhase = opt.instant && opt.phase !== undefined && !opt.nodes;
+    const cssPulse = auto && hasFixedPhase;
     const ns = 'http://www.w3.org/2000/svg';
     const id = 'bg' + ++bendSeq;
     const svg = document.createElementNS(ns, 'svg');
@@ -117,7 +120,7 @@
       nodesG.appendChild(g); nodes.push(g);
     }
     let W = 0, H = 0, p = opt.start, target = opt.start, t0 = performance.now(), drawn = reduced || opt.instant ? 1 : 0;
-    let visible = false, motionStart = t0, motionFrom = p;
+    let visible = false, motionStart = t0, motionFrom = p, held = null, paintedProgress;
     const jitter = Array.from({ length: N + 2 }, (_, i) => 0.75 + ((i * 37) % 10) / 40);
     // the travelling light changes colour every time it touches a numbered bend
     const PULSE = ['#fff7ed', '#f59e0b', '#22c55e', '#38bdf8', '#a78bfa', '#f43f5e', '#e3b778', '#2dd4bf', '#fb7185'];
@@ -128,6 +131,7 @@
       const w = Math.max(10, r.width), h = Math.max(10, r.height);
       if (hasFixedPhase && W === w && H === h) return false;
       W = w; H = h;
+      paintedProgress = undefined;
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
       const sw = opt.width * (W < 500 ? 0.8 : 1);
       main.setAttribute('stroke-width', sw); glow.setAttribute('stroke-width', sw * 3.2); pulse.setAttribute('stroke-width', sw * 0.7);
@@ -153,20 +157,26 @@
     }
     function render(now) {
       const time = (now - t0) / 1000;
-      if (opt.mode === 'auto') {
-        const c = (time % opt.period) / opt.period;
-        target = c < 0.3 ? 0 : c < 0.55 ? easeIO((c - 0.3) / 0.25) : c < 0.85 ? 1 : 1 - easeIO((c - 0.85) / 0.15);
-        p = target;
-      } else if (opt.duration && !reduced) {
-        const progress = clamp((now - motionStart) / opt.duration, 0, 1);
-        p = motionFrom + (target - motionFrom) * easeIO(progress);
-      } else p += (target - p) * 0.08;
+      if (auto && !reduced) {
+        const c = (time / opt.period + opt.offset) % 1;
+        target = held ?? (c < 0.3 ? 0 : c < 0.55 ? easeIO((c - 0.3) / 0.25) : c < 0.85 ? 1 : 1 - easeIO((c - 0.85) / 0.15));
+      }
+      if (!reduced) {
+        if (opt.duration) {
+          const progress = clamp((now - motionStart) / opt.duration, 0, 1);
+          p = motionFrom + (target - motionFrom) * easeIO(progress);
+        } else if (auto) p = target;
+        else p += (target - p) * 0.08;
+      }
+      // A CSS-driven highlight can keep moving while the chart's geometry holds still.
+      if (hasFixedPhase && p === paintedProgress) return;
+      paintedProgress = p;
       if (drawn < 1) drawn = Math.min(1, drawn + 0.012);
       const pts = points(time);
       const d = smoothPath(pts);
       main.setAttribute('d', d); glow.setAttribute('d', d); pulse.setAttribute('d', d);
       main.setAttribute('stroke-dasharray', `${drawn} 1`);
-      pulse.setAttribute('stroke-dashoffset', String(-((time * 0.22) % 1)));
+      if (!cssPulse) pulse.setAttribute('stroke-dashoffset', String(-((time * 0.22) % 1)));
       pulse.style.opacity = drawn < 1 ? 0 : 1;
       if (nodes.length && drawn >= 1 && !reduced && !lowPower && (++hitTick % 4 === 0)) {
         try {
@@ -215,14 +225,15 @@
       }
     }
     function set(v) {
-      const next = clamp(v, 0, 1);
-      if (next === target) return;
+      const next = auto && v === null ? null : clamp(v, 0, 1);
+      if (next === (auto ? held : target)) return;
       motionStart = performance.now();
       motionFrom = p;
-      target = next;
+      if (auto) held = next;
+      else target = next;
       settled = false;
       if (reduced) {
-        p = target;
+        p = next ?? opt.start;
         render(motionStart);
       } else wake();
     }
@@ -246,14 +257,14 @@
       visible = entry.isIntersecting;
       if (visible && (!settled || opt.mode === 'scroll')) wake();
       else if (!visible) bendJobs.delete(loop);
-    }, { rootMargin: '80px' });
+    }, { rootMargin: cssPulse ? '0px' : '80px' });
     intersection.observe(box);
     function destroy() { bendJobs.delete(loop); resize.disconnect(); intersection.disconnect(); svg.remove(); }
     if (opt.mode === 'hover') { const host = opt.hoverHost || box; host.addEventListener('pointerenter', () => set(1)); host.addEventListener('pointerleave', () => set(0)); }
-    if (reduced) p = target = opt.mode === 'manual' ? opt.start : 1;
+    if (reduced) p = target = opt.mode === 'manual' || cssPulse ? opt.start : 1;
     if (reduced || opt.instant) {
       render(t0);
-      if (hasFixedPhase) settled = true;
+      if (hasFixedPhase && !auto) settled = true;
     }
     return {
       set,

@@ -1,6 +1,8 @@
 /* Homepage behaviour: the interactive "eight bends", editable content, reviews, forms. */
 (function () {
   'use strict';
+  let installPrompt;
+  window.addEventListener('beforeinstallprompt', (event) => { installPrompt = event; });
   const ready = (fn) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn());
   ready(() => {
     const AM = window.AM; const { $, $$, el, esc } = AM;
@@ -40,32 +42,36 @@
     /* ---------- the eight bends we straighten ---------- */
     // The eight real problems business owners tell us about — and how we straighten each one.
     const BENDS = [
-      ['Not enough customers', 'Footfall and enquiries are low or unpredictable.', 'Targeted ads and landing pages that bring steady, ready-to-buy customers from your city.', 'target'],
-      ['Ad money burns, sales don’t come', 'Boosted posts eat the budget with nothing to show.', 'Tracked Meta & Google campaigns with the real cost of every lead and sale.', 'wallet'],
-      ['Invisible on Google', 'Customers search for what you sell and find competitors.', 'Local SEO and a strong Google Business Profile that put you on page one.', 'search'],
-      ['Enquiries don’t turn into sales', 'People ask the price and disappear.', 'Instant WhatsApp replies, follow-ups and a clear offer that close more deals.', 'message'],
-      ['Customers buy once, never return', 'Most of the profit is in repeat business.', 'Broadcasts, offers and loyalty campaigns that bring past customers back.', 'refresh'],
-      ['Competitors look more trusted', 'An old look and few reviews lose the deal early.', 'A sharp brand, real reviews and quality content that make you the obvious choice.', 'star'],
-      ['No time for marketing', 'Posting, editing and ads keep moving to tomorrow.', 'One team that plans, creates and runs it all for you, every month.', 'clock'],
-      ['No idea what is working', 'Money goes out with no clear picture of what comes back.', 'A live client dashboard with spend, leads and results in plain numbers.', 'chart'],
+      ['Mercury', 'Not enough customers', 'Footfall and enquiries are low or unpredictable.', 'Targeted ads and landing pages that bring steady, ready-to-buy customers from your city.'],
+      ['Venus', 'Ad money burns, sales don’t come', 'Boosted posts eat the budget with nothing to show.', 'Tracked Meta & Google campaigns with the real cost of every lead and sale.'],
+      ['Earth', 'Invisible on Google', 'Customers search for what you sell and find competitors.', 'Local SEO and a strong Google Business Profile that put you on page one.'],
+      ['Mars', 'Enquiries don’t turn into sales', 'People ask the price and disappear.', 'Instant WhatsApp replies, follow-ups and a clear offer that close more deals.'],
+      ['Jupiter', 'Customers buy once, never return', 'Most of the profit is in repeat business.', 'Broadcasts, offers and loyalty campaigns that bring past customers back.'],
+      ['Saturn', 'Competitors look more trusted', 'An old look and few reviews lose the deal early.', 'A sharp brand, real reviews and quality content that make you the obvious choice.'],
+      ['Uranus', 'No time for marketing', 'Posting, editing and ads keep moving to tomorrow.', 'One team that plans, creates and runs it all for you, every month.'],
+      ['Neptune', 'No idea what is working', 'Money goes out with no clear picture of what comes back.', 'A live client dashboard with spend, leads and results in plain numbers.'],
     ];
     const grid = $('#bends');
     const drawBends = new Map();
-    const bendEntrance = new IntersectionObserver((entries, observer) => {
+    const bendEntrance = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
+        target.toggleAttribute('data-in-view', isIntersecting);
+        if (!isIntersecting || target.hasAttribute('data-entered')) continue;
         drawBends.get(target)?.();
         drawBends.delete(target);
         target.setAttribute('data-entered', '');
-        observer.unobserve(target);
       }
     }, { threshold: 0.12 });
-    BENDS.forEach(([problem, pain, fix, icon], i) => {
+    BENDS.forEach(([planet, problem, pain, fix], i) => {
       const c = el('article', 'bend-card card overflow-hidden p-5');
+      c.dataset.planet = planet.toLowerCase();
       c.style.setProperty('--bend-delay', `${(i % 4) * 55}ms`);
       c.innerHTML = `
-        <div class="flex items-center justify-between"><span class="font-display text-xs font-bold tracking-widest text-saffron-400">BEND ${String(i + 1).padStart(2, '0')}</span><span class="bend-emblem" aria-hidden="true">${AM.icon(icon, 'bend-icon ic h-5 w-5')}</span></div>
-        <button type="button" class="bend-motion-trigger" aria-label="Straighten bend ${i + 1}: ${esc(problem)}" aria-pressed="false"></button>
+        <div class="bend-heading">
+          <div><span class="bend-number font-display text-xs font-bold tracking-widest">BEND ${String(i + 1).padStart(2, '0')}</span><span class="block font-display text-sm font-semibold text-white">${planet}</span></div>
+          <span class="hero-orbit bend-planet" aria-hidden="true"><span class="hero-orbit-core"></span><span class="hero-orbit-rings"><i></i><i></i><i></i></span></span>
+        </div>
+        <button type="button" class="bend-motion-trigger" aria-label="Hold bend ${i + 1} straight: ${esc(problem)}" aria-pressed="false"></button>
         <h3 class="font-display text-lg font-bold text-white">${esc(problem)}</h3>
         <p class="mt-1 text-sm text-stone-400">${esc(pain)}</p>
         <p class="mt-2 text-sm text-stone-300"><span class="font-semibold text-saffron-300">How we fix it:</span> ${esc(fix)}</p>`;
@@ -74,8 +80,9 @@
       let line;
       function drawLine() {
         return line ||= AM.bend(button, {
-          mode: 'manual', instant: true, duration: 620, phase: i * 0.8,
-          amp: 0.28 + (i % 4) * 0.025, nodes: false, width: 3,
+          mode: 'auto', instant: true, duration: 620, phase: i * 0.8,
+          offset: i * 0.045, period: 9 + (i % 3) * 0.6,
+          amp: 0.30 + (i % 4) * 0.025, nodes: false, width: 3.2,
         });
       }
       let preview = false;
@@ -83,7 +90,7 @@
       function showBend() {
         const active = preview || selected;
         c.toggleAttribute('data-straight', active);
-        if (active || line) drawLine().set(active ? 1 : 0);
+        if (active || line) drawLine().set(active ? 1 : null);
       }
       c.addEventListener('pointerenter', (event) => {
         if (event.pointerType !== 'mouse') return;
@@ -105,6 +112,21 @@
     /* ---------- offer bar ---------- */
     try { if (sessionStorage.getItem('am_offer_closed')) $('#offer-bar').remove(); } catch {}
     const oc = $('#offer-close'); if (oc) oc.addEventListener('click', () => { $('#offer-bar').remove(); try { sessionStorage.setItem('am_offer_closed', '1'); } catch {} });
+
+    const appBanner = $('#app-download');
+    const appInstall = $('#app-install-button');
+    const appDownload = $('#app-download-link');
+    const appHelp = $('#app-install-help');
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) appBanner.hidden = true;
+    window.addEventListener('appinstalled', () => { appBanner.hidden = true; installPrompt = null; });
+    appInstall.addEventListener('click', async () => {
+      const prompt = installPrompt;
+      if (prompt) {
+        installPrompt = null;
+        try { await prompt.prompt(); return; } catch {}
+      }
+      appHelp.showModal();
+    });
 
     /* ---------- stats ---------- */
     function renderStats(stats) {
@@ -140,6 +162,18 @@
         $('#offer-text').textContent = c.offer.text;
         $('#offer-cta').textContent = (c.offer.cta || 'Claim offer') + ' →';
         offerBar.hidden = false;
+      }
+      if (c.apkUrl) {
+        try {
+          const apk = new URL(c.apkUrl);
+          if (apk.protocol === 'https:' && !apk.username && !apk.password) {
+            appDownload.href = apk.href;
+            if (apk.origin === location.origin) appDownload.setAttribute('download', '');
+            $('#app-download-copy').textContent = 'Get the app for Android.';
+            appInstall.hidden = true;
+            appDownload.hidden = false;
+          }
+        } catch {}
       }
       if (c.hero) {
         if (c.hero.eyebrow) $('#hero-eyebrow').textContent = c.hero.eyebrow;

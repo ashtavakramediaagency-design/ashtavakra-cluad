@@ -659,6 +659,14 @@
               <p id="theme-status" class="text-sm text-stone-400" role="status">Published palette selected.</p>
             </div>
           </form>
+          <form id="apk-form" class="card space-y-3 p-5">
+            <h2 class="font-display font-bold text-white">Android download</h2>
+            <label class="label" for="apk-url">Direct APK link</label>
+            <input id="apk-url" type="url" maxlength="2048" class="field" value="${esc(c.apkUrl || '')}" placeholder="https://example.com/app.apk" aria-describedby="apk-help">
+            <p id="apk-help" class="text-sm text-stone-400">Leave blank to show the browser’s Install App button.</p>
+            <button type="submit" class="btn-primary">Publish download link</button>
+            <p id="apk-status" class="text-sm text-stone-400" role="status"></p>
+          </form>
           <form id="ct" class="space-y-5">
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">Offer bar</h2><label class="flex items-center gap-2 text-sm text-stone-300"><input type="checkbox" name="offer.enabled" class="h-4 w-4 accent-orange-500" ${c.offer.enabled ? 'checked' : ''}> Show the offer bar</label><div class="grid gap-4 sm:grid-cols-3">${field('Text', inp('offer.text', c.offer.text), 'sm:col-span-2')}${field('Button', inp('offer.cta', c.offer.cta))}</div></div>
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">Hero</h2>${field('Small label', inp('hero.eyebrow', c.hero.eyebrow))}<div class="grid gap-4 sm:grid-cols-2">${field('Headline line 1', inp('hero.title', c.hero.title))}${field('Headline line 2 (gold)', inp('hero.highlight', c.hero.highlight))}</div>${field('Sub-headline', `<textarea name="hero.subtitle" class="field" rows="3">${esc(c.hero.subtitle)}</textarea>`)}</div>
@@ -691,6 +699,20 @@
           picker.disabled = false;
           publishTheme.disabled = picker.value === publishedTheme;
         }
+      });
+      $('#apk-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const field = $('#apk-url', form);
+        const status = $('#apk-status', form);
+        const button = $('button', form);
+        button.disabled = true;
+        try {
+          const saved = await api('apk.save', { url: field.value });
+          c.apkUrl = field.value = saved.url;
+          status.textContent = saved.url ? 'Download link published.' : 'Browser install button published.';
+        } catch (error) { status.textContent = error.message; }
+        finally { button.disabled = false; }
       });
       $('#ct').addEventListener('submit', async (e) => {
         e.preventDefault(); const f = e.target; const g = (k) => f.elements[k].value;

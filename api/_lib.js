@@ -102,6 +102,7 @@ async function listRec(hash, filter) {
 // ---------- defaults ----------
 const DEFAULT_CONTENT = {
   theme: 'vibrant',
+  apkUrl: '',
   offer: { enabled: false, text: '', cta: 'Claim offer' },
   hero: {
     eyebrow: 'Digital growth agency · India to the world',
@@ -177,6 +178,7 @@ function mergeContent(saved) {
   const s = saved && typeof saved === 'object' ? saved : {};
   return {
     theme: isSiteTheme(s.theme) ? s.theme : DEFAULT_CONTENT.theme,
+    apkUrl: cleanApkUrl(s.apkUrl),
     offer: { ...DEFAULT_CONTENT.offer, ...(s.offer || {}) },
     hero: { ...DEFAULT_CONTENT.hero, ...(s.hero || {}) },
     stats: Array.isArray(s.stats) && s.stats.length ? s.stats.slice(0, 4) : DEFAULT_CONTENT.stats,
@@ -184,12 +186,21 @@ function mergeContent(saved) {
   };
 }
 
+function cleanApkUrl(value) {
+  if (typeof value !== 'string' || value.length > 2048) return '';
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+
 async function getContent() {
   if (!dbConfigured()) return DEFAULT_CONTENT;
   try {
-    const [raw, theme] = await redis(['MGET', 'site:content', 'site:theme']);
+    const [raw, theme, apkUrl] = await redis(['MGET', 'site:content', 'site:theme', 'site:apk-url']);
     const content = mergeContent(raw ? JSON.parse(raw) : null);
     if (isSiteTheme(theme)) content.theme = theme;
+    if (apkUrl !== null && apkUrl !== undefined) content.apkUrl = cleanApkUrl(apkUrl);
     return content;
   } catch {
     return DEFAULT_CONTENT;
@@ -366,7 +377,7 @@ function send(res, status, data) {
 }
 
 module.exports = {
-  PALETTES, isSiteTheme,
+  PALETTES, isSiteTheme, cleanApkUrl,
   redisPipeline,
   redis, dbConfigured, dbDiag, getRec, putRec, delRec, listRec,
   DEFAULT_CONTENT, DEFAULT_SETTINGS, deepMerge, mergeContent, getContent, getSettings,

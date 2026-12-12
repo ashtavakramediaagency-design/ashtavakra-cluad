@@ -5,7 +5,7 @@ const {
   redis, redisPipeline, dbConfigured, getRec, putRec, delRec, listRec, getContent, mergeContent, getSettings, deepMerge,
   DEFAULT_SETTINGS, dbDiag, createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin, hashPassword, publicUser,
   readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
-  PALETTES, isSiteTheme,
+  PALETTES, isSiteTheme, cleanApkUrl,
 } = require('./_lib');
 const { uploadChunk, attFor, readAtt } = require('./_att');
 const { sendMail, mailReady } = require('./_mail');
@@ -238,6 +238,13 @@ module.exports = async (req, res) => {
         if (!isSiteTheme(b.theme)) return send(res, 400, { error: 'Choose a valid website theme' });
         await redis(['SET', 'site:theme', b.theme]);
         return send(res, 200, { theme: b.theme });
+      }
+      case 'apk.save': {
+        if (typeof b.url !== 'string') return send(res, 400, { error: 'Enter a direct HTTPS download link.' });
+        const url = cleanApkUrl(b.url);
+        if (b.url.trim() && !url) return send(res, 400, { error: 'Enter a direct HTTPS download link.' });
+        await redis(['SET', 'site:apk-url', url]);
+        return send(res, 200, { url });
       }
       case 'content.save': {
         const submitted = b.content && typeof b.content === 'object' ? b.content : {};

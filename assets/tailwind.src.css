@@ -179,6 +179,65 @@
 [data-site-theme] .btn-primary { box-shadow: 0 10px 30px -14px rgb(var(--accent-500) / .65); }
 [data-site-theme] .btn-primary:hover { box-shadow: 0 14px 32px -13px rgb(var(--accent-500) / .8); }
 [data-site-theme] .offer-bar { background: var(--grad); color: rgb(var(--ink-950)); }
+.app-download {
+  border-bottom: 1px solid rgb(var(--accent-400) / .22);
+  background: radial-gradient(ellipse at 8% 15%, rgb(var(--accent-600) / .25), transparent 57%),
+    linear-gradient(105deg, rgb(var(--ink-800)), rgb(var(--ink-950)) 80%);
+}
+.app-download-inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding-block: .75rem;
+}
+.app-download-mark {
+  width: 2.875rem;
+  height: 2.875rem;
+  padding: .25rem;
+  border: 1px solid rgb(var(--accent-300) / .22);
+  border-radius: .85rem;
+  background: rgb(var(--ink-950) / .54);
+}
+.app-download h2, .app-install-help h2 { color: #fff; font-family: Sora, sans-serif; font-weight: 700; }
+.app-download p, .app-install-help p { color: #d5cfde; font-size: .85rem; }
+.app-download-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 2.65rem;
+  padding: .45rem .8rem;
+  border: 1px solid rgb(var(--accent-300) / .47);
+  border-radius: .7rem;
+  background: rgb(var(--accent-300));
+  color: #151426;
+  font-size: .8rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.app-download-action .ic { width: 1rem; height: 1rem; }
+.app-download-action:hover { background: #fff4db; }
+.app-install-help {
+  box-sizing: border-box;
+  width: min(26rem, calc(100% - 2rem));
+  margin: auto;
+  padding: 1.35rem;
+  border: 1px solid rgb(var(--accent-400) / .32);
+  border-radius: 1rem;
+  background: rgb(var(--ink-800));
+  color: #fff;
+}
+.app-install-help::backdrop { background: rgb(12 10 22 / .7); }
+.app-install-help p { margin: .65rem 0 1rem; }
+@media (max-width: 480px) {
+  .app-download-inner { grid-template-columns: auto minmax(0, 1fr); row-gap: .45rem; }
+  .app-download-inner .app-download-action { grid-column: 2; justify-self: start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-download-inner { animation: app-slide-in 380ms ease-out; }
+  @keyframes app-slide-in { from { opacity: .65; transform: translateY(-5px); } }
+}
 [data-site-theme] .page-glow {
   background:
     radial-gradient(ellipse at 82% 18%, rgb(var(--accent-600) / .25), transparent 48%),
@@ -255,7 +314,7 @@ html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
 [data-site-theme] #bends .card:nth-child(3n),
 [data-site-theme] #services .card:nth-child(3n) { --card-accent: var(--gold-500); }
 #bends .bend-card {
-  --bend-accent: var(--card-accent, var(--accent-400));
+  --bend-accent: var(--planet-color, var(--accent-400));
   cursor: pointer;
 }
 #bends .bend-card::before {
@@ -266,31 +325,116 @@ html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
 #bends .bend-card[data-straight] {
   border-color: rgb(var(--bend-accent) / .72);
 }
-.bend-emblem {
+.bend-heading { display: flex; align-items: center; justify-content: space-between; min-height: 3.65rem; gap: .5rem; }
+.bend-number { color: rgb(var(--bend-accent)); }
+.bend-planet {
   position: relative;
-  display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
-  place-items: center;
-  border-radius: .75rem;
-  border: 1px solid rgb(var(--bend-accent) / .3);
-  color: rgb(var(--accent-300));
-  background: rgb(var(--bend-accent) / .12);
+  top: auto;
+  right: auto;
+  flex: 0 0 4.5rem;
+  width: 4.5rem;
+  margin: -.45rem -.25rem -.45rem 0;
+  transform: none;
+  isolation: isolate;
+}
+.bend-planet .hero-orbit-core {
+  inset: var(--planet-inset, 20%);
+  background:
+    radial-gradient(circle at 30% 24%, rgb(255 247 224 / .58), transparent 42%),
+    radial-gradient(circle at 33% 28%, transparent 31%, rgb(9 13 30 / .52) 74%, rgb(8 12 25 / .88) 100%),
+    var(--planet-surface);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), 0 0 19px rgb(var(--bend-accent) / .35);
+}
+.bend-planet .hero-orbit-rings {
+  animation-duration: 16s;
+  animation-delay: calc(-28 * var(--bend-delay, 0ms));
+}
+.bend-card[data-in-view] .bend-planet .hero-orbit-rings { animation-play-state: running; }
+.bend-planet .hero-orbit-rings i:nth-child(n) { border-color: rgb(var(--bend-accent) / .5); }
+.bend-planet .hero-orbit-rings i:nth-child(2) { border-color: rgb(255 241 210 / .48); }
+.bend-planet .hero-orbit-rings i:nth-child(3) { border-color: rgb(var(--bend-accent) / .28); }
+.bend-card[data-planet="mercury"] {
+  --planet-color: 197 199 213;
+  --planet-inset: 27%;
+  --planet-surface: radial-gradient(circle at 46% 42%, #74717a 0 10%, transparent 12%),
+    radial-gradient(circle at 66% 57%, #8e8584 0 13%, transparent 15%),
+    radial-gradient(circle at 31% 65%, #8f8381 0 8%, transparent 10%), #b9aaa3;
+}
+.bend-card[data-planet="venus"] {
+  --planet-color: 255 196 122;
+  --planet-inset: 23%;
+  --planet-surface: repeating-linear-gradient(-21deg, #f5cb8e 0 12%, #e4ab6d 22%, #eac19a 36%, #cc8154 52%);
+}
+.bend-card[data-planet="earth"] {
+  --planet-color: 121 218 255;
+  --planet-inset: 22%;
+  --planet-surface: radial-gradient(ellipse 34% 20% at 38% 33%, #87b975 0 66%, transparent 73%),
+    radial-gradient(ellipse 17% 29% at 61% 63%, #72b57a 0 64%, transparent 73%),
+    radial-gradient(ellipse 17% 13% at 39% 57%, #a5c480 0 65%, transparent 73%),
+    linear-gradient(-24deg, #307cca 27%, #75ccf0 30%, #397cb9 37% 62%, #a1d7ee 65%, #4595d8 69%);
+}
+.bend-card[data-planet="mars"] {
+  --planet-color: 255 155 131;
+  --planet-inset: 25%;
+  --planet-surface: radial-gradient(ellipse 32% 14% at 52% 58%, #9b4633 0 58%, transparent 81%),
+    radial-gradient(ellipse 26% 15% at 33% 76%, #9a4c39 0 56%, transparent 84%), #d47850;
+}
+.bend-card[data-planet="jupiter"] {
+  --planet-color: 247 191 146;
+  --planet-inset: 16%;
+  --planet-surface: radial-gradient(ellipse 19% 9% at 62% 66%, #cb6f54 0 63%, #e7a885 65% 81%, transparent 88%),
+    linear-gradient(10deg, #915840 0 10%, #d39873 13% 20%, #efc79a 24% 31%, #a9694f 35% 41%, #f0c198 44% 53%, #c98a67 55% 62%, #eac6a1 65% 71%, #b58266 74% 80%, #f3d3a8 85%);
+}
+.bend-card[data-planet="saturn"] {
+  --planet-color: 247 221 158;
+  --planet-inset: 22%;
+  --planet-surface: repeating-linear-gradient(15deg, #ecd49b 0 19%, #c8a479 28%, #efd6a3 40%);
+}
+[data-planet="saturn"] .bend-planet::before,
+[data-planet="saturn"] .bend-planet::after {
+  content: '';
+  position: absolute;
+  inset: 34% 0 32%;
+  transform: rotate(-24deg);
+  border: 4px double rgb(246 221 164 / .88);
+  border-radius: 50%;
+  pointer-events: none;
+}
+[data-planet="saturn"] .bend-planet::before { z-index: -1; }
+[data-planet="saturn"] .bend-planet::after { clip-path: inset(50% 0 0); }
+.bend-card[data-planet="uranus"] {
+  --planet-color: 144 233 221;
+  --planet-inset: 21%;
+  --planet-surface: repeating-linear-gradient(118deg, #83cfce 0 23%, #a6e3e2 32%, #7fcdce 44%);
+}
+.bend-card[data-planet="neptune"] {
+  --planet-color: 144 179 255;
+  --planet-inset: 21%;
+  --planet-surface: radial-gradient(ellipse 27% 12% at 70% 56%, #344c9b 0 64%, transparent 81%),
+    linear-gradient(-16deg, #4882d1 14%, #93b5e9 19%, #3e68be 27% 65%, #87a9e3 70%, #426eca 76%);
 }
 .bend-motion-trigger {
   display: block;
   position: relative;
   width: 100%;
-  height: 4.25rem;
-  margin-block: .6rem;
+  height: 4.75rem;
+  margin-block: .65rem .8rem;
   border-radius: .7rem;
   touch-action: manipulation;
+  background: linear-gradient(rgb(var(--bend-accent) / .08) 1px, transparent 1px) 0 0 / 15px 15px,
+    linear-gradient(90deg, rgb(var(--bend-accent) / .08) 1px, transparent 1px) 0 0 / 15px 15px,
+    rgb(var(--ink-950) / .3);
+  border: 1px solid rgb(var(--bend-accent) / .14);
 }
 .bend-motion-trigger:focus-visible { outline-offset: -2px; }
 .bend-motion-trigger .bend-svg { pointer-events: none; }
 .bend-motion-trigger .bend-glow { opacity: .17; }
 [data-straight] .bend-motion-trigger .bend-glow { opacity: .46; }
 .bend-motion-trigger .bend-pulse { visibility: hidden; }
+#bends .bend-motion-trigger stop:nth-of-type(1) { stop-color: rgb(var(--bend-accent) / .58); }
+#bends .bend-motion-trigger stop:nth-of-type(2) { stop-color: rgb(var(--bend-accent)); }
+#bends .bend-motion-trigger stop:nth-of-type(3) { stop-color: #ffedd1; }
+#bends .bend-motion-trigger .bend-end { fill: #fff2d6; }
 @media (prefers-reduced-motion: no-preference) {
   #bends .bend-card { transition: transform 230ms cubic-bezier(.2,.75,.25,1), border-color 230ms ease; }
   #bends .bend-card:not([data-entered]):not(:focus-within) { opacity: .78; translate: 0 12px; }
@@ -310,28 +454,10 @@ html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
     background: linear-gradient(108deg, transparent 32%, rgb(var(--bend-accent) / .17) 50%, transparent 68%);
     animation: bend-card-shine 700ms ease-out both;
   }
-  [data-straight] .bend-emblem::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    border: 1px solid rgb(var(--bend-accent));
-    pointer-events: none;
-    animation: bend-emblem-ring 640ms ease-out both;
+  .bend-card[data-straight] .bend-planet {
+    animation: bend-planet-pop 460ms cubic-bezier(.22,.72,.25,1);
   }
   .bend-motion-trigger .bend-glow { transition: opacity 240ms ease; }
-  .bend-card[data-entered] .bend-icon {
-    animation: bend-icon-in 580ms cubic-bezier(.2,.7,.2,1) calc(var(--bend-delay, 0ms) + 90ms) backwards;
-  }
-  .bend-card[data-straight] .bend-icon { animation: bend-icon-pop 420ms cubic-bezier(.22,.72,.25,1); }
-  .bend-card:nth-child(1) { --bend-icon-transform: scale(.57); }
-  .bend-card:nth-child(2) { --bend-icon-transform: translateY(-6px) rotate(-15deg); }
-  .bend-card:nth-child(3) { --bend-icon-transform: translate(-5px, 5px) scale(.78); }
-  .bend-card:nth-child(4) { --bend-icon-transform: translateY(6px) scale(.65); }
-  .bend-card:nth-child(5) { --bend-icon-transform: rotate(-75deg); }
-  .bend-card:nth-child(6) { --bend-icon-transform: scale(.55) rotate(32deg); }
-  .bend-card:nth-child(7) { --bend-icon-transform: rotate(35deg); }
-  .bend-card:nth-child(8) { --bend-icon-transform: translateY(6px) scaleY(.55); }
   .bend-card:not([data-entered]) :is(.bend-main, .bend-glow) { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
   .bend-card:not([data-entered]) .bend-end { opacity: 0; }
   .bend-card[data-entered] :is(.bend-main, .bend-glow) {
@@ -340,12 +466,13 @@ html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
   .bend-card[data-entered] .bend-end {
     animation: bend-glint-in 470ms ease-out calc(var(--bend-delay, 0ms) + 260ms) both;
   }
-  .bend-card[data-straight] .bend-pulse {
+  .bend-card[data-entered] .bend-pulse {
     visibility: visible;
-    stroke: rgb(var(--card-accent, var(--accent-300)));
-    stroke-dasharray: .17 .83;
-    animation: bend-sweep 1200ms ease-out both;
+    stroke: #fff1d6;
+    stroke-dasharray: .14 .86;
+    animation: bend-path-light 3.9s linear calc(var(--bend-delay, 0ms) + 430ms) infinite both paused;
   }
+  .bend-card[data-in-view] .bend-pulse { animation-play-state: running; }
   @keyframes bend-line-in {
     from { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
     to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
@@ -357,21 +484,11 @@ html:has(#am-intro[open]) .hero-orbit-rings { animation-play-state: paused; }
     25% { opacity: 1; }
     100% { opacity: 0; transform: translateX(90%); }
   }
-  @keyframes bend-emblem-ring {
-    from { opacity: .65; transform: scale(.92); }
-    to { opacity: 0; transform: scale(1.42); }
-  }
-  @keyframes bend-icon-in {
-    0% { opacity: .5; transform: var(--bend-icon-transform, scale(.8)); }
-    66% { transform: scale(1.15); }
-    100% { opacity: 1; transform: none; }
-  }
-  @keyframes bend-icon-pop { 42% { transform: scale(1.23); } }
-  @keyframes bend-sweep {
-    0% { opacity: 0; stroke-dashoffset: .17; }
-    18% { opacity: 1; }
-    82% { opacity: .85; }
-    100% { opacity: 0; stroke-dashoffset: -1; }
+  @keyframes bend-planet-pop { 42% { transform: scale(1.12); } }
+  @keyframes bend-path-light {
+    0% { opacity: 0; stroke-dashoffset: .14; }
+    12%, 85% { opacity: 1; }
+    100% { opacity: 0; stroke-dashoffset: -.98; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
