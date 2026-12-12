@@ -4,6 +4,7 @@ import publicHandler from '../../api/public.js';
 import authHandler from '../../api/auth.js';
 import clientHandler from '../../api/client.js';
 import adminHandler from '../../api/admin.js';
+import social from '../../api/_social.js';
 
 const HANDLERS = { public: publicHandler, auth: authHandler, client: clientHandler, admin: adminHandler };
 const MAX_BODY = 1024 * 1024;
@@ -15,6 +16,7 @@ export async function onRequest({ request, env, params }) {
   for (const [k, v] of Object.entries(env || {})) if (typeof v === 'string') process.env[k] = v;
 
   const name = [].concat(params.path || [])[0] || '';
+  if (name === 'social') return social.handleSocial(request, env);
   const handler = HANDLERS[name];
   if (!handler) return json(404, { error: 'Not found' });
 

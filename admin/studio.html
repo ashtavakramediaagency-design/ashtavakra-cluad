@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="/assets/img/favicon-32.png">
+  <link rel="stylesheet" href="/admin/studio.css">
+  <title>Creative Studio | Ashtavakra Media</title>
+  <script src="/admin/studio.js" defer></script>
+  <script src="/admin/publisher.js" defer></script>
+</head>
+<body>
+  <main id="gate" class="gate" role="status">Checking admin session…</main>
+  <div id="studio" hidden>
+    <header class="top">
+      <div class="brand"><img src="/assets/img/icon-96.webp" alt=""><div><strong>Creative Studio</strong><span>Ashtavakra Media</span></div></div>
+      <nav aria-label="Creative Studio">
+        <button type="button" data-view="design" aria-controls="design" aria-pressed="true">Design</button>
+        <button type="button" data-view="reel" aria-controls="reel" aria-pressed="false">Reel maker</button>
+        <button type="button" data-view="publish" aria-controls="publish" aria-pressed="false">Publisher</button>
+      </nav>
+      <a class="back" href="/admin/">Admin dashboard</a>
+    </header>
+    <section id="design" class="design">
+      <aside class="panel toolbox">
+        <h2>Project</h2>
+        <div class="row"><select id="projects" aria-label="Saved projects"></select><button id="new-project" type="button">New</button></div>
+        <label>Project name<input id="project-name" maxlength="70"></label>
+        <label>Canvas size<select id="size">
+          <option value="portrait">Instagram post · 1080 × 1350</option>
+          <option value="square">Square · 1080 × 1080</option>
+          <option value="story">Story / Reel · 1080 × 1920</option>
+          <option value="wide">Landscape · 1920 × 1080</option>
+          <option value="print">A4 · 2480 × 3508</option>
+        </select></label>
+        <div class="row"><label class="color">Background <input id="background" type="color"></label><button type="button" id="grid-guides" aria-pressed="false">Guides</button></div>
+        <h2>Build your design</h2>
+        <label class="file-button">Upload photo<input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp,image/avif" aria-label="Upload photo"></label>
+        <div class="row"><button id="add-text" type="button">Add text</button><button id="add-shape" type="button">Add shape</button></div>
+        <label>Apply layout<select id="template"><option value="">Choose a layout</option><option value="headline">Headline</option><option value="quote">Quote</option><option value="feature">Photo feature</option></select></label>
+        <a class="soft-link" href="/admin/editor">Open video editor</a>
+      </aside>
+      <section class="workspace" aria-label="Canvas workspace">
+        <div class="workspace-bar">
+          <div class="row"><button id="undo" type="button">Undo</button><button id="redo" type="button">Redo</button></div>
+          <output id="canvas-size"></output>
+        </div>
+        <div id="canvas-frame"><canvas id="art" tabindex="0" aria-label="Design canvas. Drag to move, or use the arrow keys on the selected layer."></canvas></div>
+        <div class="export-bar">
+          <a class="soft-link" href="#reel" id="reel-from-design">Animate as a reel</a>
+          <div class="row"><select id="image-format" aria-label="Image format"><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select><button class="primary" id="download-art" type="button">Download</button></div>
+        </div>
+      </section>
+      <aside class="panel properties">
+        <h2>Layers</h2>
+        <div id="layers" class="layers"></div>
+        <div class="row layer-actions">
+          <button type="button" id="layer-up" title="Bring forward" aria-label="Bring layer forward">↑</button>
+          <button type="button" id="layer-down" title="Send backward" aria-label="Send layer backward">↓</button>
+          <button type="button" id="layer-copy" title="Duplicate layer">Duplicate</button>
+          <button type="button" id="layer-del" title="Delete layer">Delete</button>
+        </div>
+        <h2>Adjust layer</h2>
+        <p id="layer-empty">Select a layer to adjust it.</p>
+        <div id="layer-options"></div>
+      </aside>
+    </section>
+    <section id="reel" class="subpage" hidden>
+      <div class="heading"><h1>Reel maker</h1><p>Turn a photo or your design into a vertical video with camera motion and a title.</p></div>
+      <div class="reel-grid">
+        <div class="stage"><canvas id="reel-canvas" width="360" height="640" aria-label="Reel preview"></canvas><video id="reel-video" controls playsinline hidden></video></div>
+        <form id="reel-form" class="panel form-panel">
+          <h2>Source and motion</h2>
+          <label class="file-button">Upload photo<input type="file" id="reel-file" accept="image/png,image/jpeg,image/webp,image/avif" aria-label="Upload reel photo"></label>
+          <button type="button" id="reel-design">Use current design</button>
+          <label>On-screen title<input id="reel-title" maxlength="72" placeholder="Add a clear opening line"></label>
+          <div class="two">
+            <label>Motion<select id="reel-motion"><option value="zoom">Slow push in</option><option value="pull">Slow pull back</option><option value="pan">Sideways drift</option></select></label>
+            <label>Length<select id="reel-duration"><option value="8">8 seconds</option><option value="12" selected>12 seconds</option><option value="18">18 seconds</option></select></label>
+          </div>
+          <label>Layout<select id="reel-fit"><option value="fill">Full-bleed photo</option><option value="fit">Show the whole photo</option></select></label>
+          <label class="file-button">Add music or voice-over<input type="file" id="reel-audio" accept="audio/*" aria-label="Add music or voice-over"></label>
+          <div class="row" id="reel-audio-row" hidden><output id="reel-audio-name"></output><button id="clear-reel-audio" type="button">Remove audio</button></div>
+          <div class="row"><button type="button" id="reel-preview" disabled>Preview motion</button><button type="submit" class="primary" id="reel-render" disabled>Render video</button></div>
+          <progress id="reel-progress" max="1" value="0" hidden></progress>
+          <div class="row"><button id="reel-cancel" type="button" hidden>Cancel render</button><a class="soft-link" id="reel-download" download hidden>Download video</a><button type="button" id="reel-to-publisher" hidden>Plan this reel</button><button type="button" id="reel-to-pack" hidden>Plan post, reel &amp; story</button></div>
+          <p id="reel-note" role="status"></p>
+          <a class="soft-link" href="/admin/editor">Open Video Studio for timeline editing</a>
+        </form>
+      </div>
+    </section>
+    <section id="publish" class="subpage" hidden>
+      <div class="heading"><h1>Social publisher</h1><p>Schedule a feed post, a reel and a story in separate daily slots.</p></div>
+      <p id="connections" class="connection" role="status">Checking services…</p>
+      <div class="publisher-grid">
+        <form class="panel form-panel" id="publish-form">
+          <h2>Schedule content</h2>
+          <div class="two">
+            <label>Format<select id="publish-kind"><option value="post">Photo post</option><option value="reel">Reel</option><option value="story">Photo story</option><option value="pack" disabled>Post, reel and story</option></select></label>
+            <label>Date in India<input id="publish-day" type="date" required></label>
+          </div>
+          <label class="check"><input id="next-slot" type="checkbox" checked> Use the next free day for this format</label>
+          <label id="time-label">Time (IST)<input id="publish-time" type="time" required></label>
+          <fieldset id="pack-times" hidden><legend>Publishing times (IST)</legend><div class="three">
+            <label>Photo post<input id="time-post" type="time" value="12:30"></label>
+            <label>Reel<input id="time-reel" type="time" value="19:00"></label>
+            <label>Photo story<input id="time-story" type="time" value="09:00"></label>
+          </div></fieldset>
+          <button type="button" id="suggest-time" disabled>Suggest a time from Instagram history</button>
+          <fieldset><legend>Accounts</legend><div class="row">
+            <label class="check"><input type="checkbox" id="publish-instagram" checked> Instagram</label>
+            <label class="check"><input type="checkbox" id="publish-facebook" checked> Facebook</label>
+          </div></fieldset>
+          <label class="file-button" id="publish-upload">Choose media<input id="publish-file" type="file" accept="image/jpeg" aria-label="Choose publishing media"></label>
+          <button type="button" id="publish-design">Use current design</button>
+          <output id="publish-filename">Choose a JPEG or use your design.</output>
+          <label id="caption-label">Caption<textarea id="publish-caption" maxlength="2000" rows="3"></textarea></label>
+          <label id="brief-label">AI caption brief <small>Optional</small><textarea id="publish-brief" maxlength="600" rows="2" placeholder="Audience, main point and call to action"></textarea></label>
+          <div class="row"><button id="generate-caption" type="button" disabled>Draft caption</button><button class="primary" id="queue-button" type="submit" disabled>Schedule</button></div>
+          <p id="publish-note" role="status"></p>
+        </form>
+        <aside class="panel form-panel">
+          <div class="row spread"><h2>Publishing queue</h2><button type="button" id="refresh-queue">Refresh</button></div>
+          <p id="queue-empty">No items scheduled.</p>
+          <ol id="queue-list" class="queue"></ol>
+        </aside>
+      </div>
+    </section>
+    <p id="studio-status" class="toast" role="status" hidden></p>
+  </div>
+</body>
+</html>

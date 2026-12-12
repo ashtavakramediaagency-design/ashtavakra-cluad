@@ -104,8 +104,10 @@ let looping = false;
 let zoom = 60;
 let snapOn = true;
 let guides = false;
+let socialSafe = false;
 let clipboard = null;
 let exporting = null;
+let exportedUrl = '';
 let exportCv = null, exportCtx = null;
 const undoStack = [], redoStack = [];
 
@@ -641,9 +643,9 @@ function tick(ts) {
   const dt = lastTs ? Math.min(0.25, (ts - lastTs) / 1000) : 0; lastTs = ts;
   if (playing) {
     t += dt;
-    const end = projectEnd();
+    const end = exporting?.running ? exporting.end : projectEnd();
     if (t >= end) {
-      if (exporting && exporting.running) { t = end; finishExport(); }
+      if (exporting && exporting.running) { t = Math.max(exporting.start, end - 0.001); finishExport(); }
       else if (looping && end > 0) t = 0;
       else { t = end; pause(); }
     }
@@ -903,6 +905,20 @@ function drawText(c, chars, wipe, wordMode) {
 }
 function drawOverlay(W, H) {
   ox.clearRect(0, 0, W, H);
+  if (socialSafe && H > W) {
+    const x = W * .08, y = H * .14, w = W * .76, h = H * .63;
+    ox.save();
+    ox.fillStyle = '#14202180';
+    ox.fillRect(0, 0, W, y);
+    ox.fillRect(0, y + h, W, H - y - h);
+    ox.fillRect(0, y, x, h);
+    ox.fillRect(x + w, y, W - x - w, h);
+    ox.strokeStyle = '#8ee6cc';
+    ox.lineWidth = Math.max(2, W / 500);
+    ox.setLineDash([12, 10]);
+    ox.strokeRect(x, y, w, h);
+    ox.restore();
+  }
   if (guides) {
     ox.save(); ox.strokeStyle = 'rgba(103,232,249,.5)'; ox.lineWidth = Math.max(2, W / 800); ox.setLineDash([12, 10]);
     ox.strokeRect(W * 0.05, H * 0.05, W * 0.9, H * 0.9);
@@ -935,7 +951,7 @@ function updateTimeUI() {
   if (end !== lastEnd) { $('#tc-end').textContent = fmt(end); lastEnd = end; }
   $('#playhead').style.left = t * zoom + 'px';
   if (exporting && exporting.running) {
-    const p = clamp(t / exporting.end, 0, 1);
+    const p = clamp((t - exporting.start) / (exporting.end - exporting.start), 0, 1);
     $('#ex-bar').style.width = (p * 100).toFixed(1) + '%';
     $('#ex-pct').textContent = Math.floor(p * 100) + '%';
     $('#ex-left').textContent = `${Math.max(0, Math.ceil(exporting.end - t))}s left`;
@@ -1552,18 +1568,32 @@ const EXPORT_FORMATS = [
 function pickFormat() { return EXPORT_FORMATS.find(([m]) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || ['', '']; }
 function pickMime() { return pickFormat()[0]; }
 function openExport() {
+  if (exporting) return;
   if (projectEnd() <= 0) return toast('Add something to the timeline first');
   pause();
+  if (exportedUrl) { URL.revokeObjectURL(exportedUrl); exportedUrl = ''; $('#ex-video').removeAttribute('src'); }
+  $('#ex-from').value = 0;
+  $('#ex-to').value = projectEnd();
   const [mime, label] = pickFormat();
   $('#ex-info').textContent = `Length ${fmt(projectEnd())} · ${S.project.w}×${S.project.h} @ ${S.project.fps}fps · Format: ${mime ? label : 'export not supported in this browser — use Chrome or Edge'}`;
   $('#ex-setup').hidden = false; $('#ex-run').hidden = true; $('#ex-done').hidden = true;
   $('#m-export').hidden = false;
 }
 async function startExport() {
+  if (exporting) return;
   const mime = pickMime();
   if (!mime || !cv.captureStream) return toast('Export needs Chrome or Edge on a computer');
-  const end = projectEnd();
-  audioCtx(); await actx.resume();
+  const start = $('#ex-from').valueAsNumber;
+  const end = $('#ex-to').valueAsNumber;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end > projectEnd() || end - start < frame()) {
+    return toast('Choose a valid export range within the timeline');
+  }
+  const startButton = $('#ex-start');
+  startButton.disabled = true;
+  try { audioCtx(); await actx.resume(); }
+  catch { return toast('The audio encoder could not start'); }
+  finally { startButton.disabled = false; }
+  if ($('#m-export').hidden || exporting) return;
   const { w: W, h: H, fps } = S.project;
   const resV = $('#ex-res').value; const scale = /^\d+$/.test(resV) ? Math.min(1, +resV / Math.min(W, H)) : 1;
   let target = cv;
@@ -1578,18 +1608,21 @@ async function startExport() {
   recDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
   let rec;
   try { rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bps, audioBitsPerSecond: 192000 }); }
-  catch { exportCv = null; return toast('This browser could not start the video encoder'); }
+  catch { stream.getVideoTracks().forEach((track) => track.stop()); exportCv = exportCtx = null; return toast('This browser could not start the video encoder'); }
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  exporting = { rec, end, running: false, cancelled: false, chunks, mime };
+  const job = { rec, stream, start, end, running: false, cancelled: false, chunks, mime, previousTime: t, previousSelection: sel };
+  exporting = job;
   rec.onstop = () => onExportStopped();
+  rec.onerror = () => { if (exporting === job) { job.error = true; cancelExport(); } };
   $('#ex-setup').hidden = true; $('#ex-run').hidden = false; $('#ex-bar').style.width = '0%';
   sel = null; renderTimeline();
   // prime all media at the start position
-  t = 0; syncMedia(); draw();
+  t = start; syncMedia(); draw();
   await sleep(700);
-  if (exporting.cancelled) return;
-  rec.start(500);
+  if (exporting !== job || job.cancelled) return;
+  try { rec.start(500); }
+  catch { job.error = true; cancelExport(); return; }
   exporting.running = true;
   playing = true; lastTs = 0;
   $('#tp-play').innerHTML = '<i class="fa-solid fa-pause"></i>';
@@ -1607,14 +1640,19 @@ function cancelExport() {
 function onExportStopped() {
   const ex = exporting; exporting = null; exportCv = null; exportCtx = null;
   if (!ex) return;
+  ex.stream.getVideoTracks().forEach((track) => track.stop());
+  sel = ex.previousSelection;
+  seek(ex.previousTime);
+  renderTimeline();
+  if (ex.error) { $('#m-export').hidden = true; toast('Video encoding failed. Try again.'); return; }
   if (ex.cancelled) { $('#m-export').hidden = true; toast('Export cancelled'); return; }
   const type = ex.mime.split(';')[0];
   const blob = new Blob(ex.chunks, { type });
-  const url = URL.createObjectURL(blob);
+  exportedUrl = URL.createObjectURL(blob);
   const slug = (S.project.name || 'video').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'video';
   const ext = type.includes('mp4') ? 'mp4' : 'webm';
-  $('#ex-dl').href = url; $('#ex-dl').download = `${slug}.${ext}`;
-  $('#ex-video').src = url;
+  $('#ex-dl').href = exportedUrl; $('#ex-dl').download = `${slug}.${ext}`;
+  $('#ex-video').src = exportedUrl;
   $('#ex-size').textContent = `${(blob.size / 1024 / 1024).toFixed(1)} MB · ${ext.toUpperCase()}`;
   $('#ex-run').hidden = true; $('#ex-done').hidden = false;
 }
@@ -1664,6 +1702,12 @@ function bindUI() {
   $('#tp-next').onclick = () => { pause(); seek(t + frame()); };
   $('#tp-loop').onclick = (e) => { looping = !looping; e.currentTarget.classList.toggle('toggle', true); e.currentTarget.classList.toggle('on', looping); };
   $('#tp-guides').onclick = (e) => { guides = !guides; e.currentTarget.classList.toggle('toggle', true); e.currentTarget.classList.toggle('on', guides); };
+  $('#tp-social-safe').onclick = (e) => {
+    if (!socialSafe && S.project.h <= S.project.w) return toast('Choose a vertical format to use the Reel safe area');
+    socialSafe = !socialSafe;
+    e.currentTarget.classList.toggle('on', socialSafe);
+    e.currentTarget.setAttribute('aria-pressed', String(socialSafe));
+  };
   $('#tp-snap').onclick = saveFrame;
   $('#tp-full').onclick = () => { const st = $('#stage'); (document.fullscreenElement ? document.exitFullscreen() : st.requestFullscreen?.())?.catch?.(() => {}); };
   $('#master-vol').oninput = (e) => { if (masterGain) masterGain.gain.value = +e.target.value; };

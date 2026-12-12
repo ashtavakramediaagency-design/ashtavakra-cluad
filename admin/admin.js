@@ -70,13 +70,14 @@
       ['content', 'Site content', 'edit'], ['clock', 'World clock', 'globe'], ['settings', 'Settings', 'settings'],
       ['slides', 'Presentations', 'layers', null, '/admin/slides'],
       ['studio', 'Video studio', 'film', null, '/admin/editor'],
+      ['creative', 'Photo & social studio', 'image', null, '/admin/studio'],
     ];
     const GROUPS = [
       ['main', null, ['home']],
       ['sales', 'Sales & clients', ['leads', 'clients', 'meetings', 'requests']],
       ['work', 'Work & support', ['projects', 'support', 'reviews']],
       ['money', 'Money', ['quotes', 'billing', 'accounts']],
-      ['create', 'Creative studio', ['slides', 'studio']],
+      ['create', 'Creative studio', ['creative', 'studio', 'slides']],
       ['site', 'Website & settings', ['content', 'clock', 'settings']],
     ];
     let closedGroups = {}; try { closedGroups = JSON.parse(localStorage.getItem('am_nav_closed') || '{}'); } catch {}

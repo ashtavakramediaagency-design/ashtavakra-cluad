@@ -104,3 +104,18 @@ PowerPoint-style editor that runs in the browser and saves decks on your compute
 - Cloudflare Pages free plan: unlimited bandwidth and requests for static files, 100k function requests per day, commercial use allowed. Vercel **Hobby** is for personal, non-commercial use only — use Vercel **Pro** if you stay there.
 - Upstash free tier: 256 MB, 500k commands / month — enough for a growing agency.
 - The legal pages are good-faith templates; have them reviewed by a lawyer and add your registered address.
+
+## Creative Studio and social publishing
+
+Open **Admin → Creative studio → Photo & social studio** to design layered photos and create vertical reels. Designs are saved in this browser. Download finished designs as PNG, JPEG or WebP. The Reel Maker renders an uploaded photo or the active design as a 1080 × 1920 clip. An H.264 MP4 encoder is required for social publishing. Use Video Studio for multi-track edits, music and captions.
+
+Social publishing uses Cloudflare Pages, private R2 storage, the existing Redis database and a scheduled Cloudflare Worker. The editor and local exports work before any social accounts are linked.
+
+1. In Cloudflare Pages, bind a private R2 bucket with the name `SOCIAL_MEDIA`. Keep public access to the bucket disabled. The application serves only signed asset URLs to Meta.
+2. In the production Pages project add `SOCIAL_MEDIA_SECRET` and `SOCIAL_CRON_SECRET` as separate random secrets of at least 32 characters. Keep social secrets out of Git.
+3. Set `META_PAGE_ID` and `META_PAGE_TOKEN` for the Facebook Page. Set `META_INSTAGRAM_ID` and optionally `META_INSTAGRAM_TOKEN` for an Instagram Business account connected through Facebook Login. If the Instagram token is omitted, the publisher uses the Page token. Use Meta app permissions for the connected Page and Instagram account (including `pages_manage_posts`, `pages_read_engagement`, `instagram_basic` and `instagram_content_publish`), and complete any required app review. Only Page content and professional Instagram account content are supported.
+4. Optionally set `SOCIAL_OPENAI_API_KEY` as a secret. A supplied brief can draft a caption before scheduling or at dispatch. Override the models and API version with `SOCIAL_OPENAI_MODEL` and `META_GRAPH_VERSION` if needed.
+5. From the repository, deploy the cron Worker with `wrangler deploy --config wrangler.social.toml`. Add the same cron secret to the Worker with `wrangler secret put SOCIAL_CRON_SECRET --config wrangler.social.toml`. The Worker has a five-minute trigger and no public route. Verify that **Publisher** receives a scheduler heartbeat.
+6. Set `SOCIAL_PUBLISH_ENABLED=yes` in Pages production once the intended accounts, storage and scheduler are ready. Schedule a test item to confirm the platform permissions and resulting post on each account before filling the queue.
+
+The Publisher allows one photo post, reel and photo story per India calendar day. From an MP4 in Reel Maker, **Plan post, reel & story** turns the same design or photo into three assets and schedules them as a batch. Prepare a campaign for a specific day or assign its next available day. Each campaign starts with a photo or design you provide. Instagram timing suggestions use recent likes and comments when the account has enough observations in a time window. Scheduled jobs use unique slots and record platform results. If a public publishing request ends without confirmation, check the connected profile before trying again. Turning off `SOCIAL_PUBLISH_ENABLED` stops dispatch while preserving the queue.

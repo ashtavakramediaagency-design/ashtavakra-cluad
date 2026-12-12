@@ -27,6 +27,7 @@
       <button class="btn ghost icon" id="btn-redo" title="Redo (Ctrl+Shift+Z)"><i class="fa-solid fa-rotate-right"></i></button>
       <button class="btn ghost" id="btn-new" title="New project"><i class="fa-regular fa-file"></i><span class="hide-sm">New</span></button>
       <button class="btn ghost icon" id="btn-help" title="Keyboard shortcuts (?)"><i class="fa-regular fa-keyboard"></i></button>
+      <a href="/admin/studio#reel" class="btn ghost" title="Create a reel from a single photo"><i class="fa-regular fa-image"></i><span class="hide-sm">Photo to reel</span></a>
       <button class="btn primary" id="btn-export"><i class="fa-solid fa-file-export"></i>Export</button>
     </header>
 
@@ -110,6 +111,7 @@
           <i class="fa-solid fa-volume-high muted"></i>
           <input type="range" id="master-vol" min="0" max="1" step="0.01" value="1" title="Preview volume" />
           <button class="btn ghost icon" id="tp-guides" title="Safe-area guides"><i class="fa-solid fa-border-none"></i></button>
+          <button class="btn ghost icon" id="tp-social-safe" title="Reel caption safe area" aria-label="Reel caption safe area" aria-pressed="false"><i class="fa-solid fa-mobile-screen"></i></button>
           <button class="btn ghost icon" id="tp-snap" title="Save current frame as PNG"><i class="fa-solid fa-camera"></i></button>
           <button class="btn ghost icon" id="tp-full" title="Full screen preview"><i class="fa-solid fa-expand"></i></button>
         </div>
@@ -164,6 +166,8 @@
         <div class="f-grid">
           <label>Resolution<select id="ex-res"><option value="full">Full (project size)</option><option value="1080">1080p (Full HD)</option><option value="720">720p (smaller file)</option><option value="480">480p (WhatsApp / fast)</option></select></label>
           <label>Quality<select id="ex-q"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></label>
+          <label>Start (seconds)<input id="ex-from" type="number" min="0" step="any" inputmode="decimal" /></label>
+          <label>End (seconds)<input id="ex-to" type="number" min="0" step="any" inputmode="decimal" /></label>
         </div>
         <p class="muted small" id="ex-info"></p>
         <p class="note"><i class="fa-solid fa-circle-info"></i> Export runs in real time (a 1-minute video takes about 1 minute). Keep this tab open and visible until it finishes.</p>
@@ -177,6 +181,7 @@
       <div id="ex-done" hidden>
         <video id="ex-video" controls playsinline></video>
         <a class="btn primary block" id="ex-dl" download><i class="fa-solid fa-download"></i>Download video</a>
+        <a class="btn block" href="/admin/studio#publish">Open social publisher</a>
         <p class="muted small center" id="ex-size"></p>
       </div>
     </div>
