@@ -1,19 +1,19 @@
-/* DNA double helix (two twisting strands with rungs) drawn on a canvas — used on the welcome intro and admin login.
-   window.AMDna(canvas, { colors: [strandA, strandB], rung, vertical, speed, twist }) → { stop() } */
+/* DNA double helix drawn on a canvas for the welcome screen. */
 (function () {
   'use strict';
   window.AMDna = function (canvas, o) {
     const opt = Object.assign({ colors: ['#e3b778', '#a8622f'], rung: 'rgba(227,183,120,.35)', vertical: true, speed: 1, twist: 2.6, glow: '#c8834a', dots: 34 }, o || {});
     const g = canvas.getContext('2d'); let W = 0, H = 0, raf = 0, running = true, last = 0;
+    if (!g) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function size() {
-      const r = canvas.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1);
+      const r = canvas.getBoundingClientRect(); const dpr = Math.min(1.5, devicePixelRatio || 1);
       W = Math.max(10, r.width); H = Math.max(10, r.height); canvas.width = W * dpr; canvas.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     function frame(now) {
       if (!running || !canvas.isConnected) return;
       raf = requestAnimationFrame(frame);
-      if (now - last < 33) return; last = now; // 30 fps is smooth enough and light on phones
+      if (document.hidden || now - last < 33) return; last = now;
       const t = (now / 1000) * opt.speed;
       g.clearRect(0, 0, W, H);
       const L = opt.vertical ? H : W, S = opt.vertical ? W : H, n = opt.dots, amp = S * 0.34, mid = S / 2;
@@ -43,6 +43,6 @@
     }
     size(); addEventListener('resize', size);
     if (reduced) { frame(performance.now() + 1000); running = false; } else raf = requestAnimationFrame(frame);
-    return { stop() { running = false; cancelAnimationFrame(raf); }, start() { if (!running && !reduced) { running = true; raf = requestAnimationFrame(frame); } } };
+    return { destroy() { running = false; cancelAnimationFrame(raf); removeEventListener('resize', size); } };
   };
 })();

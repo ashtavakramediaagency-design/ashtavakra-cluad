@@ -6,6 +6,8 @@
 // on Cloudflare add UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN as environment variables.
 
 const crypto = require('node:crypto');
+const PALETTES = require('../assets/site-palettes').map(([id, name]) => ({ id, name }));
+const isSiteTheme = (theme) => PALETTES.some(({ id }) => id === theme);
 
 // Read env lazily: on Cloudflare the variables only exist once a request arrives.
 const env = () => (typeof process !== 'undefined' && process.env) || {};
@@ -174,7 +176,7 @@ function deepMerge(base, over) {
 function mergeContent(saved) {
   const s = saved && typeof saved === 'object' ? saved : {};
   return {
-    theme: ['vibrant', 'ocean', 'copper'].includes(s.theme) ? s.theme : DEFAULT_CONTENT.theme,
+    theme: isSiteTheme(s.theme) ? s.theme : DEFAULT_CONTENT.theme,
     offer: { ...DEFAULT_CONTENT.offer, ...(s.offer || {}) },
     hero: { ...DEFAULT_CONTENT.hero, ...(s.hero || {}) },
     stats: Array.isArray(s.stats) && s.stats.length ? s.stats.slice(0, 4) : DEFAULT_CONTENT.stats,
@@ -185,8 +187,10 @@ function mergeContent(saved) {
 async function getContent() {
   if (!dbConfigured()) return DEFAULT_CONTENT;
   try {
-    const raw = await redis(['GET', 'site:content']);
-    return mergeContent(raw ? JSON.parse(raw) : null);
+    const [raw, theme] = await redis(['MGET', 'site:content', 'site:theme']);
+    const content = mergeContent(raw ? JSON.parse(raw) : null);
+    if (isSiteTheme(theme)) content.theme = theme;
+    return content;
   } catch {
     return DEFAULT_CONTENT;
   }
@@ -362,6 +366,7 @@ function send(res, status, data) {
 }
 
 module.exports = {
+  PALETTES, isSiteTheme,
   redisPipeline,
   redis, dbConfigured, dbDiag, getRec, putRec, delRec, listRec,
   DEFAULT_CONTENT, DEFAULT_SETTINGS, deepMerge, mergeContent, getContent, getSettings,

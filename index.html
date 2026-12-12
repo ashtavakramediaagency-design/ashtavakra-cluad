@@ -19,12 +19,27 @@
   <meta property="og:locale" content="en_IN" />
   <meta name="twitter:card" content="summary_large_image" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"Ashtavakra Media","url":"https://ashtavakramedia.agency/","logo":"https://ashtavakramedia.agency/assets/img/icon-192.png","image":"https://ashtavakramedia.agency/ashtavakra-media-logo.png","description":"Digital growth agency in India: branding, Google and Meta ads, SEO, websites, apps and WhatsApp Business API.","email":"info@ashtavakramedia.agency","areaServed":"Worldwide","foundingDate":"2026","sameAs":["https://instagram.com/ashtavakramedia"]}</script>
-  <link rel="stylesheet" href="/assets/site.css?v=61fef17ff7" />
-  <script src="/assets/brand.js?v=f56b97bf00" defer></script>
-  <script src="/assets/home.js?v=ba2d5e25a1" defer></script>
+  <link rel="stylesheet" href="/assets/site.css?v=94baa0609f" />
+  <script src="/assets/brand.js?v=4752f67be6" defer></script>
+  <script src="/assets/home.js?v=8e979b605d" defer></script>
+  <script src="/assets/dna.js?v=f0d6ddd931" defer></script>
+  <script src="/assets/intro.js?v=a69498a9b6" defer></script>
 </head>
 <body class="site">
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[300] focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-ink-950">Skip to content</a>
+
+  <dialog id="am-intro" aria-labelledby="welcome-title" aria-describedby="welcome-note">
+    <canvas class="welcome-helix welcome-helix-left" aria-hidden="true"></canvas>
+    <canvas class="welcome-helix welcome-helix-right" aria-hidden="true"></canvas>
+    <div class="welcome-content">
+      <div class="welcome-mark" aria-hidden="true"><img src="/assets/img/icon-96.webp" alt="" width="80" height="80" loading="lazy"></div>
+      <p class="welcome-greeting">Namaste · Welcome to</p>
+      <h2 id="welcome-title">Ashtavakra <span>Media</span></h2>
+      <p id="welcome-note">Crooked roads. <span class="grad-text">Straight results.</span></p>
+      <form method="dialog"><button type="submit" class="btn-primary" autofocus>Enter website <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-arrow"/></svg></button></form>
+    </div>
+    <form class="welcome-skip" method="dialog"><button type="submit" class="btn-ghost btn-sm">Skip intro</button></form>
+  </dialog>
 
   <div id="offer-bar" class="offer-bar relative z-[60] no-print" hidden>
     <div class="wrap flex items-center justify-center gap-3 py-2 text-center text-xs font-medium sm:text-sm">
@@ -37,7 +52,7 @@
 
   <main id="main">
     <!-- ============ HERO ============ -->
-    <section class="relative overflow-hidden page-glow">
+    <section class="home-hero relative overflow-hidden page-glow">
       <div class="grain pointer-events-none absolute inset-0"></div>
       <div class="wrap relative grid items-center gap-12 pb-14 pt-14 sm:py-20 lg:grid-cols-12 lg:py-28">
         <div class="lg:col-span-7">
@@ -46,7 +61,7 @@
             <span id="hero-title">Crooked roads.</span><br><span id="hero-highlight" class="grad-text">Straight results.</span>
           </h1>
           <p id="hero-subtitle" class="lead mt-6 max-w-xl">Branding, performance ads, websites, apps and WhatsApp automation — planned, built and run by one focused team, with every rupee and every result visible in your own client dashboard.</p>
-          <div class="mt-8 flex flex-wrap gap-3">
+          <div class="mt-8 flex flex-wrap items-center gap-3">
             <a href="/book" class="btn-primary shine"><svg class="ic"><use href="/assets/icons.svg#i-calendar"/></svg>Book a free strategy call</a>
             <a href="#" data-chat="Hi! I want to grow my business online." class="btn-ghost"><svg class="ic text-emerald-400"><use href="/assets/icons.svg#i-message"/></svg>Live chat with us</a>
           </div>
@@ -55,11 +70,18 @@
             <li class="chip"><svg class="ic text-saffron-400"><use href="/assets/icons.svg#i-layers"/></svg>30+ services, one team</li>
             <li class="chip"><svg class="ic text-saffron-400"><use href="/assets/icons.svg#i-chart"/></svg>Live client dashboard</li>
           </ul>
+          <button id="replay-welcome" type="button" class="welcome-replay mt-5" hidden>
+            <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-refresh"/></svg> Replay welcome
+          </button>
         </div>
-        <div class="relative lg:col-span-5">
-          <div class="growth-card card relative overflow-hidden p-5 sm:p-7">
-            <div class="text-xs font-semibold uppercase tracking-widest text-saffron-300">Your growth path</div>
-            <div class="growth-grid relative mt-5 h-40 sm:h-56" data-bend='{"mode":"static","amp":0.3,"labels":true}'></div>
+        <div class="growth-scene relative lg:col-span-5" id="growth-scene">
+          <div class="growth-card card relative p-5 sm:p-7">
+            <div class="growth-card-title text-xs font-semibold uppercase tracking-widest text-saffron-300">Your growth path</div>
+            <div class="growth-grid relative mt-5 h-40 sm:h-56" data-bend='{"mode":"auto","amp":0.28,"labels":true,"period":11,"instant":true}'></div>
+            <div class="hero-orbit" aria-hidden="true">
+              <div class="hero-orbit-core"></div>
+              <div class="hero-orbit-rings"><i></i><i></i><i></i></div>
+            </div>
             <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
               <div class="rounded-2xl bg-white/[0.06] p-3"><div class="text-xs text-stone-400">The challenge</div><div class="font-display font-bold text-white">8 bends</div></div>
               <div class="rounded-2xl bg-saffron-500/15 p-3"><div class="text-xs text-saffron-300">The plan</div><div class="font-display font-bold text-white">One way forward</div></div>

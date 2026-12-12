@@ -639,29 +639,59 @@
 
     /* ---------------- site content ---------------- */
     SECTIONS.content = async (v) => {
-      const { content: c } = await api('content.get');
+      const { content: c, palettes } = await api('content.get');
       v.innerHTML = head('Site content', 'Publish updates to the public website.') + `
-        <form id="ct" class="space-y-5">
-          <div class="card space-y-4 p-5">
+        <div class="space-y-5">
+          <form id="theme-form" class="card space-y-4 p-5">
             <h2 class="font-display font-bold text-white">Website theme</h2>
-            <p class="text-sm text-stone-400" id="theme-help">The published palette applies to all visitors. Changes can take a minute to appear.</p>
+            <p class="text-sm text-stone-400" id="theme-help">Preview any of the ${palettes.length} palettes. The published choice applies to the public website.</p>
             <div class="max-w-sm"><label class="label" for="site-theme">Colour palette</label>
-              <select name="theme" id="site-theme" class="field" aria-describedby="theme-help">${opts([['vibrant', 'Vibrant (violet, pink and cyan)'], ['ocean', 'Ocean (blue and mint)'], ['copper', 'Copper (orange, rose and gold)']], c.theme || 'vibrant')}</select>
+              <select name="theme" id="site-theme" class="field" aria-describedby="theme-help">${opts(palettes.map(({ id, name }) => [id, name]), c.theme)}</select>
             </div>
-            <div id="theme-preview" class="site-palette-preview" data-site-theme="${esc(c.theme || 'vibrant')}" aria-hidden="true"></div>
-            <a href="/" target="_blank" rel="noopener" class="nav-link inline-block">Open public website</a>
-          </div>
+            <div id="theme-preview" class="site-palette-preview" data-site-theme="${esc(c.theme)}" aria-hidden="true">
+              <div class="palette-preview-copy"><span>Homepage preview</span><strong>${esc(c.hero.title)} <em>${esc(c.hero.highlight)}</em></strong></div>
+              <span class="palette-preview-action">Book a strategy call</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <button id="publish-theme" type="submit" class="btn-primary" disabled>Publish theme</button>
+              <a href="/" target="_blank" rel="noopener" class="nav-link inline-block">Open public website</a>
+              <p id="theme-status" class="text-sm text-stone-400" role="status">Published palette selected.</p>
+            </div>
+          </form>
+          <form id="ct" class="space-y-5">
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">Offer bar</h2><label class="flex items-center gap-2 text-sm text-stone-300"><input type="checkbox" name="offer.enabled" class="h-4 w-4 accent-orange-500" ${c.offer.enabled ? 'checked' : ''}> Show the offer bar</label><div class="grid gap-4 sm:grid-cols-3">${field('Text', inp('offer.text', c.offer.text), 'sm:col-span-2')}${field('Button', inp('offer.cta', c.offer.cta))}</div></div>
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">Hero</h2>${field('Small label', inp('hero.eyebrow', c.hero.eyebrow))}<div class="grid gap-4 sm:grid-cols-2">${field('Headline line 1', inp('hero.title', c.hero.title))}${field('Headline line 2 (gold)', inp('hero.highlight', c.hero.highlight))}</div>${field('Sub-headline', `<textarea name="hero.subtitle" class="field" rows="3">${esc(c.hero.subtitle)}</textarea>`)}</div>
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">Animated numbers</h2><p class="text-xs text-stone-500">Only use numbers that are true.</p><div class="grid gap-3 md:grid-cols-2">${[0, 1, 2, 3].map((i) => { const s = c.stats[i] || {}; return `<div class="grid grid-cols-4 gap-2 rounded-xl bg-white/[0.03] p-3">${inp(`stats.${i}.value`, s.value, 'placeholder="30"')}${inp(`stats.${i}.suffix`, s.suffix, 'placeholder="+"')}<div class="col-span-2">${inp(`stats.${i}.label`, s.label, 'placeholder="Label"')}</div></div>`; }).join('')}</div></div>
           <div class="card space-y-4 p-5"><h2 class="font-display font-bold text-white">Contact</h2><div class="grid gap-4 sm:grid-cols-2">${field('Phone', inp('contact.phone', c.contact.phone))}${field('WhatsApp (digits with country code)', inp('contact.whatsapp', c.contact.whatsapp))}${field('Email', inp('contact.email', c.contact.email))}${field('Instagram username', inp('contact.instagram', c.contact.instagram))}${field('LinkedIn URL', inp('contact.linkedin', c.contact.linkedin), 'sm:col-span-2')}</div></div>
-          <div class="sticky bottom-4 flex justify-end"><button class="btn-primary">Save &amp; publish</button></div></form>`;
-      $('#site-theme').addEventListener('change', (event) => {
-        $('#theme-preview').dataset.siteTheme = event.target.value;
+          <div class="sticky bottom-4 flex justify-end"><button class="btn-primary">Save &amp; publish</button></div></form></div>`;
+      const picker = $('#site-theme');
+      const publishTheme = $('#publish-theme');
+      const themeStatus = $('#theme-status');
+      let publishedTheme = c.theme;
+      picker.addEventListener('change', () => {
+        $('#theme-preview').dataset.siteTheme = picker.value;
+        publishTheme.disabled = picker.value === publishedTheme;
+        themeStatus.textContent = publishTheme.disabled ? 'Published palette selected.' : 'Preview only';
+      });
+      $('#theme-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (picker.value === publishedTheme || publishTheme.disabled) return;
+        const theme = picker.value;
+        picker.disabled = publishTheme.disabled = true;
+        try {
+          const saved = await api('theme.save', { theme });
+          publishedTheme = saved.theme;
+          themeStatus.textContent = 'Theme published. It may take a minute to appear.';
+        } catch (error) {
+          themeStatus.textContent = error.message;
+        } finally {
+          picker.disabled = false;
+          publishTheme.disabled = picker.value === publishedTheme;
+        }
       });
       $('#ct').addEventListener('submit', async (e) => {
         e.preventDefault(); const f = e.target; const g = (k) => f.elements[k].value;
-        const content = { theme: g('theme'), offer: { enabled: f.elements['offer.enabled'].checked, text: g('offer.text'), cta: g('offer.cta') }, hero: { eyebrow: g('hero.eyebrow'), title: g('hero.title'), highlight: g('hero.highlight'), subtitle: g('hero.subtitle') },
+        const content = { offer: { enabled: f.elements['offer.enabled'].checked, text: g('offer.text'), cta: g('offer.cta') }, hero: { eyebrow: g('hero.eyebrow'), title: g('hero.title'), highlight: g('hero.highlight'), subtitle: g('hero.subtitle') },
           stats: [0, 1, 2, 3].map((i) => ({ value: g(`stats.${i}.value`), suffix: g(`stats.${i}.suffix`), label: g(`stats.${i}.label`) })).filter((s) => s.label),
           contact: { phone: g('contact.phone'), whatsapp: g('contact.whatsapp'), email: g('contact.email'), instagram: g('contact.instagram'), linkedin: g('contact.linkedin') } };
         const submit = f.querySelector('button[type="submit"], button:not([type])');

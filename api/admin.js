@@ -5,6 +5,7 @@ const {
   redis, redisPipeline, dbConfigured, getRec, putRec, delRec, listRec, getContent, mergeContent, getSettings, deepMerge,
   DEFAULT_SETTINGS, dbDiag, createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin, hashPassword, publicUser,
   readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
+  PALETTES, isSiteTheme,
 } = require('./_lib');
 const { uploadChunk, attFor, readAtt } = require('./_att');
 const { sendMail, mailReady } = require('./_mail');
@@ -232,10 +233,15 @@ module.exports = async (req, res) => {
       case 'review.delete': await delRec('reviews', rid); return send(res, 200, { ok: true });
 
       // ---------- site content & settings ----------
-      case 'content.get': return send(res, 200, { content: await getContent() });
+      case 'content.get': return send(res, 200, { content: await getContent(), palettes: PALETTES });
+      case 'theme.save': {
+        if (!isSiteTheme(b.theme)) return send(res, 400, { error: 'Choose a valid website theme' });
+        await redis(['SET', 'site:theme', b.theme]);
+        return send(res, 200, { theme: b.theme });
+      }
       case 'content.save': {
         const submitted = b.content && typeof b.content === 'object' ? b.content : {};
-        if (submitted.theme !== undefined && !['vibrant', 'ocean', 'copper'].includes(submitted.theme)) {
+        if (submitted.theme !== undefined && !isSiteTheme(submitted.theme)) {
           return send(res, 400, { error: 'Choose a valid website theme' });
         }
         const theme = submitted.theme ?? (await getContent()).theme;

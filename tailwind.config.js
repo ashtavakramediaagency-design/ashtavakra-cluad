@@ -1,4 +1,8 @@
 /** Run `npm run css` after changing classes in any HTML/JS file. */
+const palettes = require('./assets/site-palettes');
+
+const channels = (hex) => hex.slice(1).match(/../g).map((pair) => parseInt(pair, 16)).join(' ');
+
 module.exports = {
   content: ['./*.html', './admin/*.html', './assets/*.js', './admin/*.js'],
   theme: {
@@ -32,4 +36,20 @@ module.exports = {
       },
     },
   },
+  plugins: [
+    ({ addBase }) => {
+      const rules = Object.fromEntries(palettes.map(([id, , bg, surface, panel, accent, secondary, highlight]) => {
+        const ramps = {
+          '--ink-950': bg, '--ink-900': surface, '--ink-800': panel,
+          '--accent-300': accent, '--accent-400': accent, '--accent-500': accent, '--accent-600': accent,
+          '--gold-300': highlight, '--gold-400': highlight, '--gold-500': highlight, '--palette-pink': secondary,
+        };
+        return [id === 'vibrant' ? '[data-site-theme]' : `[data-site-theme="${id}"]`, {
+          ...Object.fromEntries(Object.entries(ramps).map(([key, colour]) => [key, channels(colour)])),
+          '--grad': `linear-gradient(105deg, ${accent}, ${secondary} 49%, ${highlight})`,
+        }];
+      }));
+      addBase(rules);
+    },
+  ],
 };

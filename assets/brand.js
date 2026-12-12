@@ -41,7 +41,7 @@
     if (!siteContent) {
       const action = location.pathname === '/' || location.pathname === '/index.html' ? 'content' : 'theme';
       siteContent = AM.api('/api/public?action=' + action).then((content) => {
-        if (['vibrant', 'ocean', 'copper'].includes(content.theme)) {
+        if (typeof content.theme === 'string') {
           document.documentElement.dataset.siteTheme = content.theme;
         }
         return content;
@@ -65,9 +65,11 @@
   const lowPower = (navigator.hardwareConcurrency || 4) <= 4 || window.matchMedia('(pointer:coarse)').matches;
   const BEND_FRAME = lowPower ? 1000 / 20 : 1000 / 40;
   function bendTick(now) {
-    bendRaf = requestAnimationFrame(bendTick);
-    if (now - bendLast < BEND_FRAME || document.hidden) return; bendLast = now;
-    bendJobs.forEach((fn) => fn(now));
+    if (now - bendLast >= BEND_FRAME && !document.hidden) {
+      bendLast = now;
+      bendJobs.forEach((fn) => fn(now));
+    }
+    bendRaf = bendJobs.size ? requestAnimationFrame(bendTick) : 0;
   }
   const bendStart = () => { if (!bendRaf) bendRaf = requestAnimationFrame(bendTick); };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -112,7 +114,7 @@
       g.innerHTML = `<circle r="7" fill="#0c0c13" stroke="#e3b778" stroke-width="2"/>` + (opt.labels ? `<text text-anchor="middle" dy="4" font-size="9" font-weight="700" fill="#f4dfbd" font-family="Sora, sans-serif">${i + 1}</text>` : '');
       nodesG.appendChild(g); nodes.push(g);
     }
-    let W = 0, H = 0, p = opt.start, target = opt.start, visible = true, t0 = performance.now(), drawn = reduced ? 1 : 0;
+    let W = 0, H = 0, p = opt.start, target = opt.start, t0 = performance.now(), drawn = reduced || opt.instant ? 1 : 0;
     const jitter = Array.from({ length: N + 2 }, (_, i) => 0.75 + ((i * 37) % 10) / 40);
     // the travelling light changes colour every time it touches a numbered bend
     const PULSE = ['#fff7ed', '#f59e0b', '#22c55e', '#38bdf8', '#a78bfa', '#f43f5e', '#e3b778', '#2dd4bf', '#fb7185'];
@@ -154,7 +156,7 @@
       main.setAttribute('stroke-dasharray', `${drawn} 1`);
       pulse.setAttribute('stroke-dashoffset', String(-((time * 0.22) % 1)));
       pulse.style.opacity = drawn < 1 ? 0 : 1;
-      if (nodes.length && drawn >= 1 && !reduced && (++hitTick % 4 === 0)) {
+      if (nodes.length && drawn >= 1 && !reduced && !lowPower && (++hitTick % 4 === 0)) {
         try {
           const total = main.getTotalLength(); const f = (time * 0.22) % 1;
           const head = main.getPointAtLength(Math.min(total, (f + 0.05) * total));
@@ -185,7 +187,6 @@
     }
     function loop(now) {
       if (!box.isConnected) { destroy(); return; }
-      if (!visible) return;
       if (opt.mode === 'scroll') scrollTarget();
       // hover / manual / scroll lines stop redrawing once they have settled
       if (opt.mode !== 'auto' && drawn >= 1 && Math.abs(target - p) < 0.002) { if (settled) return; settled = true; }
@@ -201,12 +202,20 @@
     }
     const resize = new ResizeObserver(() => { size(); settled = false; if (reduced) render(performance.now()); });
     resize.observe(box);
-    const intersection = new IntersectionObserver((en) => { visible = en[0].isIntersecting; }, { rootMargin: '80px' });
+    const intersection = new IntersectionObserver(([entry]) => {
+      if (!box.isConnected) { destroy(); return; }
+      if (entry.isIntersecting && !reduced) {
+        bendJobs.add(loop);
+        bendStart();
+      } else {
+        bendJobs.delete(loop);
+      }
+    }, { rootMargin: '80px' });
     intersection.observe(box);
     function destroy() { bendJobs.delete(loop); resize.disconnect(); intersection.disconnect(); svg.remove(); }
     if (opt.mode === 'hover') { const host = opt.hoverHost || box; host.addEventListener('pointerenter', () => (target = 1)); host.addEventListener('pointerleave', () => (target = 0)); }
-    if (reduced) { p = target = opt.mode === 'manual' ? opt.start : 1; render(performance.now()); }
-    else { bendJobs.add(loop); bendStart(); }
+    if (reduced) p = target = opt.mode === 'manual' ? opt.start : 1;
+    if (reduced || opt.instant) render(t0);
     return {
       set(v) { target = clamp(v, 0, 1); settled = false; if (reduced) { p = target; render(performance.now()); } },
       get value() { return p; },

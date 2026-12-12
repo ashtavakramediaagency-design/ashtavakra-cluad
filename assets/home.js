@@ -5,6 +5,32 @@
   ready(() => {
     const AM = window.AM; const { $, $$, el, esc } = AM;
 
+    const scene = $('#growth-scene');
+    if (scene && !AM.reduced) {
+      const visible = new IntersectionObserver(([entry]) => scene.classList.toggle('scene-visible', entry.isIntersecting));
+      visible.observe(scene);
+      if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        let rect, x, y, frame = 0;
+        scene.addEventListener('pointerenter', () => { rect = scene.getBoundingClientRect(); });
+        scene.addEventListener('pointermove', (event) => {
+          if (!rect) return;
+          x = (event.clientX - rect.left) / rect.width - .5;
+          y = (event.clientY - rect.top) / rect.height - .5;
+          if (frame) return;
+          frame = requestAnimationFrame(() => {
+            scene.style.setProperty('--tilt-y', (x * 14).toFixed(1) + 'deg');
+            scene.style.setProperty('--tilt-x', (-y * 12).toFixed(1) + 'deg');
+            frame = 0;
+          });
+        });
+        scene.addEventListener('pointerleave', () => {
+          cancelAnimationFrame(frame); frame = 0; rect = null;
+          scene.style.removeProperty('--tilt-x');
+          scene.style.removeProperty('--tilt-y');
+        });
+      }
+    }
+
     /* ---------- the eight bends we straighten ---------- */
     // The eight real problems business owners tell us about — and how we straighten each one.
     const BENDS = [

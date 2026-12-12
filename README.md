@@ -36,7 +36,7 @@ The site runs on **either** Cloudflare Pages or Vercel from the same code.
 
 Local test with the Cloudflare runtime: `npx wrangler pages dev . --compatibility-flags nodejs_compat --binding UPSTASH_REDIS_REST_URL=... --binding UPSTASH_REDIS_REST_TOKEN=... --binding ADMIN_PASSWORD=...`
 
-To change the colour palette on the public website, open **Admin → Site content → Website theme** and select **Save & publish**.
+To change the colour palette on the public website, open **Admin → Site content → Website theme**. Choose a palette, check the preview and select **Publish theme**.
 
 ## Alternative: one-time setup on Vercel
 
