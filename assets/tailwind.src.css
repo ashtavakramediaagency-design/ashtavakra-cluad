@@ -196,8 +196,7 @@
   width: 2.875rem;
   height: 2.875rem;
   object-fit: contain;
-  padding: .1875rem;
-  border-radius: .85rem;
+  border-radius: 22%;
   background: #fafaf7;
   box-shadow: 0 0 0 1px rgb(var(--accent-300) / .55), 0 3px 12px #0003;
 }
@@ -244,7 +243,7 @@
   #offer-cta { text-underline-offset: 2px; }
   #offer-close { justify-content: center; flex: 0 0 1.875rem; margin: 0; }
   .app-download-inner { gap: .5rem; padding: .3125rem .875rem; }
-  .app-download-mark { width: 1.875rem; height: 1.875rem; padding: .125rem; border-radius: .5rem; }
+  .app-download-mark { width: 1.875rem; height: 1.875rem; }
   #login .field, #signup .field { font-size: 1rem; }
   #site-header a[aria-label] > span:first-child { flex-shrink: 0; }
   #site-header .btn-sm { white-space: nowrap; }
@@ -730,7 +729,7 @@ html:has(#am-intro[open]) { overflow: hidden; }
   box-shadow: 0 0 48px rgb(var(--accent-500) / .24);
   animation: welcome-rise .55s ease-out both;
 }
-.welcome-mark img { width: clamp(3.5rem, 15vw, 5rem); padding: .3rem; border-radius: 23%; background: #f6f1ea; }
+.welcome-mark img { width: 68%; height: auto; aspect-ratio: 1; object-fit: contain; }
 .welcome-greeting { color: rgb(var(--accent-300)); text-transform: uppercase; letter-spacing: .22em; font-size: .75rem; font-weight: 650; }
 #welcome-title { font-size: clamp(1.8rem, 7.5vw, 4.8rem); line-height: 1.05; font-weight: 800; }
 #welcome-title span { color: rgb(var(--gold-300)); }
