@@ -216,6 +216,13 @@ function scheduleSave() {
     catch { setSave('⚠ Could not save (browser storage blocked)'); }
   }, 600);
 }
+// Save the last edit even when the user closes the tab during the debounce window.
+window.addEventListener('pagehide', () => {
+  if (DB.db && (editing || $('#save-status').textContent === 'Saving…')) {
+    clearTimeout(saveTimer);
+    DB.saveProject(snapshot()).catch(() => {});
+  }
+});
 
 /* ======================= media elements & audio graph ======================= */
 let actx = null, masterGain = null, recDest = null;
@@ -228,7 +235,7 @@ function audioCtx() {
   }
   return actx;
 }
-const els = new Map(); // clipId -> {el, gain, recGain, mediaId}
+const els = new Map(); // clipId -> media element and its independent audio chain
 const imgs = new Map(); // mediaId -> Image
 function getEl(c) {
   let r = els.get(c.id);
@@ -253,8 +260,11 @@ function getEl(c) {
   els.set(c.id, r);
   return r;
 }
-function dropEl(id) { const r = els.get(id); if (!r) return; try { r.el.pause(); r.gain.disconnect(); r.el.removeAttribute('src'); r.el.load(); r.el.remove(); } catch {} els.delete(id); }
-function cleanupEls() { for (const id of Array.from(els.keys())) if (!getClip(id)) dropEl(id); }
+function dropEl(id) { const r = els.get(id); if (!r) return; VoiceEffects.bypass(r); try { r.el.pause(); r.gain.disconnect(); r.el.removeAttribute('src'); r.el.load(); r.el.remove(); } catch {} els.delete(id); }
+function cleanupEls() {
+  for (const id of els.keys()) if (!getClip(id)) dropEl(id);
+  for (const id of keyCache.keys()) if (id !== 'adj' && !getClip(id)) keyCache.delete(id);
+}
 function getImg(m) {
   let im = imgs.get(m.id);
   if (!im) { im = new Image(); im.src = m.url; im.onload = () => draw(); imgs.set(m.id, im); }
@@ -362,7 +372,7 @@ function overlaps(trackId, start, dur, exceptId) {
 }
 function trackEnd(trackId) { return S.clips.filter((c) => c.trackId === trackId).reduce((e, c) => Math.max(e, c.start + c.dur), 0); }
 function addTrack(kind) {
-  const n = S.tracks.filter((k) => k.kind === kind).length + 1;
+  let n = S.tracks.filter((k) => k.kind === kind).length + 1;
   const prefix = kind === 'visual' ? 'V' : 'A';
   let name = prefix + n; while (S.tracks.some((k) => k.name === name)) name = prefix + (++n);
   const k = { id: uid(), kind, name };
@@ -416,8 +426,30 @@ function addAdjustLayer() {
   toast('Adjustment layer added — it colours everything below it');
 }
 function parseSrt(txt) {
-  const toS = (x) => { const m = x.trim().replace(',', '.').match(/(\d+):(\d+):(\d+(?:\.\d+)?)/); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : NaN; };
+  const toS = (x) => {
+    const m = x.trim().replace(',', '.').match(/^(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?)(?:\s|$)/);
+    return m && +m[2] < 60 && +m[3] < 60 ? +(m[1] || 0) * 3600 + +m[2] * 60 + +m[3] : NaN;
+  };
   return txt.replace(/\r/g, '').split(/\n\s*\n/).map((b) => { const lines = b.trim().split('\n'); const i = lines.findIndex((l) => l.includes('-->')); if (i < 0) return null; const [a, z] = lines[i].split('-->'); const text = lines.slice(i + 1).join('\n').replace(/<[^>]+>/g, '').trim(); const s0 = toS(a), s1 = toS(z); return text && s1 > s0 ? { s0, s1, text } : null; }).filter(Boolean);
+}
+function exportSubtitles() {
+  const selected = selClip();
+  const track = selected?.type === 'text' ? selected.trackId : null;
+  const captions = S.clips.filter(c => c.type === 'text' && c.text?.trim() &&
+    (track ? c.trackId === track : !getTrack(c.trackId)?.hidden)).sort((a, b) => a.start - b.start);
+  if (!captions.length) return toast('Add a text clip or import subtitles first.');
+  const stamp = seconds => {
+    const ms = Math.round(seconds * 1000);
+    const pad = n => String(Math.floor(n)).padStart(2, '0');
+    return pad(ms / 3600000) + ':' + pad(ms / 60000 % 60) + ':' + pad(ms / 1000 % 60) + ',' + String(ms % 1000).padStart(3, '0');
+  };
+  const text = captions.map((c, i) => [i + 1, stamp(c.start) + ' --> ' + stamp(c.start + c.dur),
+    c.text.trim().replace(/\n\s*\n/g, '\n')].join('\n')).join('\n\n');
+  const link = mk('a');
+  link.download = (S.project.name || 'captions') + '.srt';
+  link.href = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' }));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 async function importSrt(file) {
   const cues = parseSrt(await file.text()); if (!cues.length) return toast('No subtitles found in that file');
@@ -427,9 +459,11 @@ async function importSrt(file) {
 function singleWords(c) {
   const words = String(c.text || '').split(/\s+/).filter(Boolean); if (words.length < 2) return toast('Add a sentence with more than one word first');
   const per = c.dur / words.length;
+  if (per < frame()) return toast('Extend the clip to allow at least one frame per word.');
   commit(() => {
     S.clips = S.clips.filter((x) => x.id !== c.id);
-    words.forEach((w, i) => S.clips.push(newClip('text', c.trackId, +(c.start + i * per).toFixed(3), +Math.max(0.15, per).toFixed(3), { ...clone(c), id: uid(), start: +(c.start + i * per).toFixed(3), dur: +Math.max(0.15, per).toFixed(3), text: w.toUpperCase(), kf: {}, tIn: { type: 'pop', dur: Math.min(0.25, per * 0.6) }, tOut: { type: 'none', dur: 0.1 } })));
+    words.forEach((w, i) => S.clips.push({ ...clone(c), id: uid(), start: c.start + i * per, dur: per,
+      text: w.toUpperCase(), kf: {}, tIn: { type: 'pop', dur: Math.min(0.25, per * 0.6) }, tOut: { type: 'none', dur: 0.1 } }));
     sel = null;
   });
   toast(`Split into ${words.length} word captions`);
@@ -464,7 +498,12 @@ function matchColour(c) {
   toast('Colours matched to “' + (ref.type === 'image' || ref.type === 'video' ? (getMedia(ref.mediaId) || {}).name || 'clip' : 'clip') + '”');
 }
 function autoReframe(aspect, fit) {
-  commit(() => { S.project.aspect = aspect; applyAspect(); S.clips.forEach((c) => { if (c.type === 'video' || c.type === 'image') { c.fit = fit; c.x = 0.5; c.y = 0.5; c.scale = 1; c.kf = {}; } }); });
+  commit(() => { S.project.aspect = aspect; applyAspect(); S.clips.forEach((c) => {
+    if ((c.type === 'video' || c.type === 'image') && !getTrack(c.trackId)?.locked) {
+      c.fit = fit; c.x = 0.5; c.y = 0.5; c.scale = 1;
+      for (const key of ['x', 'y', 'scale']) delete c.kf[key];
+    }
+  }); });
   toast('Reframed to ' + aspect);
 }
 function addColorClip(color, card) {
@@ -493,11 +532,25 @@ function splitClip(c, at) {
   return right;
 }
 function doSplit() {
+  if (getTrack(selClip()?.trackId)?.locked) return toast('That track is locked');
   const eps = 0.04;
   let targets = selClip() ? [selClip()] : S.clips.filter((c) => !getTrack(c.trackId)?.locked);
   targets = targets.filter((c) => t > c.start + eps && t < c.start + c.dur - eps);
   if (!targets.length) return toast('Move the playhead over a clip to split it');
   commit(() => { let last; targets.forEach((c) => { last = splitClip(c, t); }); if (sel) sel = last.id; });
+}
+function trimToPlayhead(start) {
+  const c = selClip();
+  if (!c || t < c.start + frame() || t > c.start + c.dur - frame()) return toast('Put the playhead inside the selected clip.');
+  if (getTrack(c.trackId)?.locked) return toast('That track is locked');
+  pause();
+  commit(() => {
+    // Reuse split's source offsets and keyframe interpolation, keeping the same clip ID.
+    const right = splitClip(c, t);
+    S.clips.pop();
+    if (start) Object.assign(c, right, { id: c.id });
+  });
+  seek(start ? c.start : c.start + c.dur - frame());
 }
 function doDelete(ripple) {
   const c = selClip(); if (!c) return toast('Select a clip first');
@@ -511,6 +564,7 @@ function doDelete(ripple) {
 }
 function doDuplicate() {
   const c = selClip(); if (!c) return toast('Select a clip first');
+  if (getTrack(c.trackId)?.locked) return toast('That track is locked');
   commit(() => {
     const d = { ...clone(c), id: uid(), start: c.start + c.dur };
     if (overlaps(d.trackId, d.start, d.dur)) d.trackId = freeTrack(trackKind(c), d.start, d.dur, true).id;
@@ -522,39 +576,51 @@ function doPaste() {
   if (!clipboard) return;
   commit(() => {
     const d = { ...clone(clipboard), id: uid(), start: t };
-    if (!getTrack(d.trackId) || overlaps(d.trackId, d.start, d.dur)) d.trackId = freeTrack(trackKind(d), d.start, d.dur, true).id;
+    if (!getTrack(d.trackId) || getTrack(d.trackId).locked || overlaps(d.trackId, d.start, d.dur)) d.trackId = freeTrack(trackKind(d), d.start, d.dur, true).id;
     S.clips.push(d); sel = d.id;
   });
 }
 function doDetach() {
   const c = selClip();
+  if (getTrack(c?.trackId)?.locked) return toast('That track is locked');
   if (!c || c.type !== 'video') return toast('Select a video clip to detach its audio');
   if (c.detached) return toast('Audio is already detached');
   commit(() => {
     const k = freeTrack('audio', c.start, c.dur);
-    S.clips.push(newClip('audio', k.id, c.start, c.dur, { mediaId: c.mediaId, in: c.in, speed: c.speed, volume: c.volume || 1, fadeIn: c.fadeIn, fadeOut: c.fadeOut }));
+    const audio = newClip('audio', k.id, c.start, c.dur, {
+      mediaId: c.mediaId, in: c.in, speed: c.speed, volume: c.volume ?? 1, fadeIn: c.fadeIn, fadeOut: c.fadeOut,
+      voicePreset: c.voicePreset, voiceMix: c.voiceMix, clean: c.clean, loud: c.loud, bass: c.bass, treble: c.treble,
+    });
+    S.clips.push(audio);
+    sel = audio.id;
+    delete c.voicePreset;
+    delete c.voiceMix;
     c.volume = 0; c.detached = true;
   });
   toast('Audio detached to its own track');
 }
 async function doFreeze() {
   const c = selClip();
+  if (getTrack(c?.trackId)?.locked) return toast('That track is locked');
   if (!c || c.type !== 'video' || !(t > c.start + 0.05 && t < c.start + c.dur - 0.05)) return toast('Select a video clip and put the playhead over it');
+  pause();
+  const at = t;
   const r = getEl(c); const v = r && r.el;
-  if (!v || v.readyState < 2) return toast('Video frame not ready yet, try again');
+  if (!v || v.seeking || v.readyState < 2) return toast('Video frame not ready yet, try again');
   const cnv = document.createElement('canvas'); cnv.width = v.videoWidth; cnv.height = v.videoHeight;
   cnv.getContext('2d').drawImage(v, 0, 0);
   const blob = await new Promise((res) => cnv.toBlob(res, 'image/png'));
   const m = await addMediaFile(new File([blob], `freeze-${fmt(t).replace(/:/g, '-')}.png`, { type: 'image/png' }));
-  if (!m) return;
+  if (!m || getClip(c.id) !== c || getTrack(c.trackId)?.locked || at <= c.start || at >= c.start + c.dur) return;
   const FD = 2;
   commit(() => {
-    const right = splitClip(c, t);
-    S.clips.forEach((x) => { if (x.trackId === c.trackId && x.id !== c.id && x.start >= t - 1e-6) x.start += FD; });
-    const keep = ['x', 'y', 'scale', 'rot', 'opacity', 'flipH', 'flipV', 'fit', 'crop', 'filters', 'blend'];
+    splitClip(c, at);
+    S.clips.forEach((x) => { if (x.trackId === c.trackId && x.id !== c.id && x.start >= at - 1e-6) x.start += FD; });
+    const keep = ['flipH', 'flipV', 'fit', 'crop', 'filters', 'blend', 'key', 'mask', 'radius', 'borderW', 'borderColor', 'dshadow'];
     const extra = { mediaId: m.id }; keep.forEach((k) => (extra[k] = clone(c[k])));
-    const img = newClip('image', c.trackId, t, FD, extra);
-    S.clips.push(img); sel = img.id; void right;
+    KF_PROPS.forEach(k => { extra[k] = kfVal(c, k, c.dur); });
+    const img = newClip('image', c.trackId, at, FD, extra);
+    S.clips.push(img); sel = img.id;
   });
   toast('Freeze frame inserted (2s)');
 }
@@ -590,19 +656,50 @@ function fitStage() {
   if (r > 0) { $('#stage').style.width = Math.floor(w * r) + 'px'; $('#stage').style.height = Math.floor(h * r) + 'px'; }
 }
 
-function play() {
+let playRequest = 0;
+let audition = null;
+const needsVoice = () => S.clips.some(c => isAV(c) && VoiceEffects.presetFor(c) && c.voiceMix !== 0);
+function voiceFailure() {
+  if (exporting) cancelExport();
+  pause();
+  toast('Voice effect stopped. Retry playback or select Original.', 4500);
+}
+async function play(clip = null) {
   if (exporting && !exporting.running) return;
   if (projectEnd() <= 0) return toast('The timeline is empty');
-  audioCtx().resume();
+  const request = ++playRequest;
+  const ac = audioCtx();
+  ac.resume();
+  if (needsVoice() && !VoiceEffects.ready) {
+    try { await VoiceEffects.prepare(ac); }
+    catch (err) { toast(err.message, 4500); return; }
+  }
+  if (request !== playRequest || exporting) return;
+  audition = clip?.id || null;
+  if (clip) seek(clip.start);
   if (t >= projectEnd() - 0.01) t = 0;
+  lastTs = 0;
   playing = true; $('#tp-play').innerHTML = '<i class="fa-solid fa-pause"></i>';
+  updateVoicePreview();
 }
 function pause() {
+  playRequest++; audition = null;
   playing = false; $('#tp-play').innerHTML = '<i class="fa-solid fa-play"></i>';
-  for (const r of els.values()) if (!r.el.paused) r.el.pause();
+  for (const r of els.values()) {
+    if (!r.el.paused) r.el.pause();
+    VoiceEffects.bypass(r);
+  }
+  updateVoicePreview();
 }
 function togglePlay() { playing ? pause() : play(); }
-function seek(time) { t = clamp(time, 0, Math.max(projectEnd(), 0)); if (!playing) syncMedia(); updateTimeUI(); }
+function seek(time) {
+  idleDraw = 0;
+  if (playing) {
+    for (const r of els.values()) VoiceEffects.bypass(r);
+    audition = null; updateVoicePreview();
+  }
+  t = clamp(time, 0, Math.max(projectEnd(), 0)); if (!playing) syncMedia(); updateTimeUI();
+}
 
 function clipFade(c, local) {
   let f = 1;
@@ -613,10 +710,11 @@ function clipFade(c, local) {
 function syncMedia() {
   for (const c of S.clips) {
     if (!isAV(c)) continue;
+    const active = (!exporting?.only || exporting.only === c.id) && t >= c.start && t < c.start + c.dur;
+    const near = !active && t < c.start && c.start - t < 1.2;
+    if (!active && !near && !els.has(c.id)) continue;
     const r = getEl(c); if (!r) continue;
     const el = r.el; const k = getTrack(c.trackId);
-    const active = t >= c.start && t < c.start + c.dur;
-    const near = !active && t < c.start && c.start - t < 1.2;
     if (active) {
       const target = c.in + (t - c.start) * c.speed;
       if (el.playbackRate !== c.speed) el.playbackRate = c.speed;
@@ -627,31 +725,45 @@ function syncMedia() {
         if (!el.paused) el.pause();
         if (!el.seeking && Math.abs(el.currentTime - target) > 0.03) el.currentTime = target;
       }
-      const audible = !(k && (k.muted || (k.kind === 'visual' && k.hidden)));
+      const audible = (!audition || audition === c.id) && !(k && (k.muted || (k.kind === 'visual' && k.hidden)));
+      VoiceEffects.sync(r, c, playing && audible && !S.project.mute && c.volume !== 0, voiceFailure);
       r.gain.gain.value = audible && !S.project.mute ? (c.volume ?? 1) * clipFade(c, t - c.start) : 0;
       if (r.hp) { const cl = !!c.clean; r.hp.frequency.value = cl ? 90 : 10; r.lp.frequency.value = cl ? 9000 : 22000; r.comp.threshold.value = cl || c.loud ? -26 : 0; r.comp.ratio.value = cl || c.loud ? 4 : 1; r.bass.gain.value = c.bass || 0; r.treble.gain.value = (c.treble || 0) + (cl ? 2 : 0); }
     } else {
       if (!el.paused) el.pause();
+      VoiceEffects.bypass(r);
       r.gain.gain.value = 0;
       if (near && !el.seeking && Math.abs(el.currentTime - c.in) > 0.1) el.currentTime = c.in;
     }
   }
 }
 
-let lastTs = 0;
+let lastTs = 0, idleDraw = 0;
+// Keep dragging and typing responsive without repainting a paused Full HD frame at 60 fps.
+for (const name of ['input', 'pointerdown', 'pointerup', 'keydown', 'wheel', 'seeked', 'loadeddata', 'resize']) {
+  window.addEventListener(name, () => { idleDraw = 0; }, { capture: true, passive: true });
+}
+window.addEventListener('pointermove', e => { if (e.buttons) idleDraw = 0; }, { passive: true });
 function tick(ts) {
+  if (!playing && !exporting && ts < idleDraw) { requestAnimationFrame(tick); return; }
+  idleDraw = ts + 240;
   const dt = lastTs ? Math.min(0.25, (ts - lastTs) / 1000) : 0; lastTs = ts;
   if (playing) {
-    t += dt;
-    const end = exporting?.running ? exporting.end : projectEnd();
+    if (exporting?.running) t = exporting.start + (performance.now() - exporting.startedAt) / 1000;
+    else t += dt;
+    const preview = audition && getClip(audition);
+    const end = exporting?.running ? exporting.end : preview ? preview.start + preview.dur : projectEnd();
     if (t >= end) {
       if (exporting && exporting.running) { t = Math.max(exporting.start, end - 0.001); finishExport(); }
+      else if (preview) { pause(); t = preview.start; }
       else if (looping && end > 0) t = 0;
       else { t = end; pause(); }
     }
     followPlayhead();
   }
-  syncMedia(); draw(); updateTimeUI();
+  syncMedia();
+  if (!exporting?.audioOnly) draw();
+  updateTimeUI();
   requestAnimationFrame(tick);
 }
 
@@ -682,7 +794,7 @@ function draw() {
   for (let i = vis.length - 1; i >= 0; i--) {
     const k = vis[i]; if (k.hidden) continue;
     const active = S.clips.filter((c) => c.trackId === k.id && t >= c.start && t < c.start + c.dur).sort((a, b) => a.start - b.start);
-    for (const c of active) drawClip(c, t - c.start, W, H);
+    for (const c of active) if (!exporting?.only || exporting.only === c.id) drawClip(c, t - c.start, W, H);
   }
   drawOverlay(W, H);
   $('#stage-empty').hidden = S.clips.length > 0;
@@ -965,6 +1077,7 @@ function followPlayhead() {
 /* ======================= timeline UI ======================= */
 const ROW_H = { visual: 56, audio: 46 };
 function renderTimeline() {
+  idleDraw = 0;
   const sc = $('#tl-scroll');
   const end = Math.max(projectEnd() + 20, (sc.clientWidth || 800) / zoom);
   $('#tl-inner').style.width = Math.ceil(end * zoom) + 'px';
@@ -1007,6 +1120,7 @@ function clipEl(c, k) {
   const name = c.type === 'text' ? (c.text || '').replace(/\n/g, ' ') : c.type === 'color' ? 'Colour' : c.type === 'shape' ? 'Shape · ' + c.shape : c.type === 'adjust' ? 'Adjustment layer' : m ? m.name : 'Missing media';
   if (hasKf(c)) kfTimes(c).forEach((kt) => { const k2 = mk('i', 'kf-dot'); k2.style.left = kt * zoom - 5 + 'px'; d.append(k2); });
   const lbl = mk('div', 'lbl'); lbl.append(icon(ic), document.createTextNode(name));
+  if (VoiceEffects.presetFor(c) && c.voiceMix !== 0) lbl.prepend(mk('span', 'badge', VoiceEffects.presetFor(c).name));
   if (c.speed !== 1) lbl.append(mk('span', 'badge', c.speed + 'x'));
   if (c.type === 'video' && (c.volume === 0 || c.detached)) { const b = mk('span', 'badge'); b.append(icon('fa-solid fa-volume-xmark')); lbl.append(b); }
   d.append(lbl);
@@ -1106,10 +1220,10 @@ function bindTimeline() {
       renderTimeline(); if (!playing) syncMedia();
     };
     const up = () => {
-      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       if (moved) { renderAll(); scheduleSave(); }
     };
-    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   });
   $('#ruler').addEventListener('pointerdown', (e) => {
     const time = timeAt(e.clientX);
@@ -1143,10 +1257,11 @@ function bindTimeline() {
 function startScrub(e) {
   const go = (ev) => seek(timeAt(ev.clientX));
   go(e);
-  const up = () => { window.removeEventListener('pointermove', go); window.removeEventListener('pointerup', up); };
-  window.addEventListener('pointermove', go); window.addEventListener('pointerup', up);
+  const up = () => { window.removeEventListener('pointermove', go); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+  window.addEventListener('pointermove', go); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 }
 function setSel(id) {
+  if (audition && id !== audition) pause();
   if (sel === id) return;
   sel = id; renderTimeline(); renderInspector();
 }
@@ -1169,8 +1284,8 @@ function bindPreview() {
       if (snapOn) { if (Math.abs(nx - 0.5) < 0.012) nx = 0.5; if (Math.abs(ny - 0.5) < 0.012) ny = 0.5; }
       tSet(c, 'x', +nx.toFixed(4)); tSet(c, 'y', +ny.toFixed(4));
     };
-    const up = () => { ov.removeEventListener('pointermove', mv); ov.removeEventListener('pointerup', up); ov.style.cursor = ''; if (moved) { renderInspector(); scheduleSave(); } };
-    ov.addEventListener('pointermove', mv); ov.addEventListener('pointerup', up);
+    const up = () => { ov.removeEventListener('pointermove', mv); ov.removeEventListener('pointerup', up); ov.removeEventListener('pointercancel', up); ov.style.cursor = ''; if (moved) { renderInspector(); scheduleSave(); } };
+    ov.addEventListener('pointermove', mv); ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
   });
   let wheelTimer;
   ov.addEventListener('wheel', (e) => {
@@ -1188,14 +1303,85 @@ function bindPreview() {
 }
 
 /* ======================= inspector ======================= */
+function updateVoicePreview() {
+  const button = $('#voice-preview');
+  if (!button) return;
+  const active = playing && audition === sel;
+  button.textContent = active ? 'Stop preview' : 'Preview clip';
+  button.setAttribute('aria-pressed', String(active));
+}
+
+function renderVoicePanel(section, c) {
+  const panel = mk('div', 'voice-panel');
+  const select = mk('select', 'inp');
+  select.id = 'voice-preset';
+  select.setAttribute('aria-label', 'Voice effect');
+  select.append(new Option('Original voice', ''));
+  for (const [name, group] of Object.entries(VoiceEffects.groups)) {
+    const options = mk('optgroup'); options.label = name;
+    for (const [id, preset] of Object.entries(group)) options.append(new Option(preset.name, id));
+    select.append(options);
+  }
+  const picks = mk('div', 'voice-picks');
+  const mix = ctlRange('Effect', () => c.voiceMix ?? 100, value => { c.voiceMix = value; }, 0, 100, 1, '%');
+  $$('input', mix).forEach(input => input.setAttribute('aria-label', 'Voice effect strength (%)'));
+  const actions = mk('div', 'voice-buttons');
+  const preview = mk('button', 'btn');
+  preview.id = 'voice-preview';
+  preview.onclick = () => {
+    if (playing && audition === c.id) { pause(); seek(c.start); return; }
+    const track = getTrack(c.trackId);
+    if (S.project.mute || track?.muted || track?.hidden || c.volume === 0) return toast('Unmute the clip, track and project to preview.');
+    pause(); play(c);
+  };
+  const reset = mk('button', 'btn', 'Original');
+  reset.title = 'Remove the voice effect from this clip';
+  const paint = () => {
+    select.value = VoiceEffects.presetFor(c) ? c.voicePreset : '';
+    mix.hidden = reset.disabled = !select.value;
+    $$('input', mix).forEach(input => { input.value = c.voiceMix ?? 100; });
+    $$('button', picks).forEach(button => button.setAttribute('aria-pressed', String(button.value === select.value)));
+  };
+  const choose = id => {
+    if (id === (c.voicePreset || '')) return;
+    beginEdit();
+    c.voicePreset = id;
+    if (!id || c.voiceMix === 0) c.voiceMix = 100;
+    paint(); endEdit();
+    if (id) VoiceEffects.prepare(audioCtx()).catch(err => {
+      if (getClip(c.id)?.voicePreset !== id) return;
+      pause(); toast(err.message, 4500);
+    });
+  };
+  select.onchange = () => choose(select.value);
+  reset.onclick = () => choose('');
+  for (const id of ['devil', 'demon', 'robot']) {
+    const button = mk('button', '', VoiceEffects.presetFor({ voicePreset: id }).name);
+    button.value = id;
+    button.onclick = () => choose(id);
+    picks.append(button);
+  }
+  actions.append(preview, reset);
+  panel.append(select, picks, mix, actions, mk('div', 'small muted',
+    'Only this clip is affected. Sounds mixed into the voice may change too.'));
+  section.append(panel);
+  paint();
+  updateVoicePreview();
+}
+
 function renderInspector() {
   const box = $('#inspector'); box.textContent = '';
   const c = selClip();
+  if (audition && audition !== c?.id) pause();
   if (!c) return renderProjectPanel(box);
   const m = getMedia(c.mediaId);
   const head = mk('div', 'i-head');
   head.append(mk('span', 'chip', c.type), mk('h3', '', c.type === 'text' ? 'Text' : c.type === 'color' ? 'Colour clip' : c.type === 'shape' ? 'Shape' : c.type === 'adjust' ? 'Adjustment layer' : m ? m.name : 'Missing media'));
   box.append(head);
+  if (getTrack(c.trackId)?.locked) {
+    box.append(mk('p', 'tip', 'Track locked. Unlock it on the timeline to edit this clip.'));
+    return;
+  }
 
   const acts = mk('div', 'i-actions');
   const act = (ic, label, fn, cls = '') => { const b = mk('button', 'btn ' + cls); b.append(icon(ic), document.createTextNode(label)); b.onclick = fn; acts.append(b); };
@@ -1207,6 +1393,7 @@ function renderInspector() {
 
   const sec = (title, open = true) => { const d = mk('details'); d.open = open; d.append(mk('summary', '', title)); box.append(d); return d; };
   const redraw = () => { if (!playing) syncMedia(); };
+  if (isAV(c) && !c.detached) renderVoicePanel(sec('Voice changer'), c);
 
   // ---- text
   if (c.type === 'text') {
@@ -1252,6 +1439,13 @@ function renderInspector() {
 
   // ---- timing
   const tm = sec('Timing');
+  const trim = mk('div', 'chips');
+  for (const [label, start] of [['Trim start to playhead', true], ['Trim end to playhead', false]]) {
+    const btn = mk('button', '', label);
+    btn.onclick = () => trimToPlayhead(start);
+    trim.append(btn);
+  }
+  tm.append(trim);
   tm.append(ctlNumber('Start (s)', () => +c.start.toFixed(3), (v) => (c.start = Math.max(0, v)), 0.01));
   tm.append(ctlNumber('Duration (s)', () => +c.dur.toFixed(3), (v) => { let nd = Math.max(0.1, v); if (isAV(c)) nd = Math.min(nd, (mediaDur(c) - c.in) / c.speed); c.dur = nd; }, 0.01));
   if (isAV(c)) {
@@ -1491,15 +1685,29 @@ function renderPresets() {
 }
 
 /* ======================= recording ======================= */
+function startCapture(stream, formats) {
+  try {
+    const mimeType = formats.find(type => MediaRecorder.isTypeSupported(type));
+    const rec = new MediaRecorder(stream, mimeType ? { mimeType } : {});
+    rec.start(500);
+    return rec;
+  } catch {
+    stream.getTracks().forEach(track => track.stop());
+    toast('Recording could not start. Try a recent version of Chrome or Edge.');
+    return null;
+  }
+}
 let voice = null;
 async function toggleVoice() {
-  if (voice) { voice.rec.stop(); return; }
+  if (voice) { if (voice.rec.state !== 'inactive') voice.rec.stop(); return; }
   if (!navigator.mediaDevices?.getUserMedia) return toast('Microphone recording is not supported in this browser');
   let stream;
+  $('#btn-voice').disabled = true;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
   catch { return toast('Microphone permission was blocked'); }
-  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((x) => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || '';
-  const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
+  finally { $('#btn-voice').disabled = false; }
+  const rec = startCapture(stream, ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg']);
+  if (!rec) return;
   const chunks = []; const startAt = t; const t0 = performance.now(); const withPlay = $('#rec-play').checked;
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   rec.onstop = async () => {
@@ -1516,7 +1724,6 @@ async function toggleVoice() {
     commit(() => { const k = freeTrack('audio', startAt, m.duration); const c = newClip('audio', k.id, startAt, m.duration, { mediaId: m.id }); S.clips.push(c); sel = c.id; });
     toast('Voice-over added to the timeline');
   };
-  rec.start(250);
   voice = { rec, t0, timer: setInterval(updateRecUI, 200) };
   if (withPlay && projectEnd() > 0) play();
   updateRecUI();
@@ -1531,13 +1738,15 @@ function updateRecUI() {
 }
 let screenRec = null;
 async function toggleScreen() {
-  if (screenRec) { screenRec.stop(); return; }
+  if (screenRec) { if (screenRec.state !== 'inactive') screenRec.stop(); return; }
   if (!navigator.mediaDevices?.getDisplayMedia) return toast('Screen recording is not supported in this browser');
   let stream;
+  $('#btn-screen').disabled = true;
   try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true }); }
   catch { return; }
-  const mime = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((x) => MediaRecorder.isTypeSupported(x)) || '';
-  const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
+  finally { $('#btn-screen').disabled = false; }
+  const rec = startCapture(stream, ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4']);
+  if (!rec) return;
   const chunks = []; const t0 = performance.now();
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   rec.onstop = async () => {
@@ -1549,7 +1758,7 @@ async function toggleScreen() {
     if (m) toast('Screen recording added to your media library');
   };
   stream.getVideoTracks()[0].addEventListener('ended', () => rec.state !== 'inactive' && rec.stop());
-  rec.start(500); screenRec = rec;
+  screenRec = rec;
   $('#btn-screen').classList.add('on'); $('#btn-screen span').textContent = 'Stop screen recording';
 }
 
@@ -1560,42 +1769,81 @@ const EXPORT_FORMATS = [
   ['video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'MP4 (H.264 + AAC) — works everywhere'],
   ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'MP4 (H.264 + AAC) — works everywhere'],
   ['video/mp4;codecs=avc1.42E01E,opus', 'MP4 (H.264 + Opus) — plays in browsers, YouTube, VLC'],
-  ['video/mp4;codecs=avc1.42E01E', 'MP4 (H.264, no audio support in this browser)'],
   ['video/webm;codecs=vp9,opus', 'WebM — fine for YouTube; convert to MP4 for Instagram/WhatsApp'],
   ['video/webm;codecs=vp8,opus', 'WebM — fine for YouTube; convert to MP4 for Instagram/WhatsApp'],
   ['video/webm', 'WebM'],
+  ['video/mp4;codecs=avc1.42E01E', 'MP4 (H.264, no audio support in this browser)'],
 ];
-function pickFormat() { return EXPORT_FORMATS.find(([m]) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || ['', '']; }
-function pickMime() { return pickFormat()[0]; }
+const AUDIO_FORMATS = [
+  ['audio/mp4;codecs=mp4a.40.2', 'M4A (AAC)'],
+  ['audio/webm;codecs=opus', 'WebM (Opus)'],
+  ['audio/ogg;codecs=opus', 'Ogg (Opus)'],
+  ['audio/mp4', 'M4A'],
+];
+function pickFormat() {
+  const formats = $('#ex-mode').value === 'audio' ? AUDIO_FORMATS : EXPORT_FORMATS;
+  return formats.find(([mime]) => window.MediaRecorder?.isTypeSupported(mime)) || ['', ''];
+}
+function exportScale() {
+  const size = Number($('#ex-res').value);
+  return size ? Math.min(1, size / Math.min(S.project.w, S.project.h)) : 1;
+}
+function updateExportInfo() {
+  const audio = $('#ex-mode').value === 'audio';
+  $('#ex-res').parentElement.hidden = $('#ex-q').parentElement.hidden = audio;
+  const [mime, label] = pickFormat();
+  const length = $('#ex-to').valueAsNumber - $('#ex-from').valueAsNumber;
+  const pixels = n => Math.round(n * exportScale() / 2) * 2;
+  const details = audio ? 'Audio only' : `${pixels(S.project.w)}×${pixels(S.project.h)} @ ${S.project.fps}fps`;
+  $('#ex-info').textContent = `Length ${fmt(length || 0)} · ${details} · ${mime ? label : 'Export unavailable in this browser'}`;
+}
+function resetExportRange() {
+  const clip = $('#ex-scope').value === 'clip' ? selClip() : null;
+  $('#ex-from').value = clip ? clip.start : 0;
+  $('#ex-to').value = clip ? clip.start + clip.dur : projectEnd();
+  updateExportInfo();
+}
 function openExport() {
   if (exporting) return;
   if (projectEnd() <= 0) return toast('Add something to the timeline first');
   pause();
   if (exportedUrl) { URL.revokeObjectURL(exportedUrl); exportedUrl = ''; $('#ex-video').removeAttribute('src'); }
-  $('#ex-from').value = 0;
-  $('#ex-to').value = projectEnd();
-  const [mime, label] = pickFormat();
-  $('#ex-info').textContent = `Length ${fmt(projectEnd())} · ${S.project.w}×${S.project.h} @ ${S.project.fps}fps · Format: ${mime ? label : 'export not supported in this browser — use Chrome or Edge'}`;
+  $('#ex-scope').value = 'timeline';
+  $('#ex-scope option[value="clip"]').disabled = !selClip();
+  $('#ex-mode').value = 'video';
+  resetExportRange();
   $('#ex-setup').hidden = false; $('#ex-run').hidden = true; $('#ex-done').hidden = true;
   $('#m-export').hidden = false;
 }
 async function startExport() {
   if (exporting) return;
-  const mime = pickMime();
-  if (!mime || !cv.captureStream) return toast('Export needs Chrome or Edge on a computer');
+  const [mime] = pickFormat();
+  const audioOnly = $('#ex-mode').value === 'audio';
+  const clip = $('#ex-scope').value === 'clip' ? selClip() : null;
+  if (!mime || (!audioOnly && !cv.captureStream)) return toast('This format is unavailable. Try Chrome or Edge.');
   const start = $('#ex-from').valueAsNumber;
   const end = $('#ex-to').valueAsNumber;
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end > projectEnd() || end - start < frame()) {
-    return toast('Choose a valid export range within the timeline');
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < (clip ? clip.start : 0) ||
+      end > (clip ? clip.start + clip.dur : projectEnd()) || end - start < frame() - 1e-6) {
+    return toast('Choose a valid range within the selected source.');
   }
+  const sources = (clip ? [clip] : S.clips).filter(c => c.start < end && c.start + c.dur > start && !getTrack(c.trackId)?.hidden);
+  const audible = sources.filter(c => isAV(c) && c.volume !== 0 && !getTrack(c.trackId)?.muted && !S.project.mute);
+  if (audioOnly && !audible.length) return toast('No unmuted audio or video clips in this range.');
+  if (clip && !audioOnly && !sources.some(c => !['audio','adjust'].includes(c.type))) return toast('Choose Audio only or select a visible video layer.');
+  if (sources.some(c => c.mediaId && !getMedia(c.mediaId))) return toast('Some source media is missing. Restore it before exporting.');
   const startButton = $('#ex-start');
   startButton.disabled = true;
-  try { audioCtx(); await actx.resume(); }
-  catch { return toast('The audio encoder could not start'); }
+  try {
+    audioCtx(); await actx.resume();
+    if (audible.length && mime === 'video/mp4;codecs=avc1.42E01E') return toast('This browser cannot export the audio track. Try Chrome or Edge.');
+    if (audible.some(c => VoiceEffects.presetFor(c) && c.voiceMix !== 0)) await VoiceEffects.prepare(actx);
+  }
+  catch (err) { return toast(err.message || 'The audio encoder could not start', 4500); }
   finally { startButton.disabled = false; }
   if ($('#m-export').hidden || exporting) return;
   const { w: W, h: H, fps } = S.project;
-  const resV = $('#ex-res').value; const scale = /^\d+$/.test(resV) ? Math.min(1, +resV / Math.min(W, H)) : 1;
+  const scale = audioOnly ? 1 : exportScale();
   let target = cv;
   if (scale !== 1) {
     exportCv = document.createElement('canvas');
@@ -1604,33 +1852,47 @@ async function startExport() {
   }
   const q = { high: 0.2, medium: 0.11, low: 0.06 }[$('#ex-q').value];
   const bps = Math.round(target.width * target.height * fps * q);
-  const stream = target.captureStream(fps);
+  const stream = audioOnly ? new MediaStream() : target.captureStream(fps);
   recDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
   let rec;
   try { rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bps, audioBitsPerSecond: 192000 }); }
   catch { stream.getVideoTracks().forEach((track) => track.stop()); exportCv = exportCtx = null; return toast('This browser could not start the video encoder'); }
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  const job = { rec, stream, start, end, running: false, cancelled: false, chunks, mime, previousTime: t, previousSelection: sel };
+  const job = { rec, stream, start, end, audioOnly, only: clip?.id, running: false, cancelled: false, chunks, mime, previousTime: t, previousSelection: sel };
   exporting = job;
-  rec.onstop = () => onExportStopped();
+  rec.onstop = () => { if (exporting === job) onExportStopped(); };
   rec.onerror = () => { if (exporting === job) { job.error = true; cancelExport(); } };
   $('#ex-setup').hidden = true; $('#ex-run').hidden = false; $('#ex-bar').style.width = '0%';
   sel = null; renderTimeline();
   // prime all media at the start position
   t = start; syncMedia(); draw();
-  await sleep(700);
+  const initial = sources.filter(c => c.start <= start && (audioOnly ? audible.includes(c) : isAV(c) || c.type === 'image'));
+  const primed = () => initial.every(c => {
+    if (c.type === 'image') return getImg(getMedia(c.mediaId)).naturalWidth > 0;
+    const el = els.get(c.id)?.el;
+    return el && !el.seeking && el.readyState >= 2 && Math.abs(el.currentTime - c.in - (start - c.start) * c.speed) < .05;
+  });
+  const deadline = performance.now() + 8000;
+  while (!primed() && performance.now() < deadline && exporting === job) await sleep(35);
   if (exporting !== job || job.cancelled) return;
+  if (!primed()) { cancelExport(); return toast('Could not load the first frame. Check the source clip and retry.'); }
+  draw();
   try { rec.start(500); }
   catch { job.error = true; cancelExport(); return; }
-  exporting.running = true;
-  playing = true; lastTs = 0;
+  job.startedAt = performance.now();
+  job.running = true;
+  playing = true; lastTs = 0; syncMedia();
   $('#tp-play').innerHTML = '<i class="fa-solid fa-pause"></i>';
 }
 function finishExport() {
   if (!exporting) return;
-  exporting.running = false; pause();
-  setTimeout(() => exporting && exporting.rec.state !== 'inactive' && exporting.rec.stop(), 300);
+  const job = exporting;
+  job.running = false; pause();
+  const stop = () => { if (exporting === job && job.rec.state !== 'inactive') job.rec.stop(); };
+  // Let the Opus encoder finish its last packet without extending the video.
+  if (job.audioOnly && job.mime.includes('opus')) setTimeout(stop, 65);
+  else stop();
 }
 function cancelExport() {
   if (!exporting) { $('#m-export').hidden = true; return; }
@@ -1644,13 +1906,15 @@ function onExportStopped() {
   sel = ex.previousSelection;
   seek(ex.previousTime);
   renderTimeline();
-  if (ex.error) { $('#m-export').hidden = true; toast('Video encoding failed. Try again.'); return; }
+  if (ex.error || (!ex.cancelled && !ex.chunks.length)) { $('#m-export').hidden = true; toast('Encoding failed. Try again.'); return; }
   if (ex.cancelled) { $('#m-export').hidden = true; toast('Export cancelled'); return; }
   const type = ex.mime.split(';')[0];
   const blob = new Blob(ex.chunks, { type });
   exportedUrl = URL.createObjectURL(blob);
   const slug = (S.project.name || 'video').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'video';
-  const ext = type.includes('mp4') ? 'mp4' : 'webm';
+  const ext = type === 'audio/mp4' ? 'm4a' : type === 'audio/ogg' ? 'ogg' : type.includes('mp4') ? 'mp4' : 'webm';
+  $('#ex-dl').textContent = ex.audioOnly ? 'Download audio' : 'Download video';
+  $('#ex-done a[href="/admin/studio#publish"]').hidden = ex.audioOnly;
   $('#ex-dl').href = exportedUrl; $('#ex-dl').download = `${slug}.${ext}`;
   $('#ex-video').src = exportedUrl;
   $('#ex-size').textContent = `${(blob.size / 1024 / 1024).toFixed(1)} MB · ${ext.toUpperCase()}`;
@@ -1687,11 +1951,14 @@ function bindUI() {
   };
   $('#btn-help').onclick = () => ($('#m-help').hidden = false);
   $('#btn-export').onclick = openExport;
+  $('#ex-scope').onchange = resetExportRange;
+  $('#ex-setup').oninput = updateExportInfo;
   $('#ex-start').onclick = startExport;
   $('#ex-cancel').onclick = cancelExport;
   $$('[data-close]').forEach((b) => (b.onclick = () => {
     const modal = b.closest('.modal');
     if (modal.id === 'm-export' && exporting) return cancelExport();
+    if (modal.id === 'm-export') $('#ex-video').pause();
     modal.hidden = true;
   }));
 
@@ -1713,6 +1980,16 @@ function bindUI() {
   $('#master-vol').oninput = (e) => { if (masterGain) masterGain.gain.value = +e.target.value; };
 
   $('#tb-split').onclick = doSplit;
+  $('#tb-voice').onclick = () => {
+    const c = selClip();
+    if (!c || !isAV(c)) return toast('Select a video or audio clip on the timeline first.');
+    if (getTrack(c.trackId)?.locked) return toast('That track is locked');
+    if (c.detached) return toast('Select the detached audio clip to change its voice.');
+    const panel = $('.voice-panel');
+    panel.closest('details').open = true;
+    panel.scrollIntoView({ block: 'center' });
+    $('#voice-preset').focus({ preventScroll: true });
+  };
   $('#tb-del').onclick = () => doDelete(false);
   $('#tb-ripple').onclick = () => doDelete(true);
   $('#tb-dup').onclick = doDuplicate;
@@ -1731,6 +2008,7 @@ function bindUI() {
   if ($('#add-adjust')) $('#add-adjust').onclick = addAdjustLayer;
   if ($('#media-search')) $('#media-search').oninput = renderMedia;
   if ($('#srt-in')) $('#srt-in').onchange = (e) => { if (e.target.files[0]) importSrt(e.target.files[0]); e.target.value = ''; };
+  $('#srt-out').onclick = exportSubtitles;
   $('#btn-voice').onclick = toggleVoice;
   $('#btn-screen').onclick = toggleScreen;
 
@@ -1744,6 +2022,10 @@ function bindUI() {
   bindPreview();
 }
 function onKey(e) {
+  if ($('.modal:not([hidden])')) {
+    if (e.key === 'Escape' && !exporting) $('.modal:not([hidden]) [data-close]')?.click();
+    return;
+  }
   const tag = (e.target.tagName || '').toLowerCase();
   if (['input', 'textarea', 'select'].includes(tag) && e.key !== 'Escape') return;
   if (!$('#m-export').hidden && exporting) return;
@@ -1757,6 +2039,7 @@ function onKey(e) {
   else if (ctrl && k.toLowerCase() === 'v') { doPaste(); }
   else if (ctrl) return;
   else if (k === 's' || k === 'S') { doSplit(); }
+  else if (k === '[' || k === ']') { e.preventDefault(); trimToPlayhead(k === '['); }
   else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); doDelete(e.shiftKey); }
   else if (k === 'ArrowLeft') { e.preventDefault(); pause(); seek(t - (e.shiftKey ? 1 : frame())); }
   else if (k === 'ArrowRight') { e.preventDefault(); pause(); seek(t + (e.shiftKey ? 1 : frame())); }

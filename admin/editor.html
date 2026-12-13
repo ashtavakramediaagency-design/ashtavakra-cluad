@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Video Studio | Ashtavakra Admin</title>
-  <link rel="icon" type="image/png" href="/ashtavakra-media-icon.png" />
+  <link rel="icon" type="image/png" href="/assets/img/app-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,700;1,700&family=Poppins:ital,wght@0,400;0,700;1,700&family=Plus+Jakarta+Sans:wght@400;700&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;700&family=Roboto:wght@400;700&family=Open+Sans:wght@400;700&family=Lato:wght@400;700&family=Nunito:wght@400;700&family=Raleway:wght@400;700&family=Rubik:wght@400;700&family=DM+Sans:wght@400;700&family=Outfit:wght@400;700&family=Urbanist:wght@400;700&family=Kanit:wght@400;700&display=swap" rel="stylesheet" /><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Anton&family=Oswald:wght@400;700&family=Archivo+Black&family=Bungee&family=Righteous&family=Russo+One&family=Teko:wght@400;700&family=Orbitron:wght@400;700&family=Abril+Fatface&family=Playfair+Display:ital,wght@0,400;0,700;1,700&family=Merriweather:wght@400;700&family=Cinzel:wght@400;700&family=DM+Serif+Display&family=Pacifico&display=swap" rel="stylesheet" /><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Lobster&family=Caveat:wght@400;700&family=Permanent+Marker&family=Kaushan+Script&family=Noto+Sans+Devanagari:wght@400;700&family=Hind:wght@400;700&family=Mukta:wght@400;700&family=Baloo+2:wght@400;700&family=Yatra+One&family=Rozha+One&family=Kalam:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/admin/editor-icons.css" />
   <link rel="stylesheet" href="/admin/editor.css" />
 </head>
 <body>
@@ -19,7 +19,7 @@
     <!-- ===== TOP BAR ===== -->
     <header id="top">
       <a href="/admin" class="btn ghost" title="Back to admin"><i class="fa-solid fa-arrow-left"></i><span class="hide-sm">Admin</span></a>
-      <div class="brand"><span class="logo"><img src="/ashtavakra-media-icon.png" alt="" /></span><b>Video Studio</b></div>
+      <div class="brand"><span class="logo"><img src="/assets/img/app-192.png" alt="" /></span><b>Video Studio</b></div>
       <input id="proj-name" class="name-input" maxlength="80" aria-label="Project name" />
       <span id="save-status" class="muted small"></span>
       <div class="spacer"></div>
@@ -54,8 +54,10 @@
         <p class="muted small">Click a style to add it at the playhead.</p>
         <div id="text-presets" class="preset-grid"></div>
         <h4>Subtitles</h4>
-        <p class="muted small">Import an .srt subtitle file (from YouTube Studio, CapCut, Premiere, etc.) — every line becomes an editable caption.</p>
-        <label class="btn block"><i class="fa-solid fa-closed-captioning"></i>Import subtitles (.srt)<input id="srt-in" type="file" accept=".srt,.vtt,text/plain" hidden /></label>
+        <p class="muted small">Import SRT or WebVTT captions, then edit the text and timing on the timeline.</p>
+        <label class="btn block"><i class="fa-solid fa-closed-captioning"></i>Import subtitles<input id="srt-in" type="file" accept=".srt,.vtt,text/plain,text/vtt" hidden /></label>
+        <button class="btn block" id="srt-out">Export text track as SRT</button>
+        <p class="muted small">Select a text clip to export its track, or deselect to export all visible text tracks.</p>
       </section>
 
       <section class="tabp" id="tab-elements" hidden>
@@ -124,6 +126,7 @@
     <!-- ===== TIMELINE ===== -->
     <section id="timeline">
       <div id="tl-toolbar">
+        <button class="btn ghost" id="tb-voice" title="Voice changer for the selected clip"><i class="fa-solid fa-microphone-lines"></i>Voice FX</button>
         <button class="btn ghost" id="tb-split" title="Split at playhead (S)"><i class="fa-solid fa-scissors"></i><span class="hide-sm">Split</span></button>
         <button class="btn ghost" id="tb-del" title="Delete (Del)"><i class="fa-solid fa-trash"></i><span class="hide-sm">Delete</span></button>
         <button class="btn ghost" id="tb-ripple" title="Ripple delete – removes the gap too (Shift+Del)"><i class="fa-solid fa-delete-left"></i><span class="hide-sm">Ripple</span></button>
@@ -161,9 +164,11 @@
   <div class="modal" id="m-export" hidden>
     <div class="dialog">
       <button class="x" data-close>&times;</button>
-      <h3><i class="fa-solid fa-file-export"></i> Export video</h3>
+      <h3><i class="fa-solid fa-file-export"></i> Export</h3>
       <div id="ex-setup">
         <div class="f-grid">
+          <label>Output<select id="ex-mode"><option value="video">Video + audio</option><option value="audio">Audio only</option></select></label>
+          <label>Source<select id="ex-scope"><option value="timeline">Timeline mix</option><option value="clip">Selected clip only</option></select></label>
           <label>Resolution<select id="ex-res"><option value="full">Full (project size)</option><option value="1080">1080p (Full HD)</option><option value="720">720p (smaller file)</option><option value="480">480p (WhatsApp / fast)</option></select></label>
           <label>Quality<select id="ex-q"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></label>
           <label>Start (seconds)<input id="ex-from" type="number" min="0" step="any" inputmode="decimal" /></label>
@@ -194,6 +199,7 @@
       <h3><i class="fa-regular fa-keyboard"></i> Keyboard shortcuts</h3>
       <div class="keys">
         <div><kbd>Space</kbd> Play / pause</div><div><kbd>S</kbd> Split at playhead</div>
+        <div><kbd>[</kbd> Trim start to playhead</div><div><kbd>]</kbd> Trim end to playhead</div>
         <div><kbd>Del</kbd> Delete clip</div><div><kbd>Shift</kbd>+<kbd>Del</kbd> Ripple delete</div>
         <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo</div><div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> Redo</div>
         <div><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> Copy / paste clip</div><div><kbd>Ctrl</kbd>+<kbd>D</kbd> Duplicate</div>
@@ -206,6 +212,7 @@
     </div>
   </div>
 
+  <script src="/admin/voice-effects.js"></script>
   <script src="/admin/editor.js"></script>
 </body>
 </html>
