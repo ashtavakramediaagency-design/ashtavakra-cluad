@@ -589,12 +589,14 @@ function doDetach() {
     const k = freeTrack('audio', c.start, c.dur);
     const audio = newClip('audio', k.id, c.start, c.dur, {
       mediaId: c.mediaId, in: c.in, speed: c.speed, volume: c.volume ?? 1, fadeIn: c.fadeIn, fadeOut: c.fadeOut,
-      voicePreset: c.voicePreset, voiceMix: c.voiceMix, clean: c.clean, loud: c.loud, bass: c.bass, treble: c.treble,
+      voicePreset: c.voicePreset, voiceMix: c.voiceMix, voiceClarity: c.voiceClarity,
+      clean: c.clean, loud: c.loud, bass: c.bass, treble: c.treble,
     });
     S.clips.push(audio);
     sel = audio.id;
     delete c.voicePreset;
     delete c.voiceMix;
+    delete c.voiceClarity;
     c.volume = 0; c.detached = true;
   });
   toast('Audio detached to its own track');
@@ -1317,6 +1319,12 @@ function renderVoicePanel(section, c) {
   select.id = 'voice-preset';
   select.setAttribute('aria-label', 'Voice effect');
   select.append(new Option('Original voice', ''));
+  // A retired preset may still be in use on an older timeline.
+  if (VoiceEffects.isLegacy(c.voicePreset)) {
+    const saved = new Option(VoiceEffects.presetFor(c).name + ' (saved)', c.voicePreset);
+    saved.disabled = true;
+    select.append(saved);
+  }
   for (const [name, group] of Object.entries(VoiceEffects.groups)) {
     const options = mk('optgroup'); options.label = name;
     for (const [id, preset] of Object.entries(group)) options.append(new Option(preset.name, id));
@@ -1325,6 +1333,9 @@ function renderVoicePanel(section, c) {
   const picks = mk('div', 'voice-picks');
   const mix = ctlRange('Effect', () => c.voiceMix ?? 100, value => { c.voiceMix = value; }, 0, 100, 1, '%');
   $$('input', mix).forEach(input => input.setAttribute('aria-label', 'Voice effect strength (%)'));
+  const clarity = ctlRange('Clarity', () => c.voiceClarity ?? 80, value => { c.voiceClarity = value; }, 0, 100, 1, '%');
+  $$('input', clarity).forEach(input => input.setAttribute('aria-label', 'Voice clarity (%)'));
+  const tip = mk('div', 'voice-hint small', 'Raise clarity for clearer words. Lower it for more growl.');
   const actions = mk('div', 'voice-buttons');
   const preview = mk('button', 'btn');
   preview.id = 'voice-preview';
@@ -1339,6 +1350,8 @@ function renderVoicePanel(section, c) {
   const paint = () => {
     select.value = VoiceEffects.presetFor(c) ? c.voicePreset : '';
     mix.hidden = reset.disabled = !select.value;
+    clarity.hidden = tip.hidden = !select.value || VoiceEffects.isLegacy(select.value);
+    $$('input', clarity).forEach(input => { input.value = c.voiceClarity ?? 80; });
     $$('input', mix).forEach(input => { input.value = c.voiceMix ?? 100; });
     $$('button', picks).forEach(button => button.setAttribute('aria-pressed', String(button.value === select.value)));
   };
@@ -1347,6 +1360,8 @@ function renderVoicePanel(section, c) {
     beginEdit();
     c.voicePreset = id;
     if (!id || c.voiceMix === 0) c.voiceMix = 100;
+    if (!id) delete c.voiceClarity;
+    select.querySelector('option:disabled')?.remove();
     paint(); endEdit();
     if (id) VoiceEffects.prepare(audioCtx()).catch(err => {
       if (getClip(c.id)?.voicePreset !== id) return;
@@ -1355,14 +1370,14 @@ function renderVoicePanel(section, c) {
   };
   select.onchange = () => choose(select.value);
   reset.onclick = () => choose('');
-  for (const id of ['devil', 'demon', 'robot']) {
+  for (const id of ['demon', 'devil', 'reaper']) {
     const button = mk('button', '', VoiceEffects.presetFor({ voicePreset: id }).name);
     button.value = id;
     button.onclick = () => choose(id);
     picks.append(button);
   }
   actions.append(preview, reset);
-  panel.append(select, picks, mix, actions, mk('div', 'small muted',
+  panel.append(select, picks, mix, clarity, tip, actions, mk('div', 'small muted',
     'Only this clip is affected. Sounds mixed into the voice may change too.'));
   section.append(panel);
   paint();
