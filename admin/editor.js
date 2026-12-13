@@ -254,9 +254,9 @@ function getEl(c) {
   const bass = ac.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 200;
   const treble = ac.createBiquadFilter(); treble.type = 'highshelf'; treble.frequency.value = 4000;
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = 0; comp.ratio.value = 1;
-  src.connect(hp); hp.connect(lp); lp.connect(bass); bass.connect(treble); treble.connect(comp); comp.connect(gain);
+  src.connect(hp); hp.connect(lp); lp.connect(bass); bass.connect(treble); treble.connect(comp);
   gain.connect(masterGain); gain.connect(recDest);
-  r = { el, gain, hp, lp, bass, treble, comp, mediaId: c.mediaId };
+  r = { el, gain, hp, lp, bass, treble, comp, direct: false, mediaId: c.mediaId };
   els.set(c.id, r);
   return r;
 }
@@ -660,7 +660,7 @@ function fitStage() {
 
 let playRequest = 0;
 let audition = null;
-const needsVoice = () => S.clips.some(c => isAV(c) && VoiceEffects.presetFor(c) && c.voiceMix !== 0);
+const needsVoice = () => S.clips.some(c => isAV(c) && VoiceEffects.active(c));
 function voiceFailure() {
   if (exporting) cancelExport();
   pause();
@@ -720,6 +720,10 @@ function syncMedia() {
     if (active) {
       const target = c.in + (t - c.start) * c.speed;
       if (el.playbackRate !== c.speed) el.playbackRate = c.speed;
+      // Route the clip before starting its media element, even on the first frame.
+      const audible = (!audition || audition === c.id) && !(k && (k.muted || (k.kind === 'visual' && k.hidden)));
+      VoiceEffects.sync(r, c, playing && audible && !S.project.mute && c.volume !== 0, voiceFailure);
+      r.gain.gain.value = audible && !S.project.mute ? (c.volume ?? 1) * clipFade(c, t - c.start) : 0;
       if (playing) {
         if (el.paused) { el.currentTime = target; el.play().catch(() => {}); }
         else if (Math.abs(el.currentTime - target) > 0.3) el.currentTime = target;
@@ -727,9 +731,6 @@ function syncMedia() {
         if (!el.paused) el.pause();
         if (!el.seeking && Math.abs(el.currentTime - target) > 0.03) el.currentTime = target;
       }
-      const audible = (!audition || audition === c.id) && !(k && (k.muted || (k.kind === 'visual' && k.hidden)));
-      VoiceEffects.sync(r, c, playing && audible && !S.project.mute && c.volume !== 0, voiceFailure);
-      r.gain.gain.value = audible && !S.project.mute ? (c.volume ?? 1) * clipFade(c, t - c.start) : 0;
       if (r.hp) { const cl = !!c.clean; r.hp.frequency.value = cl ? 90 : 10; r.lp.frequency.value = cl ? 9000 : 22000; r.comp.threshold.value = cl || c.loud ? -26 : 0; r.comp.ratio.value = cl || c.loud ? 4 : 1; r.bass.gain.value = c.bass || 0; r.treble.gain.value = (c.treble || 0) + (cl ? 2 : 0); }
     } else {
       if (!el.paused) el.pause();
@@ -1122,7 +1123,7 @@ function clipEl(c, k) {
   const name = c.type === 'text' ? (c.text || '').replace(/\n/g, ' ') : c.type === 'color' ? 'Colour' : c.type === 'shape' ? 'Shape · ' + c.shape : c.type === 'adjust' ? 'Adjustment layer' : m ? m.name : 'Missing media';
   if (hasKf(c)) kfTimes(c).forEach((kt) => { const k2 = mk('i', 'kf-dot'); k2.style.left = kt * zoom - 5 + 'px'; d.append(k2); });
   const lbl = mk('div', 'lbl'); lbl.append(icon(ic), document.createTextNode(name));
-  if (VoiceEffects.presetFor(c) && c.voiceMix !== 0) lbl.prepend(mk('span', 'badge', VoiceEffects.presetFor(c).name));
+  if (VoiceEffects.active(c)) lbl.prepend(mk('span', 'badge', VoiceEffects.presetFor(c).name));
   if (c.speed !== 1) lbl.append(mk('span', 'badge', c.speed + 'x'));
   if (c.type === 'video' && (c.volume === 0 || c.detached)) { const b = mk('span', 'badge'); b.append(icon('fa-solid fa-volume-xmark')); lbl.append(b); }
   d.append(lbl);
@@ -1335,7 +1336,23 @@ function renderVoicePanel(section, c) {
   $$('input', mix).forEach(input => input.setAttribute('aria-label', 'Voice effect strength (%)'));
   const clarity = ctlRange('Clarity', () => c.voiceClarity ?? 80, value => { c.voiceClarity = value; }, 0, 100, 1, '%');
   $$('input', clarity).forEach(input => input.setAttribute('aria-label', 'Voice clarity (%)'));
-  const tip = mk('div', 'voice-hint small', 'Raise clarity for clearer words. Lower it for more growl.');
+  const tip = mk('div', 'voice-hint small');
+  const otherCuts = () => S.clips.filter(x => isAV(x) && x.id !== c.id &&
+    x.mediaId === c.mediaId && x.voicePreset !== 'devil' && x.volume !== 0);
+  const applyCuts = mk('button', 'btn');
+  applyCuts.onclick = () => {
+    const cuts = otherCuts();
+    if (cuts.some(x => getTrack(x.trackId)?.locked)) return toast('Unlock the other cuts of this file first.');
+    pause();
+    commit(() => {
+      for (const x of cuts) {
+        x.voicePreset = 'devil';
+        x.voiceClarity = c.voiceClarity ?? 80;
+        x.voiceMix = 100;
+      }
+    });
+    toast('Devil applied to the other cuts of this file.');
+  };
   const actions = mk('div', 'voice-buttons');
   const preview = mk('button', 'btn');
   preview.id = 'voice-preview';
@@ -1349,7 +1366,15 @@ function renderVoicePanel(section, c) {
   reset.title = 'Remove the voice effect from this clip';
   const paint = () => {
     select.value = VoiceEffects.presetFor(c) ? c.voicePreset : '';
-    mix.hidden = reset.disabled = !select.value;
+    const replace = VoiceEffects.presetFor(c)?.replace;
+    reset.disabled = !select.value;
+    mix.hidden = !select.value || !!replace;
+    tip.textContent = replace
+      ? 'Devil only · No original voice mixed in. Raise clarity for sharper words.'
+      : 'Raise clarity for clearer words. Lower it for more growl.';
+    const count = replace ? otherCuts().length : 0;
+    applyCuts.hidden = !count;
+    applyCuts.textContent = `Apply Devil to ${count} other ${count === 1 ? 'cut' : 'cuts'} of this file`;
     clarity.hidden = tip.hidden = !select.value || VoiceEffects.isLegacy(select.value);
     $$('input', clarity).forEach(input => { input.value = c.voiceClarity ?? 80; });
     $$('input', mix).forEach(input => { input.value = c.voiceMix ?? 100; });
@@ -1359,6 +1384,7 @@ function renderVoicePanel(section, c) {
     if (id === (c.voicePreset || '')) return;
     beginEdit();
     c.voicePreset = id;
+    if (playing && VoiceEffects.presetFor(c)?.replace) syncMedia();
     if (!id || c.voiceMix === 0) c.voiceMix = 100;
     if (!id) delete c.voiceClarity;
     select.querySelector('option:disabled')?.remove();
@@ -1377,8 +1403,8 @@ function renderVoicePanel(section, c) {
     picks.append(button);
   }
   actions.append(preview, reset);
-  panel.append(select, picks, mix, clarity, tip, actions, mk('div', 'small muted',
-    'Only this clip is affected. Sounds mixed into the voice may change too.'));
+  panel.append(select, picks, mix, clarity, tip, actions, applyCuts, mk('div', 'small muted',
+    'Other files keep their own settings. Music in this clip may change too.'));
   section.append(panel);
   paint();
   updateVoicePreview();
@@ -1844,6 +1870,9 @@ async function startExport() {
   }
   const sources = (clip ? [clip] : S.clips).filter(c => c.start < end && c.start + c.dur > start && !getTrack(c.trackId)?.hidden);
   const audible = sources.filter(c => isAV(c) && c.volume !== 0 && !getTrack(c.trackId)?.muted && !S.project.mute);
+  const devilFiles = new Set(S.clips.filter(c => c.voicePreset === 'devil').map(c => c.mediaId));
+  if (audible.some(c => devilFiles.has(c.mediaId) && c.voicePreset !== 'devil') &&
+      !confirm('Another cut of the same file has no Devil effect. Your original voice may be audible. Export anyway?')) return;
   if (audioOnly && !audible.length) return toast('No unmuted audio or video clips in this range.');
   if (clip && !audioOnly && !sources.some(c => !['audio','adjust'].includes(c.type))) return toast('Choose Audio only or select a visible video layer.');
   if (sources.some(c => c.mediaId && !getMedia(c.mediaId))) return toast('Some source media is missing. Restore it before exporting.');
@@ -1852,7 +1881,7 @@ async function startExport() {
   try {
     audioCtx(); await actx.resume();
     if (audible.length && mime === 'video/mp4;codecs=avc1.42E01E') return toast('This browser cannot export the audio track. Try Chrome or Edge.');
-    if (audible.some(c => VoiceEffects.presetFor(c) && c.voiceMix !== 0)) await VoiceEffects.prepare(actx);
+    if (audible.some(VoiceEffects.active)) await VoiceEffects.prepare(actx);
   }
   catch (err) { return toast(err.message || 'The audio encoder could not start', 4500); }
   finally { startButton.disabled = false; }

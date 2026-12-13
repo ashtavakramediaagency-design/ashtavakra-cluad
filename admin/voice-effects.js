@@ -5,7 +5,7 @@ const VoiceEffects = (() => {
   const groups = {
     'Dark voices': {
       demon:    { name: 'Demon King', pitch: -6.5, crossover: 940,  bass: .22, grit: .20, growl: .04, room: .14, space: 1,    air: 1.05 },
-      devil:    { name: 'Devil',      pitch: -5,   crossover: 1100, bass: .07, grit: .42, growl: .07, room: .04, space: .72,  air: 1.13 },
+      devil:    { name: 'Devil',      pitch: -5,   replace: true },
       reaper:   { name: 'Reaper',     pitch: -5.7, crossover: 760,  bass: .03, grit: .11, growl: .02, room: .18, space: 1.3,  air: 1.22 },
       inferno:  { name: 'Inferno',    pitch: -3.6, crossover: 1240, bass: .04, grit: .55, growl: .10, room: .07, space: .58,  air: 1.16 },
       monster:  { name: 'Monster',    pitch: -7.4, crossover: 1020, bass: .18, grit: .37, growl: .12, room: .06, space: .83,  air: 1.09 },
@@ -41,6 +41,8 @@ const VoiceEffects = (() => {
   const presets = new Map([...Object.entries(legacy), ...Object.entries(groups['Dark voices'])]);
   const isLegacy = id => Object.hasOwn(legacy, id);
   const presetFor = c => presets.get(c.voicePreset);
+  // A saved blend (including 0%) must never play through a replacement preset.
+  const active = c => !!presetFor(c) && (presetFor(c).replace || c.voiceMix !== 0);
   let ready = false, loading = null;
   function prepare(ac) {
     if (!ac.audioWorklet) return Promise.reject(new Error('Voice effects need HTTPS and a current browser.'));
@@ -51,26 +53,31 @@ const VoiceEffects = (() => {
     return loading;
   }
 
-  function bypass(r) {
-    if (!r.effect) return;
-    r.comp.disconnect(r.effect);
-    r.effect.disconnect();
-    r.effect.port.postMessage('stop');
-    r.effect.port.close();
-    r.effect = null;
-    r.comp.connect(r.gain);
+  function bypass(r, allowOriginal = false) {
+    if (r.effect) {
+      r.comp.disconnect(r.effect);
+      r.effect.disconnect();
+      r.effect.port.postMessage('stop');
+      r.effect.port.close();
+      r.effect = null;
+    }
+    // Leave the graph disconnected during pause, seek and worklet loading.
+    if (allowOriginal && !r.direct) r.comp.connect(r.gain);
+    if (!allowOriginal && r.direct !== false) r.comp.disconnect(r.gain);
+    r.direct = allowOriginal;
   }
   function sync(r, c, running, failed) {
     const preset = presetFor(c);
-    if (!running || !preset || !ready || c.voiceMix === 0) return bypass(r);
-    const mix = (c.voiceMix ?? 100) / 100;
+    if (!running || !active(c)) return bypass(r, running);
+    if (!ready) return bypass(r);
+    const mix = preset.replace ? 1 : (c.voiceMix ?? 100) / 100;
     const clarity = (c.voiceClarity ?? 80) / 100;
     if (!r.effect) {
+      bypass(r);
       const node = new AudioWorkletNode(r.comp.context, 'studio-voice', {
         outputChannelCount: [2], processorOptions: { preset, mix, clarity },
       });
       node.onprocessorerror = failed;
-      r.comp.disconnect(r.gain);
       r.comp.connect(node);
       node.connect(r.gain);
       r.effect = node;
@@ -83,5 +90,5 @@ const VoiceEffects = (() => {
     r.preset = preset;
     r.mix = mix;
   }
-  return { groups, isLegacy, presetFor, prepare, sync, bypass, get ready() { return ready; } };
+  return { groups, isLegacy, presetFor, active, prepare, sync, bypass, get ready() { return ready; } };
 })();
