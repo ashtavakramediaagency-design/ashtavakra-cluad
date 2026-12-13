@@ -1,19 +1,19 @@
-// Clip settings are stored as a stable preset ID and a wet/dry percentage.
+// Clip settings use stable preset IDs. Only retired effects can blend with the original.
 const VoiceEffects = (() => {
-  // Pitch in semitones. The crossover sets how much of the voice gets pitched.
-  // Keep effects on the lower register, leaving the articulation band intact.
+  // Pitch in semitones. Tone controls shape only the converted signal.
+  const voice = (name, pitch, bass, grit, air) => ({ name, pitch, bass, grit, air, replace: true });
   const groups = {
     'Dark voices': {
-      demon:    { name: 'Demon King', pitch: -6.5, crossover: 940,  bass: .22, grit: .20, growl: .04, room: .14, space: 1,    air: 1.05 },
-      devil:    { name: 'Devil',      pitch: -5,   replace: true },
-      reaper:   { name: 'Reaper',     pitch: -5.7, crossover: 760,  bass: .03, grit: .11, growl: .02, room: .18, space: 1.3,  air: 1.22 },
-      inferno:  { name: 'Inferno',    pitch: -3.6, crossover: 1240, bass: .04, grit: .55, growl: .10, room: .07, space: .58,  air: 1.16 },
-      monster:  { name: 'Monster',    pitch: -7.4, crossover: 1020, bass: .18, grit: .37, growl: .12, room: .06, space: .83,  air: 1.09 },
-      giant:    { name: 'Giant',      pitch: -8,   crossover: 810,  bass: .27, grit: .04, growl: 0,   room: .13, space: 1.24, air: 1.01 },
-      warlord:  { name: 'Warlord',    pitch: -4.4, crossover: 1020, bass: .16, grit: .22, growl: 0,   room: 0,   space: 1,    air: 1.04 },
-      wraith:   { name: 'Wraith',     pitch: -3.2, crossover: 670,  bass: -.1, grit: .05, growl: .05, room: .20, space: 1.4,  air: 1.23 },
-      abyss:    { name: 'Abyss',      pitch: -7,   crossover: 710,  bass: .28, grit: .07, growl: .06, room: .20, space: 1.14, air: 1.04 },
-      shadow:   { name: 'Shadow',     pitch: -2.5, crossover: 850,  bass: .12, grit: .02, growl: 0,   room: .03, space: .65,  air: 1.02 },
+      demon:   voice('Demon King', -6.5, .22, .88, 1.02),
+      devil:   voice('Devil',      -5,   .11, 1,   1),
+      reaper:  voice('Reaper',     -5.7, .03, .45, 1.22),
+      inferno: voice('Inferno',    -3.6, .04, 1.7, 1.16),
+      monster: voice('Monster',    -7.4, .18, 1.5, 1.09),
+      giant:   voice('Giant',      -8,   .27, .18, 1.01),
+      warlord: voice('Warlord',    -4.4, .16, .72, 1.04),
+      wraith:  voice('Wraith',     -3.2, -.1, .25, 1.28),
+      abyss:   voice('Abyss',      -7,   .28, .36, .92),
+      shadow:  voice('Shadow',     -2.5, .12, .08, .85),
     },
   };
   // Hidden from the picker. Existing projects still play and export their original effects.

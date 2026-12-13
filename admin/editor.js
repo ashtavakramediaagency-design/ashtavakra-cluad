@@ -1338,20 +1338,22 @@ function renderVoicePanel(section, c) {
   $$('input', clarity).forEach(input => input.setAttribute('aria-label', 'Voice clarity (%)'));
   const tip = mk('div', 'voice-hint small');
   const otherCuts = () => S.clips.filter(x => isAV(x) && x.id !== c.id &&
-    x.mediaId === c.mediaId && x.voicePreset !== 'devil' && x.volume !== 0);
+    x.mediaId === c.mediaId && x.voicePreset !== c.voicePreset && x.volume !== 0);
   const applyCuts = mk('button', 'btn');
   applyCuts.onclick = () => {
+    const preset = VoiceEffects.presetFor(c);
+    if (!preset?.replace) return;
     const cuts = otherCuts();
     if (cuts.some(x => getTrack(x.trackId)?.locked)) return toast('Unlock the other cuts of this file first.');
     pause();
     commit(() => {
       for (const x of cuts) {
-        x.voicePreset = 'devil';
+        x.voicePreset = c.voicePreset;
         x.voiceClarity = c.voiceClarity ?? 80;
         x.voiceMix = 100;
       }
     });
-    toast('Devil applied to the other cuts of this file.');
+    toast(`${preset.name} applied to the other cuts of this file.`);
   };
   const actions = mk('div', 'voice-buttons');
   const preview = mk('button', 'btn');
@@ -1365,17 +1367,18 @@ function renderVoicePanel(section, c) {
   const reset = mk('button', 'btn', 'Original');
   reset.title = 'Remove the voice effect from this clip';
   const paint = () => {
-    select.value = VoiceEffects.presetFor(c) ? c.voicePreset : '';
-    const replace = VoiceEffects.presetFor(c)?.replace;
+    const preset = VoiceEffects.presetFor(c);
+    select.value = preset ? c.voicePreset : '';
+    const replace = !!preset?.replace;
     reset.disabled = !select.value;
-    mix.hidden = !select.value || !!replace;
+    mix.hidden = !select.value || replace;
     tip.textContent = replace
-      ? 'Devil only · No original voice mixed in. Raise clarity for sharper words.'
-      : 'Raise clarity for clearer words. Lower it for more growl.';
+      ? `${preset.name} only · No original voice mixed in. Raise clarity for sharper words.`
+      : '';
     const count = replace ? otherCuts().length : 0;
     applyCuts.hidden = !count;
-    applyCuts.textContent = `Apply Devil to ${count} other ${count === 1 ? 'cut' : 'cuts'} of this file`;
-    clarity.hidden = tip.hidden = !select.value || VoiceEffects.isLegacy(select.value);
+    applyCuts.textContent = count ? `Apply ${preset.name} to ${count} other ${count === 1 ? 'cut' : 'cuts'} of this file` : '';
+    clarity.hidden = tip.hidden = !replace;
     $$('input', clarity).forEach(input => { input.value = c.voiceClarity ?? 80; });
     $$('input', mix).forEach(input => { input.value = c.voiceMix ?? 100; });
     $$('button', picks).forEach(button => button.setAttribute('aria-pressed', String(button.value === select.value)));
@@ -1870,9 +1873,9 @@ async function startExport() {
   }
   const sources = (clip ? [clip] : S.clips).filter(c => c.start < end && c.start + c.dur > start && !getTrack(c.trackId)?.hidden);
   const audible = sources.filter(c => isAV(c) && c.volume !== 0 && !getTrack(c.trackId)?.muted && !S.project.mute);
-  const devilFiles = new Set(S.clips.filter(c => c.voicePreset === 'devil').map(c => c.mediaId));
-  if (audible.some(c => devilFiles.has(c.mediaId) && c.voicePreset !== 'devil') &&
-      !confirm('Another cut of the same file has no Devil effect. Your original voice may be audible. Export anyway?')) return;
+  const convertedFiles = new Set(S.clips.filter(c => VoiceEffects.presetFor(c)?.replace).map(c => c.mediaId));
+  if (audible.some(c => convertedFiles.has(c.mediaId) && !VoiceEffects.presetFor(c)?.replace) &&
+      !confirm('A cut of the same file has no full voice replacement. Your original voice may be audible. Export anyway?')) return;
   if (audioOnly && !audible.length) return toast('No unmuted audio or video clips in this range.');
   if (clip && !audioOnly && !sources.some(c => !['audio','adjust'].includes(c.type))) return toast('Choose Audio only or select a visible video layer.');
   if (sources.some(c => c.mediaId && !getMedia(c.mediaId))) return toast('Some source media is missing. Restore it before exporting.');

@@ -3,7 +3,6 @@ class StudioVoice extends AudioWorkletProcessor {
   constructor({ processorOptions }) {
     super();
     this.source = new Float32Array(2 ** Math.ceil(Math.log2(sampleRate * .08)));
-    this.echo = new Float32Array(2 ** Math.ceil(Math.log2(sampleRate * .6)));
     this.fadeLength = Math.round(sampleRate * .007);
     this.stride = Math.max(1, Math.round(sampleRate / 12000));
     this.configure(processorOptions);
@@ -40,34 +39,26 @@ class StudioVoice extends AudioWorkletProcessor {
     this.phase = 0;
     this.low = this.high = this.body = 0;
     const coefficient = hz => 1 - Math.exp(-2 * Math.PI * hz / sampleRate);
-    this.hiCut = coefficient(preset.high || 15500);
-    this.loCut = coefficient(preset.low || 60);
-    this.bass = coefficient(260);
-    this.tap = Math.round((preset.delay || 0) * sampleRate);
     this.source.fill(0);
-    this.echo.fill(0);
-    if (preset.crossover || preset.replace) {
+    if (preset.replace) {
       this.clarity = this.targetClarity = clarity;
-      this.rumble = this.chest = this.low1 = this.low2 = this.air1 = this.air2 = 0;
-      this.level = this.reflection = 0;
+      this.rumble = this.chest = this.level = 0;
       this.hp = coefficient(45);
       this.bass = coefficient(185);
       this.attack = coefficient(40);
       this.release = coefficient(1.6);
       this.slew = coefficient(12);
-      if (preset.replace) {
-        this.formants = new VoiceEnvelope();
-        this.lag = Math.round(.021 * sampleRate);
-        this.presence = coefficient(1450);
-        return;
-      }
-      this.cut = coefficient(preset.crossover);
-      this.split = coefficient(preset.crossover * .62);
-      this.lag = Math.round(.026 * sampleRate);
-      this.early = Math.round(.013 * preset.space * sampleRate);
-      this.late = Math.round(.031 * preset.space * sampleRate);
-      this.roomCut = coefficient(1000);
-      this.phaseStep = 2 * Math.PI * (18 + 55 * preset.growl) / sampleRate;
+      this.lag = Math.round(.021 * sampleRate);
+      this.presence = coefficient(1450);
+      this.formants ??= new VoiceEnvelope();
+      this.formants.reset(this.step);
+    } else {
+      this.hiCut = coefficient(preset.high || 15500);
+      this.loCut = coefficient(preset.low || 60);
+      this.bass = coefficient(260);
+      this.tap = Math.round((preset.delay || 0) * sampleRate);
+      this.echo ??= new Float32Array(2 ** Math.ceil(Math.log2(sampleRate * .6)));
+      this.echo.fill(0);
     }
   }
 
@@ -81,8 +72,8 @@ class StudioVoice extends AudioWorkletProcessor {
   splice() {
     const a = this.source, mask = a.length - 1, stride = this.stride;
     const from = Math.round(this.read);
-    const speech = !!(this.fx.crossover || this.fx.replace);
-    const lookback = speech ? (this.fx.replace ? .0165 : .018) : (this.step > 1 ? .04 : .017);
+    const speech = this.fx.replace;
+    const lookback = speech ? .0165 : (this.step > 1 ? .04 : .017);
     const start = this.w - Math.round(sampleRate * lookback);
     const stop = start + Math.round(sampleRate * (speech ? .011 : .014));
     let best = -2, next = start;
@@ -140,41 +131,6 @@ class StudioVoice extends AudioWorkletProcessor {
     return x;
   }
 
-  dialogue(mid, f, mask) {
-    this.clarity += (this.targetClarity - this.clarity) * this.slew;
-    const clarity = this.clarity;
-    // High-pass the untouched speech twice. Even at full effect, the listener
-    // hears the real consonants and transients, without pitch splices or echoes.
-    this.rumble += this.hp * (mid - this.rumble);
-    const clean = mid - this.rumble;
-    const split = Math.min(.9, this.split * (1.74 - 1.12 * clarity));
-    this.air1 += split * (clean - this.air1);
-    const hi = clean - this.air1;
-    this.air2 += split * (hi - this.air2);
-    const articulation = (hi - this.air2) / (1 - split);
-
-    // Pitch only the body of the voice. Band-limit before resampling.
-    const cutoff = this.cut * (1.4 - .72 * clarity);
-    this.low1 += cutoff * (clean - this.low1);
-    this.low2 += cutoff * (this.low1 - this.low2);
-    this.source[this.w & (this.source.length - 1)] = this.low2;
-    if (!this.fade && this.w - this.read > this.lag) this.splice();
-    let body = this.shifted();
-    this.chest += this.bass * (body - this.chest);
-    body += this.chest * f.bass;
-    // Blend harmonics in parallel rather than distorting the entire recording.
-    body += f.grit * (Math.tanh(body * 4) * .42 - body);
-    this.phase += this.phaseStep;
-    if (this.phase > Math.PI * 2) this.phase -= Math.PI * 2;
-    body *= 1 + f.growl * Math.sin(this.phase);
-    this.reflection += this.roomCut * (body - this.reflection);
-    this.echo[this.w & mask] = this.reflection;
-    const room = this.echo[(this.w - this.early) & mask] * .65 + this.echo[(this.w - this.late) & mask] * .35;
-    const dark = body + f.room * room * (1.4 - clarity);
-    const tone = dark * (1.12 - .37 * clarity) + articulation * f.air * (.85 + .22 * clarity);
-    return this.limit(tone);
-  }
-
   // One full-band pitch shift. All tone shaping operates on the shifted voice.
   // No dry consonants, stereo bypass, room taps or delayed vocal layer.
   replaceVoice(mid) {
@@ -185,9 +141,9 @@ class StudioVoice extends AudioWorkletProcessor {
     const voice = this.formants.process(this.shifted(), this.clarity);
     this.chest += this.bass * (voice - this.chest);
     this.low += this.presence * (voice - this.low);
-    const grit = .32 - .24 * this.clarity;
-    const tone = voice + (voice - this.low) * (.12 + .55 * this.clarity)
-      + this.chest * .11 + grit * Math.tanh(this.chest * 5) * .24;
+    const grit = this.fx.grit * (.32 - .24 * this.clarity);
+    const tone = voice + (voice - this.low) * this.fx.air * (.12 + .55 * this.clarity)
+      + this.chest * this.fx.bass + grit * Math.tanh(this.chest * 5) * .24;
     return this.limit(tone);
   }
 
@@ -208,7 +164,7 @@ class StudioVoice extends AudioWorkletProcessor {
       this.configure(this.pending);
       this.pending = null;
     }
-    const f = this.fx, mask = this.echo.length - 1;
+    const f = this.fx;
     if (f.replace) {
       for (let i = 0; i < l.length; i++, this.w++) {
         left[i] = right[i] = this.replaceVoice((l[i] + r[i]) * .5);
@@ -216,9 +172,9 @@ class StudioVoice extends AudioWorkletProcessor {
       return true;
     }
     for (let i = 0; i < l.length; i++, this.w++) {
-      // Dialogue is usually centred. Keep stereo side information out of the effect.
+      // Retired effects retain their old stereo and blend behaviour.
       const mid = (l[i] + r[i]) * .5, side = (l[i] - r[i]) * .5;
-      const x = f.crossover ? this.dialogue(mid, f, mask) : this.legacy(mid, f, mask);
+      const x = this.legacy(mid, f, this.echo.length - 1);
       this.mix += (this.targetMix - this.mix) * .01;
       const wet = mid + (x * (f.gain || 1) - mid) * this.mix;
       left[i] = Math.max(-1, Math.min(1, wet + side));
@@ -261,7 +217,6 @@ class StudioVoice extends AudioWorkletProcessor {
 class VoiceEnvelope {
   constructor() {
     const n = this.n = 2 ** Math.round(Math.log2(sampleRate * .011));
-    this.pos = 0;
     this.input = new Float32Array(n);
     this.out = new Float32Array(n);
     this.re = new Float32Array(n);
@@ -277,6 +232,14 @@ class VoiceEnvelope {
       this.cos[i] = Math.cos(2 * Math.PI * i / n);
       this.reverse[i] = (this.reverse[i >> 1] >> 1) | ((i & 1) * n / 2);
     }
+  }
+
+  reset(step) {
+    this.pos = 0;
+    this.input.fill(0);
+    this.out.fill(0);
+    // Anchor to the original Devil tuning and account for each voice's pitch.
+    this.pitchOffset = step - 2 ** (-5 / 12);
   }
 
   fft(direction) {
@@ -330,9 +293,8 @@ class VoiceEnvelope {
       level += .74 * (env[i] - level);
       env[i] = level;
     }
-    // A five-semitone shift moves the envelope down to 0.75 of its old
-    // frequency. At high clarity, bring it almost back to the speech range.
-    const ratio = .92 - .20 * clarity;
+    // Restore more vowel definition at high clarity, even for deeper presets.
+    const ratio = .92 - .20 * clarity + this.pitchOffset * (.32 + .68 * clarity);
     for (let i = 4; i < half; i++) {
       const at = i * ratio, lo = Math.floor(at);
       const desired = env[lo] + (env[lo + 1] - env[lo]) * (at - lo);
