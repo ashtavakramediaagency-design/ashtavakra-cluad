@@ -25,8 +25,9 @@ for (const sampleRate of [44100, 48000]) {
     return Math.hypot(x, y) * 2 / signal.length;
   }
 
-  const ids = Object.keys(fx.groups['Dark voices']);
-  assert.equal(ids.length, 10);
+  assert.equal(Object.keys(fx.groups['Dark voices']).length, 10);
+  assert.equal(Object.keys(fx.groups['Demon pack']).length, 6);
+  const ids = Object.values(fx.groups).flatMap(Object.keys);
   const node = new Processor({ processorOptions: { preset: fx.presetFor({ voicePreset: 'robot' }), mix: 1 } });
   const pitches = new Set();
   for (const id of ids) {

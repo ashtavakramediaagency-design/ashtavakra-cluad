@@ -51,7 +51,11 @@ class StudioVoice extends AudioWorkletProcessor {
       this.lag = Math.round(.021 * sampleRate);
       this.presence = coefficient(1450);
       this.formants ??= new VoiceEnvelope();
-      this.formants.reset(this.step);
+      this.formants.reset(this.step, preset.eq);
+      if (preset.eq) {
+        this.pulseStep = 2 * Math.PI * preset.pulse / sampleRate;
+        this.raspStep = 2 * Math.PI * preset.rasp / sampleRate;
+      }
     } else {
       this.hiCut = coefficient(preset.high || 15500);
       this.loCut = coefficient(preset.low || 60);
@@ -144,7 +148,12 @@ class StudioVoice extends AudioWorkletProcessor {
     const grit = this.fx.grit * (.32 - .24 * this.clarity);
     const tone = voice + (voice - this.low) * this.fx.air * (.12 + .55 * this.clarity)
       + this.chest * this.fx.bass + grit * Math.tanh(this.chest * 5) * .24;
-    return this.limit(tone);
+    if (!this.fx.eq) return this.limit(tone);
+    // Keep articulation clear by applying the fast growl only to the low end.
+    const strength = 1 - .55 * this.clarity;
+    const pulse = Math.sin(this.w * this.pulseStep) * this.fx.depth;
+    const rasp = Math.sin(this.w * this.raspStep) * this.fx.grit * .16;
+    return this.limit((tone + strength * (tone * pulse + this.chest * rasp)) * .88);
   }
 
   // Short attack, slower release and a soft knee for loud syllables.
@@ -226,6 +235,7 @@ class VoiceEnvelope {
     this.cos = new Float32Array(n);
     this.reverse = new Uint16Array(n);
     this.env = new Float32Array(n / 2 + 1);
+    this.curve = new Float32Array(n / 2 + 1);
     for (let i = 0; i < n; i++) {
       this.window[i] = Math.sin(Math.PI * (i + .5) / n);
       this.sin[i] = Math.sin(2 * Math.PI * i / n);
@@ -234,12 +244,23 @@ class VoiceEnvelope {
     }
   }
 
-  reset(step) {
+  reset(step, eq) {
     this.pos = 0;
     this.input.fill(0);
     this.out.fill(0);
     // Anchor to the original Devil tuning and account for each voice's pitch.
     this.pitchOffset = step - 2 ** (-5 / 12);
+    this.profiled = !!eq;
+    if (!eq) return;
+    // Interpolate the measured profile once per preset, in log frequency.
+    const centers = [59, 126, 200, 316, 502, 794, 1265, 2000, 3162, 5020, 7937];
+    let band = 0;
+    for (let i = 1; i < this.curve.length; i++) {
+      const hz = Math.min(7937, Math.max(59, i * sampleRate / this.n));
+      while (hz > centers[band + 1]) band++;
+      const t = Math.log(hz / centers[band]) / Math.log(centers[band + 1] / centers[band]);
+      this.curve[i] = 10 ** ((eq[band] + (eq[band + 1] - eq[band]) * t) / 20);
+    }
   }
 
   fft(direction) {
@@ -302,6 +323,13 @@ class VoiceEnvelope {
         (Math.max(.35, Math.min(6, desired / (env[i] + .0001))) - 1);
       re[i] *= gain; im[i] *= gain;
       re[n - i] *= gain; im[n - i] *= gain;
+    }
+    if (this.profiled) {
+      for (let i = 1; i < half; i++) {
+        const gain = 1 + (this.curve[i] - 1) * (1 - .22 * clarity);
+        re[i] *= gain; im[i] *= gain;
+        re[n - i] *= gain; im[n - i] *= gain;
+      }
     }
     this.fft(1);
     for (let i = 0; i < half; i++) {

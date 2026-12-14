@@ -1332,6 +1332,10 @@ function renderVoicePanel(section, c) {
     select.append(options);
   }
   const picks = mk('div', 'voice-picks');
+  const pack = mk('details', 'voice-pack');
+  const packPicks = mk('div', 'voice-picks');
+  const packIds = Object.keys(VoiceEffects.groups['Demon pack']);
+  pack.append(mk('summary', '', 'Demon pack · 6 voices'), packPicks);
   const mix = ctlRange('Effect', () => c.voiceMix ?? 100, value => { c.voiceMix = value; }, 0, 100, 1, '%');
   $$('input', mix).forEach(input => input.setAttribute('aria-label', 'Voice effect strength (%)'));
   const clarity = ctlRange('Clarity', () => c.voiceClarity ?? 80, value => { c.voiceClarity = value; }, 0, 100, 1, '%');
@@ -1381,7 +1385,10 @@ function renderVoicePanel(section, c) {
     clarity.hidden = tip.hidden = !replace;
     $$('input', clarity).forEach(input => { input.value = c.voiceClarity ?? 80; });
     $$('input', mix).forEach(input => { input.value = c.voiceMix ?? 100; });
-    $$('button', picks).forEach(button => button.setAttribute('aria-pressed', String(button.value === select.value)));
+    if (packIds.includes(select.value)) pack.open = true;
+    for (const group of [picks, packPicks]) {
+      $$('button', group).forEach(button => button.setAttribute('aria-pressed', String(button.value === select.value)));
+    }
   };
   const choose = id => {
     if (id === (c.voicePreset || '')) return;
@@ -1399,14 +1406,14 @@ function renderVoicePanel(section, c) {
   };
   select.onchange = () => choose(select.value);
   reset.onclick = () => choose('');
-  for (const id of ['demon', 'devil', 'reaper']) {
+  for (const id of ['demon', 'devil', 'reaper', ...packIds]) {
     const button = mk('button', '', VoiceEffects.presetFor({ voicePreset: id }).name);
     button.value = id;
     button.onclick = () => choose(id);
-    picks.append(button);
+    (packIds.includes(id) ? packPicks : picks).append(button);
   }
   actions.append(preview, reset);
-  panel.append(select, picks, mix, clarity, tip, actions, applyCuts, mk('div', 'small muted',
+  panel.append(select, picks, pack, mix, clarity, tip, actions, applyCuts, mk('div', 'small muted',
     'Other files keep their own settings. Music in this clip may change too.'));
   section.append(panel);
   paint();

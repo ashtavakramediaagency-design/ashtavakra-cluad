@@ -2,6 +2,11 @@
 const VoiceEffects = (() => {
   // Pitch in semitones. Tone controls shape only the converted signal.
   const voice = (name, pitch, bass, grit, air) => ({ name, pitch, bass, grit, air, replace: true });
+  // Eleven-band EQ offsets (dB) from the supplied MP3s relative to shifted speech.
+  // Keep the source words and timing. Pulse and rasp follow the reference envelopes.
+  const reference = (name, pitch, bass, grit, air, eq, pulse, rasp, depth) => ({
+    ...voice(name, pitch, bass, grit, air), eq, pulse, rasp, depth,
+  });
   const groups = {
     'Dark voices': {
       demon:   voice('Demon King', -6.5, .22, .88, 1.02),
@@ -14,6 +19,20 @@ const VoiceEffects = (() => {
       wraith:  voice('Wraith',     -3.2, -.1, .25, 1.28),
       abyss:   voice('Abyss',      -7,   .28, .36, .92),
       shadow:  voice('Shadow',     -2.5, .12, .08, .85),
+    },
+    'Demon pack': {
+      mercy: reference('No Mercy', -6.1, .17, 1.22, 1,
+        [.7, 1.5, 1.2, -.2, -1.9, -1.1, 3.8, 1.2, -1.6, 1.8, 5.5], 3.2, 41.5, .045),
+      running: reference('No More Running', -7.7, .23, 1.04, 1.02,
+        [2.2, .8, .8, -.6, -3.2, -.6, 2.2, .9, -2.6, 2.2, 5.5], 3, 18.75, .055),
+      growl: reference('Demon Growl', -7.2, .21, 1.95, .94,
+        [2.3, .3, 1.3, -1.9, -1.8, -.7, 4.4, 2.4, 2.1, 2.3, 5.5], 4.8, 22.6, .12),
+      oni1: reference('Oni Laugh 1', -2.9, .04, .64, 1.09,
+        [.6, .1, 2.5, -1, -.7, -.3, 2.4, 4.4, -1.6, -2.6, -1.4], 4.1, 29.1, .30),
+      oni2: reference('Oni Laugh 2', -5.3, .08, 1.15, 1,
+        [-.8, -.5, .8, .4, 3.2, -1.6, 2, 2.2, .5, -1.6, 2.9], 5.2, 19.75, .35),
+      oni3: reference('Oni Laugh 3', -3.9, .12, .49, .96,
+        [.8, .1, 3.1, 1, -.8, -2.1, -2.6, -.1, -.3, -2.6, -1], 5.05, 19.6, .26),
     },
   };
   // Hidden from the picker. Existing projects still play and export their original effects.
@@ -38,7 +57,7 @@ const VoiceEffects = (() => {
     cave:        { name: 'Cavern', pitch: -2, high: 4300, body: .25, delay: .38, echo: .83 },
     stadium:     { name: 'Stadium', pitch: 0, low: 170, delay: .215, echo: .7, drive: 2.2 },
   };
-  const presets = new Map([...Object.entries(legacy), ...Object.entries(groups['Dark voices'])]);
+  const presets = new Map([...Object.entries(legacy), ...Object.values(groups).flatMap(Object.entries)]);
   const isLegacy = id => Object.hasOwn(legacy, id);
   const presetFor = c => presets.get(c.voicePreset);
   // A saved blend (including 0%) must never play through a replacement preset.
