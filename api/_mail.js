@@ -1,10 +1,10 @@
 // Transactional email (payment requests, invoices, progress reports, meeting links…) through Resend's HTTP API.
-// Set RESEND_API_KEY and MAIL_FROM (e.g. "Ashtavakra Media <billing@ashtavakramedia.agency>") in the hosting settings.
-// Without them nothing is sent and the admin sees "email not set up" — the rest of the site keeps working.
+// The confirmed business address overrides MAIL_FROM. Both routes require RESEND_API_KEY.
 const { redis, getSettings, getContent } = require('./_lib');
 
 const env = () => (typeof process !== 'undefined' && process.env) || {};
-const mailReady = () => Boolean(env().RESEND_API_KEY && env().MAIL_FROM);
+const mailFrom = settings => settings?.activeMailbox ? `Ashtavakra Media <${settings.activeMailbox}>` : env().MAIL_FROM;
+const mailReady = settings => Boolean(env().RESEND_API_KEY && mailFrom(settings));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = (n) => { const v = Number(n) || 0; return (v < 0 ? '−₹' : '₹') + Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 const site = () => String(env().SITE_URL || 'https://ashtavakramedia.agency').replace(/\/$/, '');
@@ -135,24 +135,28 @@ const T = {
     body: p(`<b>${esc(q.clientName)}</b> has <b>${esc(q.status)}</b> quotation <b>${esc(q.number)}</b> (${esc(q.title)}) worth ${inr(q.feeTotal)}.`) + (q.response && q.response.comment ? p(`Their message: “${esc(q.response.comment)}”`) : '') + (q.status === 'accepted' ? p('Next step: open the quotation in Admin → Quotations and click “Create payment request”.') : ''),
     cta: 'Open quotations', ctaUrl: `${site()}/admin#quotes`,
   }),
+  lead: lead => ({
+    subject: 'New website enquiry', title: 'New website enquiry',
+    body: p(`${esc(lead.name)} submitted an enquiry${lead.service ? ' about ' + esc(lead.service) : ''}.`) + p('Open Leads to view the message and contact details.'),
+    cta: 'Open leads', ctaUrl: site() + '/admin#leads',
+  }),
   custom: (x, S) => ({ subject: x.subject, title: x.subject, body: String(x.text || '').split(/\n{2,}/).map((t) => p(esc(t).replace(/\n/g, '<br>'))).join(''), cta: x.cta, ctaUrl: x.ctaUrl }),
 };
 
-async function sendMail(kind, to, data, extra) {
-  const S = await getSettings();
+async function sendMail(kind, to, data, extra, S = null) {
+  S ||= await getSettings();
   const mail = (S.mail || {});
   if (mail[kind] === false) return { skipped: 'turned off' };
   const t = T[kind](data, S, extra || {});
   const html = layout({ ...t, business: S.business });
   const entry = { kind, to, subject: t.subject, at: Date.now() };
-  if (!mailReady()) { entry.status = 'not set up'; await logMail(entry); return { skipped: 'Email is not set up yet (RESEND_API_KEY / MAIL_FROM)' }; }
+  if (!mailReady(S)) { entry.status = 'not set up'; await logMail(entry); return { skipped: env().RESEND_API_KEY ? 'Missing sender (MAIL_FROM)' : 'Missing RESEND_API_KEY' }; }
   if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { entry.status = 'no email'; await logMail(entry); return { skipped: 'no email address' }; }
   try {
-    const content = await getContent().catch(() => ({ contact: {} }));
-    const replyTo = (S.business && S.business.email) || (content.contact && content.contact.email);
+    const replyTo = S.business.email || (await getContent()).contact.email;
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: `Bearer ${env().RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env().MAIL_FROM, to: [to], subject: t.subject, html, reply_to: replyTo || undefined, text: t.subject + '\n\n' + (t.ctaUrl || '') }),
+      body: JSON.stringify({ from: mailFrom(S), to: [to], subject: t.subject, html, reply_to: replyTo || undefined, text: t.subject + '\n\n' + (t.ctaUrl || '') }),
     });
     const d = await r.json().catch(() => ({}));
     entry.status = r.ok ? 'sent' : 'failed: ' + (d.message || r.status);
@@ -164,4 +168,4 @@ async function logMail(entry) { try { await redis(['LPUSH', 'mail:log', JSON.str
 // fire-and-forget helper so a slow email never blocks the request
 function queueMail(kind, to, data, extra) { return sendMail(kind, to, data, extra).catch(() => {}); }
 
-module.exports = { sendMail, queueMail, mailReady, inWords, TEMPLATES: Object.keys(T) };
+module.exports = { sendMail, queueMail, mailReady, mailFrom, inWords, TEMPLATES: Object.keys(T) };

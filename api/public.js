@@ -81,9 +81,9 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       const action = String((req.query && req.query.action) || 'content');
       if (action === 'theme') {
-        const { theme } = await getContent();
+        const { theme, contact } = await getContent();
         res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, must-revalidate');
-        return res.status(200).json({ theme });
+        return res.status(200).json({ theme, contact: { email: contact.email } });
       }
       if (action === 'content') {
         const [content, settings, approved] = await Promise.all([
@@ -191,6 +191,12 @@ module.exports = async (req, res) => {
       if (!lead.name || !EMAIL_RE.test(lead.email)) return send(res, 400, { error: 'Name and a valid email are required' });
       if (await rateLimited(req, 'lead', 6, 600)) return send(res, 429, { error: 'Too many requests, please try again later' });
       await putRec('leads', lead);
+      // Pages can deliver the alert in the background once the lead is safe.
+      const alert = getSettings().then(settings => {
+        if (settings.activeMailbox) return sendMail('lead', settings.activeMailbox, lead, null, settings);
+      }).catch(() => {});
+      if (req.waitUntil) req.waitUntil(alert);
+      else await alert;
       return send(res, 200, { ok: true });
     }
 

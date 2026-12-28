@@ -9,7 +9,7 @@ import social from '../../api/_social.js';
 const HANDLERS = { public: publicHandler, auth: authHandler, client: clientHandler, admin: adminHandler };
 const MAX_BODY = 1024 * 1024;
 
-export async function onRequest({ request, env, params }) {
+export async function onRequest({ request, env, params, waitUntil }) {
   // expose Cloudflare environment variables to the shared code (it reads process.env)
   globalThis.process = globalThis.process || { env: {} };
   process.env = process.env || {};
@@ -31,7 +31,7 @@ export async function onRequest({ request, env, params }) {
     body = await request.text();
     if (body.length > MAX_BODY) return json(413, { error: 'Request too large' });
   }
-  const req = { method: request.method, url: url.pathname + url.search, headers, query: Object.fromEntries(url.searchParams), body };
+  const req = { method: request.method, url: url.pathname + url.search, headers, query: Object.fromEntries(url.searchParams), body, waitUntil };
 
   let status = 200; let payload = ''; const out = new Headers();
   const res = {

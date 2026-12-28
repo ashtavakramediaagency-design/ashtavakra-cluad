@@ -183,7 +183,6 @@
       }
       if (c.contact) {
         const ct = c.contact;
-        if (ct.email) { $$('.c-email').forEach((e) => (e.textContent = ct.email)); $('#c-email').href = 'mailto:' + ct.email; }
         if (ct.instagram) { $$('.c-insta').forEach((e) => (e.textContent = '@' + ct.instagram)); $('#c-insta').href = 'https://instagram.com/' + encodeURIComponent(ct.instagram); }
       }
       if (Array.isArray(c.stats) && c.stats.length) renderStats(c.stats.filter((stat) => stat && stat.label));

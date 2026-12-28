@@ -3,12 +3,12 @@
 const crypto = require('node:crypto');
 const {
   redis, redisPipeline, dbConfigured, getRec, putRec, delRec, listRec, getContent, mergeContent, getSettings, deepMerge,
-  DEFAULT_SETTINGS, dbDiag, createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin, hashPassword, publicUser,
+  DEFAULT_SETTINGS, BUSINESS_MAILBOX, MAILBOX_KEY, dbDiag, createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin, hashPassword, publicUser,
   readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send,
   PALETTES, isSiteTheme, cleanApkUrl,
 } = require('./_lib');
 const { uploadChunk, attFor, readAtt } = require('./_att');
-const { sendMail, mailReady } = require('./_mail');
+const { sendMail, mailReady, mailFrom } = require('./_mail');
 const { QUOTE_STATUSES, calcQuote, cleanQuoteText, newToken, expired } = require('./_quote');
 
 const LEAD_STATUSES = ['new', 'contacted', 'in-progress', 'won', 'lost'];
@@ -233,7 +233,7 @@ module.exports = async (req, res) => {
       case 'review.delete': await delRec('reviews', rid); return send(res, 200, { ok: true });
 
       // ---------- site content & settings ----------
-      case 'content.get': return send(res, 200, { content: await getContent(), palettes: PALETTES });
+      case 'content.get': return send(res, 200, { content: await getContent({ original: true }), palettes: PALETTES });
       case 'theme.save': {
         if (!isSiteTheme(b.theme)) return send(res, 400, { error: 'Choose a valid website theme' });
         await redis(['SET', 'site:theme', b.theme]);
@@ -256,7 +256,14 @@ module.exports = async (req, res) => {
         await redis(['SET', 'site:content', JSON.stringify(content)]);
         return send(res, 200, { content });
       }
-      case 'settings.get': return send(res, 200, { settings: await getSettings() });
+      case 'settings.get': return send(res, 200, { settings: await getSettings({ original: true }) });
+      case 'mail.business': {
+        if (typeof b.enabled !== 'boolean' || (b.enabled && b.confirmed !== true)) {
+          return send(res, 400, { error: 'Confirm that you received mail at the business address first.' });
+        }
+        await redis(['SET', MAILBOX_KEY, b.enabled ? BUSINESS_MAILBOX : '']);
+        return send(res, 200, { activeMailbox: b.enabled ? BUSINESS_MAILBOX : '' });
+      }
       case 'settings.save': {
         const settings = cleanSettings(b.settings);
         await redis(['SET', 'site:settings', JSON.stringify(settings)]);
@@ -445,7 +452,8 @@ module.exports = async (req, res) => {
       }
       case 'mail.status': {
         const log = ((await redis(['LRANGE', 'mail:log', '0', '49'])) || []).map((x) => JSON.parse(x));
-        return send(res, 200, { ready: mailReady(), from: mailReady() ? process.env.MAIL_FROM : '', log });
+        const settings = await getSettings();
+        return send(res, 200, { ready: mailReady(settings), from: mailFrom(settings) || '', log });
       }
       case 'mail.test': {
         const to = clean(b.to, 160); return send(res, 200, { mail: await sendMail('custom', to, { subject: 'Test email from your Ashtavakra admin', text: 'If you can read this, invoice and report emails are working. 🎉' }) });

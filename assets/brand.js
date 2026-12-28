@@ -54,6 +54,17 @@
           if (window.AMPublicTheme) window.AMPublicTheme.apply(content.theme);
           else document.documentElement.dataset.siteTheme = content.theme;
         }
+        const email = content.contact?.email;
+        if (typeof email === 'string' && /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) {
+          $$('a[href="mailto:info@ashtavakramedia.agency"]').forEach(link => {
+            link.href = 'mailto:' + email;
+            if (!link.childElementCount) link.textContent = email;
+          });
+          $$('.c-email').forEach(label => { label.textContent = email; });
+          AM.CONTACT.email = email;
+          const schema = $('script[type="application/ld+json"]');
+          if (schema) schema.textContent = schema.textContent.replace('"info@ashtavakramedia.agency"', JSON.stringify(email));
+        }
         return content;
       });
     }

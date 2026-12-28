@@ -154,7 +154,7 @@ const DEFAULT_SETTINGS = {
     terms: 'Payment due within 7 days. Work starts / continues after payment is confirmed.',
     sac: '998361',
   },
-  mail: { quote: true, quoteResponse: true, paymentRequest: true, taxInvoice: true, claimToAdmin: true, claimRejected: true, progress: true, meeting: true, welcome: true, notifyEmail: '' },
+  mail: { lead: true, quote: true, quoteResponse: true, paymentRequest: true, taxInvoice: true, claimToAdmin: true, claimRejected: true, progress: true, meeting: true, welcome: true, notifyEmail: '' },
   booking: {
     enabled: true,
     days: [1, 2, 3, 4, 5, 6], // 0 = Sunday
@@ -196,11 +196,18 @@ function cleanApkUrl(value) {
   } catch { return ''; }
 }
 
-async function getContent() {
+// Separate switch so enabling a mailbox never rewrites stored site or billing data.
+const BUSINESS_MAILBOX = 'info@ashtavakramedia.agency';
+const MAILBOX_KEY = 'site:business-mailbox';
+async function getContent({ original = false } = {}) {
   if (!dbConfigured()) return DEFAULT_CONTENT;
   try {
-    const [raw, theme, apkUrl] = await redis(['MGET', 'site:content', 'site:theme', 'site:apk-url']);
+    const [raw, theme, apkUrl, mailbox] = await redis(['MGET', 'site:content', 'site:theme', 'site:apk-url', MAILBOX_KEY]);
     const content = mergeContent(raw ? JSON.parse(raw) : null);
+    if (mailbox === BUSINESS_MAILBOX) {
+      if (original) content.activeMailbox = mailbox;
+      else content.contact.email = mailbox;
+    }
     if (isSiteTheme(theme)) content.theme = theme;
     if (apkUrl !== null && apkUrl !== undefined) content.apkUrl = cleanApkUrl(apkUrl);
     return content;
@@ -209,11 +216,20 @@ async function getContent() {
   }
 }
 
-async function getSettings() {
+async function getSettings({ original = false } = {}) {
   if (!dbConfigured()) return DEFAULT_SETTINGS;
   try {
-    const raw = await redis(['GET', 'site:settings']);
-    return deepMerge(DEFAULT_SETTINGS, raw ? JSON.parse(raw) : {});
+    const [raw, mailbox] = await redis(['MGET', 'site:settings', MAILBOX_KEY]);
+    const settings = deepMerge(DEFAULT_SETTINGS, raw ? JSON.parse(raw) : {});
+    delete settings.activeMailbox;
+    if (mailbox === BUSINESS_MAILBOX) {
+      settings.activeMailbox = mailbox;
+      if (!original) {
+        settings.business = { ...settings.business, email: mailbox };
+        settings.mail = { ...settings.mail, notifyEmail: mailbox };
+      }
+    }
+    return settings;
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -382,7 +398,7 @@ module.exports = {
   PALETTES, isSiteTheme, cleanApkUrl,
   redisPipeline,
   redis, dbConfigured, dbDiag, getRec, putRec, delRec, listRec, parseRecords,
-  DEFAULT_CONTENT, DEFAULT_SETTINGS, deepMerge, mergeContent, getContent, getSettings,
+  DEFAULT_CONTENT, DEFAULT_SETTINGS, deepMerge, mergeContent, getContent, getSettings, BUSINESS_MAILBOX, MAILBOX_KEY,
   createToken, checkPassword, adminPasswordOk, setAdminPassword, isAdmin,
   hashPassword, verifyPassword, createSession, destroySession, currentUser, publicUser,
   readBody, clean, cleanMultiline, num, EMAIL_RE, id, rateLimited, sameOrigin, send, parseCookies, setCookie, sha,
