@@ -6,7 +6,7 @@ import clientHandler from '../../api/client.js';
 import adminHandler from '../../api/admin.js';
 import social from '../../api/_social.js';
 
-import { WorkerMailer } from 'worker-mailer';
+import { WorkerMailer } from '../../vendor/worker-mailer/index.mjs';
 import titan from '../../api/_titan.js';
 
 titan.install(WorkerMailer);
