@@ -6,6 +6,11 @@ import clientHandler from '../../api/client.js';
 import adminHandler from '../../api/admin.js';
 import social from '../../api/_social.js';
 
+import { WorkerMailer } from 'worker-mailer';
+import titan from '../../api/_titan.js';
+
+titan.install(WorkerMailer);
+
 const HANDLERS = { public: publicHandler, auth: authHandler, client: clientHandler, admin: adminHandler };
 const MAX_BODY = 1024 * 1024;
 

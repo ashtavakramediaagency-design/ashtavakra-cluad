@@ -49,12 +49,11 @@ To change the colour palette on the public website, open **Admin → Site conten
 
 ## Emails (payment requests, tax invoices, progress reports)
 
-Emails are sent from your own domain through [Resend](https://resend.com) (free: 3,000 emails / month).
+On Cloudflare Pages open **Admin → Settings → GoDaddy Titan**. Enter the mailbox password (prefer a dedicated Titan app password) and click **Connect & send test**. After checking the inbox, confirm receipt and select **Use business email everywhere**. Send an external test from **Client emails and alerts** to check delivery. The sender is fixed to the business mailbox using GoDaddy SMTP over TLS on port 465. This is for ordinary transactional mail, subject to Titan limits.
 
-1. Create a free Resend account → **Domains → Add domain** → `ashtavakramedia.agency` → add the DNS records it shows in Cloudflare → **Verify**.
-2. Resend → **API Keys → Create** (sending access).
-3. Cloudflare → Pages project → **Settings → Variables and secrets**: add `RESEND_API_KEY` (secret) and `MAIL_FROM` = `Ashtavakra Media <info@ashtavakramedia.agency>` → redeploy.
-4. Admin → Settings → *Emails to clients*: send a test email and choose which emails go out.
+The app stores the credential separately in Redis with AES-GCM encryption. An optional random 32-byte secret in `MAIL_ENCRYPTION_KEY` is recommended. Otherwise the server derives a key from the deployment's `ADMIN_SECRET` or a combination of the original `ADMIN_PASSWORD` and storage token. Use strong, unique deployment secrets. After changing that secret, reconnect Titan. To remove the credential, restore previous addresses and click **Disconnect Titan**. Revoke unused app passwords in Titan too.
+
+The existing Resend integration works for deployments without a saved active Titan connection. No Resend credentials are needed for Titan. There is no automatic retry through Resend on a Titan delivery failure.
 
 Flow: invoice status **Due** → client gets a payment request (services, SAC, charges, GST) → client pays and clicks *I have paid* → you get an alert → **Approve & email invoice** → a numbered GST tax invoice (`AM/2026-27/0001`) is emailed automatically. Same state as your business → CGST + SGST; other states / abroad → IGST (set your state in Settings).
 

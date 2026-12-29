@@ -733,18 +733,25 @@
       const S = await load('settings', 'settings.get');
       const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       v.innerHTML = head('Settings', 'Business details, payment details, invoices and meeting availability.') + `
+        <form id="titan-form" class="card mb-5 space-y-4 p-5" autocomplete="off" method="post">
+          <h2 class="font-display font-bold text-white">${icon('mail', 'ic text-saffron-400')} GoDaddy Titan</h2>
+          <p id="titan-status" class="text-sm text-stone-300" role="status">Checking saved connection…</p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div><label class="label" for="titan-email">Business email</label><input class="field" type="email" id="titan-email" readonly value="info@ashtavakramedia.agency"></div>
+            <div><label class="label" for="titan-password">Titan email or app password</label><input class="field" id="titan-password" type="password" maxlength="512" autocomplete="off" required placeholder="Enter to connect or update"></div>
+          </div>
+          <p class="text-sm text-stone-400">Use your Titan app password if available. Keep your GoDaddy account password private. Only an encrypted copy is saved on the server after Titan accepts a test to this inbox.</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <button class="btn-primary" id="titan-connect" type="submit">Connect &amp; send test</button>
+            <button class="btn-ghost" id="titan-remove" type="button" hidden>Disconnect Titan</button>
+          </div>
+          <p role="status" id="titan-result" class="text-sm text-saffron-400"></p>
+        </form>
         <form id="business-mail" class="card mb-5 space-y-4 p-5">
-          <h2 class="font-display font-bold text-white">${icon('mail', 'ic text-saffron-400')} Business email</h2>
-          <p class="break-all font-bold text-saffron-400">info@ashtavakramedia.agency</p>
+          <h2 class="font-display font-bold text-white">Business email</h2>
           <p class="text-sm text-stone-300">${S.activeMailbox
-            ? 'In use for website contacts, invoices, alerts and client emails. Your previous addresses are saved.'
-            : 'Keep your current addresses until your GoDaddy inbox is ready. Switching updates website contacts, invoices, alerts and client emails.'}</p>
-          <details class="space-y-3 text-sm text-stone-300" ${S.activeMailbox ? '' : 'open'}>
-            <summary class="cursor-pointer font-bold">Set up receiving and sending</summary>
-            <p>1. Open <a class="text-saffron-400" href="https://productivity.godaddy.com/" target="_blank" rel="noopener">GoDaddy Email &amp; Office</a> and create the Titan user <b>info</b> for ashtavakramedia.agency.</p>
-            <p>2. Check <a class="text-saffron-400" href="https://www.godaddy.com/help/what-are-my-dns-settings-for-professional-email-powered-by-titan-42767" target="_blank" rel="noopener">GoDaddy’s DNS instructions</a> and Set Mail Destination for your account. In Cloudflare DNS, add the required records and keep only one SPF record per name. Send an email from another inbox to verify delivery.</p>
-            <p>3. For automated emails, verify ashtavakramedia.agency in <a class="text-saffron-400" href="https://resend.com/domains" target="_blank" rel="noopener">Resend</a>. Add its sending records separately. Set the RESEND_API_KEY secret in Cloudflare Pages and redeploy. Use Send test below after switching.</p>
-          </details>
+            ? 'In use for website contacts, new invoices, alerts and client emails. Restore previous addresses to pause Titan before disconnecting.'
+            : 'Check your inbox and spam folder for the test. Confirm receipt below to switch your website, new invoices, alerts and client emails.'}</p>
           ${S.activeMailbox ? '' : '<label class="flex items-start gap-2 text-sm text-stone-300"><input type="checkbox" required id="inbox-confirmed" class="mt-1 h-4 w-4 accent-orange-500"> I received a test email in the new inbox and checked the sending setup.</label>'}
           <button type="submit" class="${S.activeMailbox ? 'btn-ghost' : 'btn-primary'}">${S.activeMailbox ? 'Restore previous addresses' : 'Use business email everywhere'}</button>
         </form>
@@ -766,8 +773,39 @@
       const settingsForm = $('#st');
       let dirty = false;
       settingsForm.oninput = $('#mail-card').oninput = e => { if (e.target.form === settingsForm) dirty = true; };
+      const titanForm = $('#titan-form');
+      const connect = $('#titan-connect'), remove = $('#titan-remove'), result = $('#titan-result');
+      const status = $('#titan-status'), password = $('#titan-password');
+      function showTitan(saved) {
+        status.textContent = saved
+          ? (S.activeMailbox ? 'Titan selected for outgoing emails.' : 'Titan saved. Waiting for activation below.')
+          : 'Connect your mailbox directly over encrypted SMTP.';
+        remove.hidden = !saved || !!S.activeMailbox;
+        connect.textContent = saved ? 'Update & send test' : 'Connect & send test';
+      }
+      let changed = false;
+      async function changeTitan(disconnect) {
+        if (dirty) return toast('Save your settings first.', 'err');
+        if (disconnect && !confirm('Remove the saved Titan password from this website?')) return;
+        connect.disabled = remove.disabled = true;
+        result.textContent = disconnect ? 'Disconnecting…' : 'Connecting and sending a test…';
+        try {
+          const pending = disconnect ? api('mail.titan.disconnect') :
+            api('mail.titan.connect', {email: $('#titan-email').value, password: password.value});
+          password.value = '';
+          const data = await pending;
+          changed = true;
+          showTitan(data.connected);
+          result.textContent = data.connected ? 'Titan accepted the test. Check your inbox.' : 'Saved password removed.';
+          if (S.activeMailbox && titanForm.isConnected) await render();
+        } catch (ex) { result.textContent = ex.message; }
+        finally { password.value = ''; connect.disabled = remove.disabled = false; }
+      }
+      titanForm.onsubmit = e => { e.preventDefault(); changeTitan(false); };
+      remove.onclick = () => changeTitan(true);
       $('#business-mail').onsubmit = async e => {
         e.preventDefault();
+        if (connect.disabled) return toast('Wait for the Titan connection test.', 'err');
         if (dirty) return toast('Save your settings before switching email.', 'err');
         const button = $('button', e.target);
         button.disabled = true;
@@ -782,13 +820,14 @@
         try {
           const ms = await api('mail.status'); const M = S.mail || {};
           if (!state.isConnected) return;
-          state.innerHTML = `${ms.ready ? `<p class="break-all text-sm text-stone-300">Sender configured as ${esc(ms.from)}. Use Send test to check delivery.</p>` : `<p class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200">Sending is off. Verify the domain in Resend, set <b>RESEND_API_KEY</b>${S.activeMailbox ? '' : ' and <b>MAIL_FROM</b> for the current sender'} in Cloudflare Pages and redeploy.</p>`}
+          if (!changed) showTitan(ms.titanSaved);
+          state.innerHTML = `${ms.ready ? `<p class="break-all text-sm text-stone-300">${ms.titanActive ? 'Titan' : 'Sender'} configured as ${esc(ms.from)}. Use Send test to check delivery.</p>` : '<p class="text-sm text-stone-300">Automatic sending is off. Connect and activate Titan above.</p>'}
             <div class="grid gap-2 sm:grid-cols-2">${MAIL_KINDS.map(([k, l]) => `<label class="flex items-start gap-2 text-sm text-stone-300"><input type="checkbox" form="st" name="mail.${k}" class="mt-1 h-4 w-4 accent-orange-500" ${M[k] !== false ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
             <div class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">${field(S.activeMailbox ? 'Backup alert email' : 'Alerts go to', `<input ${S.activeMailbox ? 'readonly' : ''} name="mail.notifyEmail" form="st" class="field" value="${esc(M.notifyEmail || '')}" placeholder="${esc(S.business.email || 'info@ashtavakramedia.agency')}">`)}${field('Send a test email to', `<input id="mail-to" class="field" type="email" value="${esc(S.activeMailbox || '')}" placeholder="you@example.com">`)}<button type="button" class="btn-ghost" id="mail-test">${icon('send')} Send test</button></div>
             <p class="text-xs text-stone-500">Toggles and the alert address are saved with “Save settings” above.</p>
             ${ms.log.length ? `<details><summary class="cursor-pointer text-sm text-stone-300">Recent emails (${ms.log.length})</summary><div class="mt-2 max-h-64 space-y-1 overflow-y-auto text-xs">${ms.log.map((x) => `<div class="flex flex-wrap justify-between gap-2 border-b border-white/[0.05] py-1.5"><span class="text-stone-300">${esc(x.subject)}<span class="block text-stone-500">${esc(x.to || '')}</span></span><span class="${x.status === 'sent' ? 'text-emerald-300' : 'text-amber-300'}">${esc(x.status)} · ${fmtDT(x.at)}</span></div>`).join('')}</div></details>` : ''}`;
           $('#mail-test').onclick = async () => { const to = $('#mail-to').value.trim(); if (!to) return toast('Type an email address', 'err'); try { const r = await api('mail.test', { to }); toast(r.mail && r.mail.status === 'sent' ? 'Test email sent ✓ — check the inbox' : 'Not sent: ' + ((r.mail && (r.mail.skipped || r.mail.status)) || 'unknown'), r.mail && r.mail.status === 'sent' ? '' : 'err'); } catch (ex) { fail(ex); } };
-        } catch (ex) { state.textContent = ex.message; }
+        } catch (ex) { state.textContent = ex.message; if (!changed) status.textContent = 'Could not check connection status.'; }
       })();
       $('#apw').addEventListener('submit', async (e) => {
         e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));

@@ -1,5 +1,5 @@
-// Transactional email (payment requests, invoices, progress reports, meeting links…) through Resend's HTTP API.
-// The confirmed business address overrides MAIL_FROM. Both routes require RESEND_API_KEY.
+// GoDaddy Titan takes priority for the active business mailbox. Keep the legacy sender for existing installations.
+const titan = require('./_titan');
 const { redis, getSettings, getContent } = require('./_lib');
 
 const env = () => (typeof process !== 'undefined' && process.env) || {};
@@ -150,8 +150,21 @@ async function sendMail(kind, to, data, extra, S = null) {
   const t = T[kind](data, S, extra || {});
   const html = layout({ ...t, business: S.business });
   const entry = { kind, to, subject: t.subject, at: Date.now() };
-  if (!mailReady(S)) { entry.status = 'not set up'; await logMail(entry); return { skipped: env().RESEND_API_KEY ? 'Missing sender (MAIL_FROM)' : 'Missing RESEND_API_KEY' }; }
   if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { entry.status = 'no email'; await logMail(entry); return { skipped: 'no email address' }; }
+  if (S.activeMailbox) {
+    try {
+      const value = await titan.read();
+      if (value) {
+        await titan.send(value, {to, subject:t.subject, html, text:t.subject + '\n\n' + (t.ctaUrl || '')});
+        entry.status = 'sent';
+      }
+    } catch {
+      // Never expose SMTP responses or retry accepted messages through another provider.
+      entry.status = 'failed: check Titan connection and recipient';
+    }
+    if (entry.status) { await logMail(entry); return entry; }
+  }
+  if (!mailReady(S)) { entry.status = 'not set up'; await logMail(entry); return { skipped: 'Connect Titan in Admin Settings' }; }
   try {
     const replyTo = S.business.email || (await getContent()).contact.email;
     const r = await fetch('https://api.resend.com/emails', {

@@ -9,5 +9,10 @@
   "devDependencies": {
     "tailwindcss": "3.4.16"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "worker-mailer": "1.3.1"
+  }
 }

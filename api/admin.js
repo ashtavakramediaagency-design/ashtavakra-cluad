@@ -8,6 +8,7 @@ const {
   PALETTES, isSiteTheme, cleanApkUrl,
 } = require('./_lib');
 const { uploadChunk, attFor, readAtt } = require('./_att');
+const titan = require('./_titan');
 const { sendMail, mailReady, mailFrom } = require('./_mail');
 const { QUOTE_STATUSES, calcQuote, cleanQuoteText, newToken, expired } = require('./_quote');
 
@@ -257,9 +258,34 @@ module.exports = async (req, res) => {
         return send(res, 200, { content });
       }
       case 'settings.get': return send(res, 200, { settings: await getSettings({ original: true }) });
+      case 'mail.titan.connect': {
+        if (b.email !== BUSINESS_MAILBOX || typeof b.password !== 'string' || !b.password.trim() ||
+            b.password.length > 512 || /[\r\n\0]/.test(b.password)) {
+          return send(res, 400, { error: 'Enter the Titan mailbox address and its email password.' });
+        }
+        if (await rateLimited(req, 'titan-setup', 5, 900, BUSINESS_MAILBOX)) {
+          return send(res, 429, { error: 'Please wait 15 minutes before another connection test.' });
+        }
+        try {
+          await titan.connect(b.password);
+          return send(res, 200, { connected: true });
+        } catch {
+          return send(res, 502, { error: 'Could not complete Titan setup. Check your mailbox password, app password and SMTP access, then retry. The previous configuration was kept.' });
+        }
+      }
+      case 'mail.titan.disconnect': {
+        if (await redis(['GET',MAILBOX_KEY]) === BUSINESS_MAILBOX) {
+          return send(res, 409, { error: 'Restore previous addresses before disconnecting Titan.' });
+        }
+        await titan.disconnect();
+        return send(res, 200, { connected: false });
+      }
       case 'mail.business': {
         if (typeof b.enabled !== 'boolean' || (b.enabled && b.confirmed !== true)) {
           return send(res, 400, { error: 'Confirm that you received mail at the business address first.' });
+        }
+        if (b.enabled && !(await titan.read()) && !process.env.RESEND_API_KEY) {
+          return send(res, 400, {error: 'Connect Titan and check the test email first.'});
         }
         await redis(['SET', MAILBOX_KEY, b.enabled ? BUSINESS_MAILBOX : '']);
         return send(res, 200, { activeMailbox: b.enabled ? BUSINESS_MAILBOX : '' });
@@ -453,7 +479,9 @@ module.exports = async (req, res) => {
       case 'mail.status': {
         const log = ((await redis(['LRANGE', 'mail:log', '0', '49'])) || []).map((x) => JSON.parse(x));
         const settings = await getSettings();
-        return send(res, 200, { ready: mailReady(settings), from: mailFrom(settings) || '', log });
+        const titanSaved = Boolean(await titan.read());
+        const titanActive = Boolean(settings.activeMailbox && titanSaved);
+        return send(res, 200, { titanSaved, titanActive, ready: titanActive || mailReady(settings), from: mailFrom(settings) || '', log });
       }
       case 'mail.test': {
         const to = clean(b.to, 160); return send(res, 200, { mail: await sendMail('custom', to, { subject: 'Test email from your Ashtavakra admin', text: 'If you can read this, invoice and report emails are working. 🎉' }) });

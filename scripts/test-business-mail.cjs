@@ -29,6 +29,7 @@ global.fetch = async (url, opts) => {
   switch (op) {
     case 'MGET': result = payload.slice(1).map(k => db[k] ?? null); break;
     case 'GET': result = db[key] ?? null; break;
+    case 'DEL': delete db[key]; break;
     case 'SET': db[key] = x; break;
     case 'HSET': assert.equal(key,'leads'); leads.set(x,y); break;
     case 'HVALS': result = []; break;
@@ -85,5 +86,53 @@ async function request(handler, action, data={}, code=200, authorized=true, wait
   assert.equal((await request(pub,'theme')).contact.email,'public@example.com');
   assert.equal((await lib.getSettings()).mail.notifyEmail,'alerts@example.com');
   for (const key in initial) assert.equal(db[key],initial[key]);
+  // Titan setup with no HTTP email account. No external sockets are opened.
+  const deliveries = [];
+  const password = 'test-pass-' + Date.now();
+  const credentials = { email:box, password };
+  require('../api/_titan').install({
+    async connect(options) {
+      assert.equal(options.host,'smtpout.secureserver.net');
+      assert.equal(options.port,465);
+      assert.equal(options.secure,true);
+      assert.equal(options.logLevel,4);
+      assert.equal(options.credentials.username,box);
+      if (options.credentials.password !== password) throw Error(options.credentials.password);
+      return { async send(message) { deliveries.push(message); }, async close() {} };
+    }
+  });
+  await request(admin,'mail.business',enable,400);
+  await request(admin,'mail.titan.connect',credentials,401,false);
+  await request(admin,'mail.titan.connect',{...credentials,email:lead.email},400);
+  assert.equal(deliveries.length,0);
+  await request(admin,'mail.titan.connect',credentials);
+  assert.equal(deliveries[0].to.email,box);
+  const encrypted = db['mail:titan:v1'];
+  assert.ok(encrypted && !JSON.stringify(db).includes(password));
+  const failed = await request(admin,'mail.titan.connect',{email:box,password:'invalid-secret'},502);
+  assert.ok(!JSON.stringify(failed).includes('invalid-secret'));
+  assert.equal(db['mail:titan:v1'],encrypted);
+  await request(admin,'mail.business',enable);
+  const status = await request(admin,'mail.status');
+  assert.ok(status.ready && status.titanActive);
+  for (const result of [status,await request(admin,'settings.get'),await request(pub,'content')]) {
+    assert.ok(!JSON.stringify(result).includes(encrypted) && !JSON.stringify(result).includes(password));
+  }
+  await request(admin,'mail.test',{to:lead.email});
+  assert.equal(deliveries[1].from.email,box);
+  assert.equal(deliveries[1].reply,box);
+  assert.equal(deliveries[1].to.email,lead.email);
+  await request(pub,'lead',lead);
+  assert.equal(deliveries[2].to.email,box);
+  assert.ok(deliveries[2].html.includes('&lt;Test&gt;'));
+  await request(admin,'mail.titan.disconnect',{},409);
+  db['mail:titan:v1'] = encrypted.slice(0,-8) + 'AAAAAAAA';
+  assert.match((await request(admin,'mail.test',{to:box})).mail.status,/failed/);
+  assert.equal(deliveries.length,3);
+  await request(admin,'mail.business',{enabled:false});
+  await request(admin,'mail.titan.disconnect');
+  assert.equal(db['mail:titan:v1'],undefined);
+  assert.equal((await request(admin,'mail.status')).titanSaved,false);
+  console.log('Passed Titan test, encryption, activation, delivery, corruption handling and removal');
   console.log('Passed admin controls, routing, background delivery, failure handling and restoration');
 })().catch(err => { console.error(err); process.exitCode=1; });
